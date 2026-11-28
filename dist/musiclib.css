@@ -1341,8 +1341,9 @@ html,body,#music-library{
 #music-library .sw-lsec:last-child{margin-bottom:0;}
 #music-library .sw-lsec-name{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:1.8px;text-transform:uppercase;color:var(--text3);margin-bottom:10px;display:flex;align-items:center;gap:8px;}
 #music-library .sw-lsec-name::after{content:'';flex:1;height:1px;background:var(--border);}
-#music-library .sw-lline{margin-bottom:12px;}
+#music-library .sw-lline{position:relative;margin-bottom:12px;}
 #music-library .sw-lline:last-child{margin-bottom:0;}
+#music-library .sec-free-host,.sec-free-host{position:absolute;left:0;top:0;width:0;height:0;overflow:visible;pointer-events:none;z-index:6;}
 #music-library .sw-lrow{display:flex;flex-wrap:nowrap;align-items:flex-end;overflow:visible;}
 #music-library .sw-seg{display:inline-flex;flex-direction:column;align-items:flex-start;margin-right:4px;margin-bottom:5px;}
 #music-library .sw-chord{font-family:'DM Mono',monospace;font-size:14px;font-weight:700;color:var(--chord-ink);margin-bottom:3px;min-height:15px;white-space:pre;}

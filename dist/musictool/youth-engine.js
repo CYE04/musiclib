@@ -507,7 +507,8 @@ window.YouthEngine = {};
 .sw-lsec{margin-bottom:20px}.sw-lsec:last-child{margin-bottom:0}
 .sw-lsec-name{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:1.8px;text-transform:uppercase;color:var(--ym-ink3);margin-bottom:10px;display:flex;align-items:center;gap:8px}
 .sw-lsec-name::after{content:'';flex:1;height:1px;background:var(--ym-border)}
-.sw-lline{margin-bottom:12px}.sw-lline:last-child{margin-bottom:0}
+.sw-lline{position:relative;margin-bottom:12px}.sw-lline:last-child{margin-bottom:0}
+.sec-free-host{position:absolute;left:0;top:0;width:0;height:0;overflow:visible;pointer-events:none;z-index:6}
 .sw-lrow{display:flex;flex-wrap:nowrap;align-items:flex-end;overflow:visible}
 .sw-seg{display:inline-flex;flex-direction:column;align-items:flex-start;margin-right:4px;margin-bottom:5px}
 .sw-chord{font-family:'DM Mono',monospace;font-size:14px;font-weight:700;color:var(--ym-chord-ink, var(--ym-capo));margin-bottom:3px;min-height:15px;white-space:pre}
@@ -1251,6 +1252,7 @@ hr.ym-hr{border:none;margin:1.2rem 0;background:none}
       t.style.left=t.getAttribute('data-a4-l0')+'px';
       t.style.top=t.getAttribute('data-a4-t0')+'px';
     });
+    resetFreeSectionLabels(clone);
     justifyScoreRowsClear(clone);
     layoutStrictChordsAll(clone,{skipTight:YE_JUSTIFY_ROWS});
     if(YE_JUSTIFY_ROWS)justifyScoreRows(clone.querySelectorAll('.sw-lrow'));
@@ -1258,6 +1260,7 @@ hr.ym-hr{border:none;margin:1.2rem 0;background:none}
       var tightW=Math.max(1,Math.ceil(clone.scrollWidth||rect.width||0));
       clone.style.width=tightW+'px';
     }
+    layoutFreeSectionLabels(clone);
     return {
       node:clone,
       cleanup:function(){ host.remove(); }
@@ -1504,6 +1507,7 @@ hr.ym-hr{border:none;margin:1.2rem 0;background:none}
         if(opt.a4) makeExportTextBlack(snap.node);
       exportForceLightChordChips(snap.node);
         lyricHlPrepareExport(snap.node);
+        layoutFreeSectionLabels(snap.node);
         if(opt.a4) snap.node.style.setProperty('background','#ffffff','important');
         return waitPaint2()
           .then(function(){ return nodeToPngBlobRobust(snap.node,bg); })
@@ -1645,6 +1649,7 @@ hr.ym-hr{border:none;margin:1.2rem 0;background:none}
           layoutStrictChordsAll(snap.node,{skipTight:YE_JUSTIFY_ROWS});
           snap.node.querySelectorAll('.sw-lrow').forEach(connectStrictBeams);
           layoutStrictArcsAll(snap.node);
+          layoutFreeSectionLabels(snap.node);
           var r1=snap.node.getBoundingClientRect();
           var cw=Math.max(1,r1.width),ch=Math.max(1,r1.height);
           var P=EXPORT_FIT.portrait;
@@ -1678,6 +1683,7 @@ hr.ym-hr{border:none;margin:1.2rem 0;background:none}
              cw=Math.max(1,r1.width);
              ch=Math.max(1,r1.height);
              secLabelsRestore(expLabels);                    // 徽章放回原来那一拍
+             layoutFreeSectionLabels(snap.node);
              console.log('[FittedExport] after stretch: cw='+cw+' ch='+ch+' newAspect='+(cw/ch).toFixed(3));
           }
           var lyricPx=exportMeasureLyricFont(snap.node);
@@ -1697,6 +1703,7 @@ hr.ym-hr{border:none;margin:1.2rem 0;background:none}
             layoutStrictChordsAll(snap.node,{skipTight:YE_JUSTIFY_ROWS});                                     // 双栏重排后和弦避让也要重算
             snap.node.querySelectorAll('.sw-lrow').forEach(connectStrictBeams);   // 双栏重排后再排一次梁/弧
             layoutStrictArcsAll(snap.node);
+            layoutFreeSectionLabels(snap.node);
             var r2=snap.node.getBoundingClientRect();
             var cw2=Math.max(1,r2.width),ch2=Math.max(1,r2.height);
             var L=EXPORT_FIT.landscape;
@@ -3448,6 +3455,148 @@ function segRenderLabelBlock(seg,row){
     })();
   }
   return holder;
+}
+function normalizeSectionLabelItem(item){
+  if(!item||typeof item!=='object')return null;
+  var text=typeof item.label==='string'?item.label.trim():'';
+  if(!text)return null;
+  var sec=Math.max(0,parseInt(item.sec,10)||0);
+  var line=Math.max(0,parseInt(item.line,10)||0);
+  var x=Number(item.x);if(!isFinite(x))x=0;
+  x=Math.round(x*10000)/10000;
+  var dy=Number(item.dy);if(!isFinite(dy))dy=0;
+  dy=Math.round(dy);
+  var out={label:text,sec:sec,line:line,x:x,dy:dy};
+  if(item.style==='jump')out.style='jump';
+  return out;
+}
+function normalizeSectionLabels(list){
+  if(!Array.isArray(list))return [];
+  var out=[],i,n;
+  for(i=0;i<list.length;i++){
+    n=normalizeSectionLabelItem(list[i]);
+    if(n)out.push(n);
+  }
+  return out;
+}
+function createFreeSectionLabelEl(item){
+  var norm=normalizeSectionLabelItem(item);
+  if(!norm)return null;
+  var tag=document.createElement('span');
+  var jump=norm.style==='jump';
+  tag.className='sec-label sec-label-free'+(jump?' sec-label-jump':'');
+  var color=secLabelColor(norm.label);
+  var base='display:inline-block;position:absolute;left:0px;top:0px;white-space:nowrap;line-height:1.4;font-size:13px;padding:0 7px;border-radius:999px;box-sizing:border-box;letter-spacing:0.4px;z-index:6;';
+  if(jump){
+    tag.style.cssText=base+'font-style:italic;font-weight:600;color:'+color+';border:1px solid '+color+';background:transparent;opacity:0.92;';
+  }else{
+    tag.style.cssText=base+'font-weight:700;color:#ffffff;border:1px solid '+color+';background:'+color+';';
+  }
+  tag.textContent=norm.label;
+  tag.setAttribute('data-fl-sec',String(norm.sec));
+  tag.setAttribute('data-fl-line',String(norm.line));
+  tag.setAttribute('data-fl-x',String(norm.x));
+  tag.setAttribute('data-fl-dy',String(norm.dy));
+  return tag;
+}
+function measureRowContentSpan(row){
+  if(!row)return {originX:0,spanW:1,rect:null,scale:1};
+  var rr=row.getBoundingClientRect();
+  var scale=(row.offsetWidth&&rr.width)?(rr.width/row.offsetWidth):1;
+  if(!scale||!isFinite(scale))scale=1;
+  var segs=row.querySelectorAll('.prev-seg');
+  if(segs&&segs.length){
+    var firstR=segs[0].getBoundingClientRect();
+    var lastR=segs[segs.length-1].getBoundingClientRect();
+    return {
+      originX:(firstR.left-rr.left)/scale,
+      spanW:Math.max(1,(lastR.right-firstR.left)/scale),
+      rect:rr,
+      scale:scale
+    };
+  }
+  return {
+    originX:0,
+    spanW:Math.max(1,row.offsetWidth||(rr.width/scale)||1),
+    rect:rr,
+    scale:scale
+  };
+}
+function attachFreeSectionLabels(scope,list){
+  if(!scope||!scope.querySelectorAll)return;
+  var items=normalizeSectionLabels(list);
+  if(!items.length)return;
+  var lines=scope.querySelectorAll('.sw-lline');
+  if(!lines.length)return;
+  var byKey={},bySec={},i,lineEl,si,li,secList;
+  for(i=0;i<lines.length;i++){
+    lineEl=lines[i];
+    si=parseInt(lineEl.getAttribute('data-sec-idx'),10);
+    li=parseInt(lineEl.getAttribute('data-line-idx'),10);
+    if(!isNaN(si)&&!isNaN(li)){
+      byKey[si+'-'+li]=lineEl;
+      if(!bySec[si])bySec[si]=[];
+      bySec[si].push({li:li,el:lineEl});
+    }
+  }
+  for(i=0;i<items.length;i++){
+    var item=items[i];
+    var target=byKey[item.sec+'-'+item.line];
+    if(!target){
+      secList=bySec[item.sec];
+      if(secList&&secList.length){
+        var best=secList[0],bestD=Math.abs(secList[0].li-item.line),k,d;
+        for(k=1;k<secList.length;k++){
+          d=Math.abs(secList[k].li-item.line);
+          if(d<bestD){best=secList[k];bestD=d;}
+        }
+        target=best.el;
+      }else{
+        target=lines[Math.min(lines.length-1,Math.max(0,item.line))];
+      }
+    }
+    if(!target)continue;
+    target.style.position='relative';
+    var host=target.querySelector('.sec-free-host');
+    if(!host){
+      host=document.createElement('div');
+      host.className='sec-free-host';
+      host.setAttribute('aria-hidden','true');
+      host.style.cssText='position:absolute;left:0;top:0;width:0;height:0;overflow:visible;pointer-events:none;z-index:6;';
+      target.appendChild(host);
+    }
+    var tag=createFreeSectionLabelEl(item);
+    if(tag)host.appendChild(tag);
+  }
+}
+function layoutFreeSectionLabels(scope){
+  if(!scope||!scope.querySelectorAll)return;
+  var tags=scope.querySelectorAll('.sec-free-host .sec-label-free');
+  if(!tags.length)return;
+  var i,tag,lineEl,row,lr,span,rowOffL,rowOffT,x,dy;
+  for(i=0;i<tags.length;i++){
+    tag=tags[i];
+    lineEl=tag.closest?tag.closest('.sw-lline'):null;
+    row=lineEl?lineEl.querySelector('.sw-lrow'):null;
+    if(!lineEl||!row)continue;
+    lr=lineEl.getBoundingClientRect();
+    span=measureRowContentSpan(row);
+    if(!span.rect)continue;
+    rowOffL=(span.rect.left-lr.left)/span.scale;
+    rowOffT=(span.rect.top-lr.top)/span.scale;
+    x=Number(tag.getAttribute('data-fl-x'));if(!isFinite(x))x=0;
+    dy=Number(tag.getAttribute('data-fl-dy'));if(!isFinite(dy))dy=0;
+    tag.style.left=(rowOffL+span.originX+x*span.spanW).toFixed(1)+'px';
+    tag.style.top=(rowOffT+dy).toFixed(1)+'px';
+  }
+}
+function resetFreeSectionLabels(scope){
+  if(!scope||!scope.querySelectorAll)return;
+  var tags=scope.querySelectorAll('.sec-free-host .sec-label-free');
+  for(var i=0;i<tags.length;i++){
+    tags[i].style.left='0px';
+    tags[i].style.top='0px';
+  }
 }
 /* ═══════════ CECP-SONG-EXT v1 END ═══════════ */
 
@@ -6354,6 +6503,7 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
       lbDiv.style.boxSizing='border-box';
       lbDiv.classList.remove('sw-a4-tight');   // v2 压紧幂等：每次 fit 都从松的基线重新判断
       secLabelsReset(lbDiv);                   // 段落标记回到作者拖的原始 dx/dy(同上，防补偿量叠加)
+      resetFreeSectionLabels(lbDiv);
       var _ll=lbDiv.querySelectorAll('.sw-lline');
       for(var i=0;i<_ll.length;i++)_ll[i].style.paddingBottom='';
       var pg=lbDiv.parentElement;
@@ -6627,12 +6777,16 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
       }
 
       lbDiv.innerHTML = '';
-      (song.sections||[]).forEach(function(sec){
+      (song.sections||[]).forEach(function(sec,secIdx){
         var se=div('sw-lsec');
         var sn=div('sw-lsec-name');sn.textContent=sec.name;se.appendChild(sn);
-        (sec.lines||[]).forEach(function(line){
+        (sec.lines||[]).forEach(function(line,lineIdx){
           var le=div('sw-lline');
+          le.setAttribute('data-sec-idx',String(secIdx));
+          le.setAttribute('data-line-idx',String(lineIdx));
           var row=div('sw-lrow prev-row'+((!Array.isArray(line)&&line.b)?' bold':''));
+          row.setAttribute('data-sec-idx',String(secIdx));
+          row.setAttribute('data-line-idx',String(lineIdx));
           var segs=Array.isArray(line)?line:(line.line||[]);
           var voltaWrap=null,voltaWaitEnd=false;
           segs.forEach(function(seg,sgi){
@@ -6689,6 +6843,9 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
         });
         lbDiv.appendChild(se);
       });
+      if(Array.isArray(song.sectionLabels)&&song.sectionLabels.length){
+        attachFreeSectionLabels(lbDiv,song.sectionLabels);
+      }
       lyricHlApply(lbDiv,song.id);
       scheduleFitRows();
     }
@@ -6758,6 +6915,7 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
 
       // 内容不够高：把剩下的高度均匀撑到行与行之间（字号不动），把整页填满
       natural.height=fillScoreHeight(natural.height,ch/scale);
+      layoutFreeSectionLabels(lbDiv);
 
       pageEl.style.width=pageW.toFixed(1)+'px';
       pageEl.style.height=pageH.toFixed(1)+'px';

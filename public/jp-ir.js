@@ -879,6 +879,29 @@ function songLyricRows(seg){
     /* 每个小节标注它来自 JSON 的哪一行 —— 供 ir-to-abc 做「跟随简谱分行」，
        并收集段落/排练/跳转标记（seg.label）供五线谱系统上方渲染徽章。
        实测全曲库只有 1.0% 的小节跨 JSON 行（24/2402），所以按第一个事件的出处归行即可。 */
+    var freeLabelsBySec = {};
+    if (Array.isArray(song && song.sectionLabels) && song.sectionLabels.length && sections.length) {
+      song.sectionLabels.forEach(function (fl) {
+        if (!fl || typeof fl !== 'object' || typeof fl.label !== 'string') return;
+        var ltext = String(fl.label).trim();
+        if (!ltext) return;
+        var sIdx = Math.min(sections.length - 1, Math.max(0, parseInt(fl.sec, 10) || 0));
+        var lIdx = Math.max(0, parseInt(fl.line, 10) || 0);
+        var freeX = isFinite(Number(fl.x)) ? Number(fl.x) : 0;
+        (freeLabelsBySec[sIdx] = freeLabelsBySec[sIdx] || []).push({
+          text: ltext,
+          style: fl.style === 'jump' ? 'jump' : 'section',
+          si: sIdx, li: lIdx,
+          freeX: freeX,
+          isFree: true,
+          isStrict: isStrict,
+          measureNo: null,
+          eventIdx: null,
+          atBarEnd: false
+        });
+      });
+    }
+
     sections.forEach(function (sec) {
       var nonEmptyLis = [];
       var seenLi = {};
@@ -895,10 +918,11 @@ function songLyricRows(seg){
       });
       nonEmptyLis.sort(function (a, b) { return a - b; });
       var END_JUMP_RE = /^(fine|d\.?c|d\.?s|to\s|coda)/i;
-      sec.labels = (rawLabelsBySec[sec.si] || []).map(function (lb) {
+      var secRawLabels = (rawLabelsBySec[sec.si] || []).concat(freeLabelsBySec[sec.si] || []);
+      sec.labels = secRawLabels.map(function (lb) {
         var targetLi = lb.li;
         var isSection = lb.style !== 'jump' && !/^(fine|d\.?c|d\.?s|to\s|coda|1=)/i.test(lb.text);
-        if (lb.isStrict) {
+        if (lb.isStrict && !lb.isFree) {
           if (lb.dy != null && lb.dy <= -65) {
             targetLi = lb.li + Math.round(lb.dy / 110);
           } else if (isSection && lb.dy != null && lb.dy >= 125 && (lb.dx == null || lb.dx < 60)) {
@@ -921,6 +945,11 @@ function songLyricRows(seg){
           var cols = strictColsByLine[sec.si + '/' + targetLi] || [];
           if (cols.length) {
             var dxVal = lb.dx != null ? lb.dx : 0;
+            if (lb.isFree) {
+              var lastCol = cols[cols.length - 1];
+              var totalW = (lastCol.x || 0) + (lastCol.w || 0);
+              dxVal = totalW * lb.freeX;
+            }
             var bestIdx = 0;
             for (var ci3 = 0; ci3 < cols.length; ci3++) {
               if (cols[ci3].x <= dxVal + 6) bestIdx = ci3;
@@ -948,6 +977,18 @@ function songLyricRows(seg){
               atBarEnd = !!chosen.atBarEnd;
             }
           }
+        } else if (lb.isFree) {
+          var lineKey = sec.si + '/' + targetLi;
+          var lineMeasures = sec.measures.filter(function (m) { return m.srcLine === lineKey; });
+          if (lineMeasures.length) {
+            var mIdx = Math.min(lineMeasures.length - 1, Math.max(0, Math.floor(Math.max(0, Math.min(0.999, lb.freeX)) * lineMeasures.length)));
+            var chosenM = lineMeasures[mIdx];
+            if (chosenM && chosenM.no != null) {
+              measureNo = chosenM.no;
+              eventIdx = 0;
+              atBarEnd = !!(lb.freeX >= 0.9 && isEndJump);
+            }
+          }
         } else if (measureNo != null && !atBarEnd && lb.dx != null && lb.dx >= 25 && isEndJump) {
           var tgtM = measureByNo[measureNo];
           var lastEvIdx = tgtM && tgtM.events ? tgtM.events.length - 1 : 0;
@@ -957,7 +998,8 @@ function songLyricRows(seg){
           }
         }
         var xRatio = null;
-        if (lb.isStrict && lb.dx != null) xRatio = Math.max(0, Math.min(0.96, lb.dx / 746));
+        if (lb.isFree) xRatio = Math.max(0, Math.min(0.96, lb.freeX));
+        else if (lb.isStrict && lb.dx != null) xRatio = Math.max(0, Math.min(0.96, lb.dx / 746));
         else if (measureNo == null) xRatio = 0;
         return {
           text: lb.text,

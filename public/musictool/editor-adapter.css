@@ -97,6 +97,9 @@ html.cecp-editor-frame[data-resolved-theme] body { background:var(--bg); }
 .cecp-editor-frame .top-panel, .cecp-editor-frame .seg-pane, .cecp-editor-frame .kbd-pane {
   background:var(--panel); box-shadow:var(--cecp-shadow); border-radius:8px;
 }
+.cecp-editor-frame .free-labels-box { background:var(--panel2); border-color:var(--border); }
+.cecp-editor-frame .free-label-row { background:var(--panel); border-color:var(--border); }
+.cecp-editor-frame .free-label-anchor { background:var(--panel2); }
 .cecp-editor-frame .kbd-toolbar, .cecp-editor-frame .kbd-main,
 .cecp-editor-frame .kbd-actions, .cecp-editor-frame .kbd-hintline,
 .cecp-editor-frame .dual-builder { background:var(--panel2); }
@@ -124,7 +127,11 @@ html.cecp-editor-frame[data-resolved-theme] body { background:var(--bg); }
   .cecp-editor-frame .add-sec-btn { min-height:44px; }
   .cecp-editor-frame .sec-btn, .cecp-editor-frame .row-del { min-width:44px; min-height:44px; flex-shrink:0; }
   .cecp-editor-frame .btn-ins-sp, .cecp-editor-frame .btn-seg-vert,
-  .cecp-editor-frame .btn-del-seg, .cecp-editor-frame .btn-add-seg { min-width:44px; min-height:44px; flex-shrink:0; }
+  .cecp-editor-frame .btn-del-seg, .cecp-editor-frame .btn-add-seg,
+  .cecp-editor-frame .free-labels-toggle, .cecp-editor-frame .free-label-add,
+  .cecp-editor-frame .free-label-anchor, .cecp-editor-frame .free-label-del { min-width:44px; min-height:44px; flex-shrink:0; }
+  .cecp-editor-frame .free-label-jmp { min-height:44px; }
+  .cecp-editor-frame .free-label-inp, .cecp-editor-frame .free-label-dy { min-height:44px; }
   .cecp-editor-frame .kbd-btn { min-width:44px!important; }
   .cecp-editor-frame input:not([type="checkbox"]):not([type="radio"]), .cecp-editor-frame select,
   .cecp-editor-frame .strict-toggle, .cecp-editor-frame .bold-toggle,
