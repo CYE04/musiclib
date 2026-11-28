@@ -526,7 +526,7 @@ body.mt-resizing,body.mt-resizing *{user-select:none !important;}
 /* 音符结构 */
 .jp-wrap{display:inline-flex;flex-direction:column;align-items:center;vertical-align:bottom;min-width:1em;}
 .jp-plain{display:inline-flex;flex-direction:column;align-items:center;vertical-align:bottom;min-width:1em;}
-.jp-plain-top{height:12px;}.jp-plain-sym{font-size:15px;line-height:1;text-align:center;display:inline-flex;align-items:center;justify-content:center;width:1em;height:1em;}.jp-plain-sym.is-dash{position:relative;top:-0.12em;}.jp-plain-bot{height:16px;}
+.jp-plain-top{height:12px;}.jp-plain-sym{font-size:15px;line-height:1;text-align:center;display:inline-flex;align-items:center;justify-content:center;width:1em;height:1em;}.jp-plain-sym.is-dash{font-size:19px;position:relative;top:-0.12em;}.jp-plain-bot{height:16px;}
 .jp-dot-top,.jp-dot-bot{width:1em;font-size:15px;line-height:.32;color:var(--ink);text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px;position:relative;}
 .jp-dot-top{height:8px;justify-content:flex-end;top:-2px;}.jp-dot-bot{height:8px;justify-content:flex-start;}
 /* 八度点画成 CSS 实心圆：比字形的 · 更粗更清楚，尺寸与水平对中都不受字体影响 */
@@ -539,7 +539,7 @@ body.mt-resizing,body.mt-resizing *{user-select:none !important;}
 .jp-num-row{width:1em;display:inline-flex;align-items:center;justify-content:center;position:relative;padding-bottom:3px;}
 .jp-num{font-size:19px;line-height:1;display:inline-flex;align-items:center;justify-content:center;text-align:center;width:1em;height:1em;position:relative;top:-0.12em;}
 /* 附点/延音点：同款实心圆；上下对准数字墨迹中心，左右保持原来的间距 */
-.jp-aug{position:absolute;right:-5px;top:50%;transform:translateY(-50%) translateY(0.5px);width:4px;height:4px;border-radius:50%;background:currentColor;font-size:0;line-height:0;pointer-events:none;}
+.jp-aug{position:absolute;right:-5px;top:47%;transform:translateY(-50%);width:4px;height:4px;border-radius:50%;background:currentColor;font-size:0;line-height:0;pointer-events:none;}
 .jp-u1-line{display:block;position:absolute;left:0;right:0;bottom:3px;height:1.5px;background:var(--ink);pointer-events:none;z-index:1;}
 .jp-u2-line{display:block;position:absolute;left:0;right:0;bottom:0;height:1.5px;background:var(--ink);pointer-events:none;z-index:1;}
 .jp-slur{display:inline-flex;align-items:flex-end;position:relative;padding-top:var(--slur-pad,12px);}
@@ -4658,8 +4658,8 @@ function styleJpAugEl(el){
   if(!el)return;
   el.style.position='absolute';
   el.style.right='-5px';
-  el.style.top='50%';
-  el.style.transform='translateY(-50%) translateY(0.5px)';
+  el.style.top='47%';
+  el.style.transform='translateY(-50%)';
   el.style.width='4px';
   el.style.height='4px';
   el.style.borderRadius='50%';
@@ -4673,7 +4673,7 @@ function styleJpDashLineEl(el){
   el.style.position='absolute';
   el.style.left='0.22em';
   el.style.right='0.22em';
-  el.style.top='50%';
+  el.style.top='52.5%';
   el.style.height='1.5px';
   el.style.transform='translateY(-50%)';
   el.style.background='currentColor';

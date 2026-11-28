@@ -1147,7 +1147,7 @@ html,body,#music-library{
 }
 .ml-song-card:last-of-type,.ml-song-card:has(+#ml-list-end){border-bottom:none;}
 
-.ml-song-card:active{opacity:.72;transform:scale(.992);}
+.ml-song-card:active{opacity:.92;}
 .ml-card-art{
   flex-shrink:0;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.5);
@@ -1306,8 +1306,8 @@ html,body,#music-library{
    今天唯一的毛病是收起时的空转：max-height 要从 9999 走到内容高度(约 1100)才开始
    看得见变化，.5s 里有四百多毫秒纹丝不动，像卡住。时长收到 .18s 后这段空转压到
    ~160ms 以内，整体读作「干脆的开合」—— 这正是这个面板该有的样子。 */
-#music-library .sw-panel{max-height:0;overflow:hidden;transition:max-height .5s cubic-bezier(.32,.72,0,1);}
-#music-library .sw-panel.open{max-height:9999px;}
+#music-library .sw-panel{max-height:0;opacity:0;overflow:hidden;transition:max-height .36s cubic-bezier(.23,1,.32,1),opacity .2s ease-out;}
+#music-library .sw-panel.open{max-height:9999px;opacity:1;}
 @media (prefers-reduced-motion:reduce){
   #music-library .sw-panel{transition:none;}
 }
@@ -1387,7 +1387,7 @@ html,body,#music-library{
 #music-library .jp-plain{display:inline-flex;flex-direction:column;align-items:center;vertical-align:bottom;min-width:1em;}
 #music-library .jp-plain-top{height:calc(12px * var(--pl-n,1));}
 #music-library .jp-plain-sym{font-size:calc(15px * var(--pl-n,1));line-height:1;text-align:center;display:inline-flex;align-items:center;justify-content:center;width:1em;height:1em;}
-#music-library .jp-plain-sym.is-dash{position:relative;top:-0.12em;}
+#music-library .jp-plain-sym.is-dash{font-size:calc(19px * var(--pl-n,1));position:relative;top:-0.12em;}
 #music-library .jp-plain-bot{height:calc(16px * var(--pl-n,1));}
 #music-library .jp-dot-top,#music-library .jp-dot-bot{width:1em;font-size:calc(15px * var(--pl-n,1));line-height:.32;color:var(--text);text-align:center;display:flex;flex-direction:column;align-items:center;gap:calc(2px * var(--pl-n,1));position:relative;}
 #music-library .jp-dot-top{height:calc(8px * var(--pl-n,1));justify-content:flex-end;top:calc(-2px * var(--pl-n,1));}
@@ -1402,7 +1402,7 @@ html,body,#music-library{
 #music-library .jp-num-row{width:1em;display:inline-flex;align-items:center;justify-content:center;position:relative;padding-bottom:calc(3px * var(--pl-n,1));}
 #music-library .jp-num{font-size:calc(19px * var(--pl-n,1));line-height:1;display:inline-flex;align-items:center;justify-content:center;text-align:center;width:1em;height:1em;position:relative;top:-0.12em;}
 /* 附点/延音点：同款实心圆；上下对准数字墨迹中心，左右保持原来的间距 */
-#music-library .jp-aug{position:absolute;right:calc(-5px * var(--pl-n,1));top:50%;transform:translateY(-50%) translateY(calc(0.5px * var(--pl-n,1)));width:calc(4px * var(--pl-n,1));height:calc(4px * var(--pl-n,1));border-radius:50%;background:currentColor;font-size:0;line-height:0;pointer-events:none;}
+#music-library .jp-aug{position:absolute;right:calc(-5px * var(--pl-n,1));top:47%;transform:translateY(-50%);width:calc(4px * var(--pl-n,1));height:calc(4px * var(--pl-n,1));border-radius:50%;background:currentColor;font-size:0;line-height:0;pointer-events:none;}
 #music-library .jp-u1-line{display:block;position:absolute;left:0;right:0;bottom:calc(3px * var(--pl-n,1));height:calc(1.5px * var(--pl-n,1));background:var(--text);pointer-events:none;z-index:1;}
 #music-library .jp-u2-line{display:block;position:absolute;left:0;right:0;bottom:0;height:calc(1.5px * var(--pl-n,1));background:var(--text);pointer-events:none;z-index:1;}
 #music-library .jp-fermata{display:inline-flex;flex-direction:column;align-items:center;vertical-align:bottom;position:relative;padding-top:calc(18px * var(--pl-n,1));}
@@ -8822,7 +8822,7 @@ html.ml-fullscreen body.ml-fullscreen #music-library > #ml-header,
   -webkit-overflow-scrolling:touch;
   border-radius:22px;
   box-shadow:0 24px 70px rgba(0,0,0,.28);
-  animation:ml-met-pop-in .18s cubic-bezier(.32,.72,0,1);
+  animation:ml-met-pop-in .2s cubic-bezier(.23,1,.32,1);
 }
 /* 小窗里把内边距收紧一档，别撑那么大 */
 #music-library .ml-met-pop .ml-met-top{padding:12px 14px;}
@@ -8836,7 +8836,6 @@ html.ml-fullscreen body.ml-fullscreen #music-library > #ml-header,
   box-shadow:0 1px 2px rgba(0,0,0,.05);
 }
 #music-library .ml-met-pop .ml-met-btn:hover{background:var(--surface-hover,var(--bg3));}
-#music-library .ml-met-pop .ml-met-btn:active{transform:scale(.94);}
 #music-library .ml-met-pop .ml-met-toggle{min-width:76px;height:40px;font-size:15px;}
 /* 停止态也要一眼看得出来（原来 .off 是灰底，弱到几乎看不见） */
 #music-library .ml-met-pop .ml-met-toggle.off{
@@ -8865,7 +8864,7 @@ html.ml-fullscreen body.ml-fullscreen #music-library > #ml-header,
   display:flex;align-items:center;justify-content:center;
 }
 #music-library .ml-met-pop-x:hover{background:var(--accent-soft,rgba(128,128,128,.24));}
-@keyframes ml-met-pop-in{from{opacity:0;transform:translateX(-50%) translateY(10px);}to{opacity:1;transform:translateX(-50%) translateY(0);}}
+@keyframes ml-met-pop-in{from{opacity:0;transform:translateX(-50%) translateY(8px) scale(.96);}to{opacity:1;transform:translateX(-50%) translateY(0) scale(1);}}
 @media (prefers-reduced-motion:reduce){#music-library .ml-met-pop{animation:none;}}
 /* 练习行的节拍器 chip 打开时高亮 */
 #music-library .sw-pill.is-on,#music-library [data-act="metro"].is-on{
@@ -8919,7 +8918,6 @@ html:not([data-resolved-theme="light"]) #ml-audio-panel{
   transition:background .14s ease,color .14s ease,transform .12s ease;
 }
 #music-library .sw-ico-btn:hover{background:var(--surface-hover);color:var(--text-primary);}
-#music-library .sw-ico-btn:active{transform:scale(.92);}
 #music-library .sw-ico-btn:disabled{opacity:.55;cursor:default;}
 #music-library .sw-ico-btn svg{display:block;}
 /* YouTube 保持品牌红，但线稿形态与其它图标一致 */
@@ -9185,9 +9183,8 @@ html:not([data-resolved-theme="light"]) #music-library .sw-ink-pop{
   width:38px;height:36px;border-radius:11px;
   background:transparent;color:inherit;border:0;box-shadow:none;
   display:inline-flex;align-items:center;justify-content:center;
-  transition:transform .12s,background .15s;
+  transition:background .15s ease,color .15s ease;
 }
-#music-library .sw-tools>.sw-tools-row .sw-ico-btn:active{transform:scale(.9);}
 @media (hover:hover){
   #music-library .sw-tools>.sw-tools-row .sw-ico-btn:hover{background:var(--surface-hover);}
 }
@@ -10539,12 +10536,18 @@ html[data-resolved-theme="dark"] #music-library{
     interpolate-size:allow-keywords;
     max-height:none;
     height:0;
-    transition:height .34s cubic-bezier(.32,.72,0,1);
+    opacity:0;
+    transition:height .28s cubic-bezier(.23,1,.32,1),opacity .2s ease-out;
   }
-  #music-library .sw-panel.open{max-height:none;height:auto;}
+  #music-library .sw-panel.open{max-height:none;height:auto;opacity:1;}
   @media (prefers-reduced-motion:reduce){
     #music-library .sw-panel{transition:none;}
   }
+}
+#music-library .sw-page > .sw-lb{transition:opacity .16s ease-out;}
+#music-library .sw-page.is-fitting > .sw-lb{opacity:0;}
+@media (prefers-reduced-motion:reduce){
+  #music-library .sw-page > .sw-lb{transition:none;}
 }
 
 /* ═══════════ 列表卡片进场：去掉「弹出来」的那一下 ═══════════
@@ -10990,7 +10993,39 @@ html[data-resolved-theme="dark"] #music-library .ml-wp-action.is-primary{color:#
 #music-library #ml-detail #ml-miniplayer .pl-progress-wrap{display:grid !important;grid-template-columns:36px minmax(0,1fr) 36px !important;align-items:center !important;gap:10px !important;padding:0 !important;min-height:22px !important;}
 #music-library #ml-detail #ml-miniplayer .pl-progress-bar{width:100% !important;margin:0 !important;}
 #music-library #ml-detail .ml-score-stack{gap:0 !important;margin:0 !important;}
-#music-library #ml-detail .ml-structured-only:not(.show-key-controls) .sw-panel-inner > :is(.sw-ks,.sw-capo){display:none !important;}
+#music-library #ml-detail .ml-structured-only .sw-key-drawer{
+  display:grid;
+  grid-template-rows:0fr;
+  opacity:0;
+  margin-bottom:0;
+  pointer-events:none;
+  transition:grid-template-rows .24s cubic-bezier(.23,1,.32,1),opacity .18s ease-out,margin-bottom .24s cubic-bezier(.23,1,.32,1);
+}
+#music-library #ml-detail .ml-structured-only .sw-key-drawer-inner{
+  overflow:hidden;
+  min-height:0;
+  border-radius:var(--panel-radius,12px);
+  border:0;
+  box-shadow:inset 0 0 0 1px transparent;
+  background:var(--surface);
+  transition:box-shadow .18s ease-out;
+}
+#music-library #ml-detail .ml-structured-only.show-key-controls .sw-key-drawer{
+  grid-template-rows:1fr;
+  opacity:1;
+  margin-bottom:14px;
+  pointer-events:auto;
+}
+#music-library #ml-detail .ml-structured-only.show-key-controls .sw-key-drawer-inner{
+  box-shadow:inset 0 0 0 1px var(--divider);
+}
+#music-library #ml-detail .ml-structured-only .sw-key-drawer-inner > .sw-capo{border-bottom:0;}
+@media (prefers-reduced-motion:reduce){
+  #music-library #ml-detail .ml-structured-only .sw-key-drawer,
+  #music-library #ml-detail .ml-structured-only .sw-key-drawer-inner{
+    transition:none !important;
+  }
+}
 #music-library #ml-detail .ml-structured-only .sw-panel-inner{margin-bottom:0 !important;border:0 !important;background:transparent !important;box-shadow:none !important;}
 
 #music-library #ml-detail #ml-miniplayer > audio{display:none !important;}
@@ -11166,7 +11201,6 @@ html[data-resolved-theme="dark"] #music-library{
 }
 #music-library .ml-staff-page+.ml-staff-page{margin-top:0;}
 #music-library .ml-staff-page-content{color:#241c17;}
-#music-library #ml-detail .sw-panel{transition:none !important;}
 /* Share the available width, allowing whole groups to wrap together. */
 #music-library #ml-detail .ml-practice-controls{gap:12px;margin-bottom:12px;}
 #music-library #ml-detail .ml-practice-controls .ml-view-mode{flex:1 1 220px;}
@@ -12344,3 +12378,96 @@ html[data-resolved-theme="dark"] #music-library .ml-cast-studio{--cast-primary-i
 #music-library #ml-cast-content-dialog header{display:flex!important;}
 #music-library .ml-cast-studio .ml-ps-pop{background:var(--bg);}
 #music-library .ml-cast-studio :is(#ml-cast-content-dialog,#ml-cast-text-dialog) :is(textarea,input):focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+
+/* ═══════════ 统一按钮/卡片触感反馈（Compositor CSS `scale`，不覆盖现有 transform）═══════════ */
+#music-library :where(
+  .ml-practice-chip,.ml-detail-action,#ml-back,.ml-practice-player-entry,
+  .sw-kb,.sw-tog,.sw-ico-btn,
+  .ml-view-mode button,.ml-staff-button,
+  .ml-fp-chip,.ml-filter-chip,#ml-filter-open,#ml-filter-search-clear,
+  .ml-side-link,.ml-nav-icon-btn,.ml-weather-pill,#ml-bottom-nav .ml-bottom-link,
+  .ml-wp-action,.ml-shelf-more,.ml-card-play,
+  .ml-met-toggle,.ml-met-btn,.ml-met-pop-x,
+  .ml-song-card,.ml-wp-card,.ml-compact-row,.ml-category-card
+){
+  touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+  scale:1;
+}
+#music-library :where(.sw-ink-mini){
+  -webkit-tap-highlight-color:transparent;
+  scale:1;
+}
+#music-library :is(
+  .ml-practice-chip,.ml-detail-action,.ml-practice-player-entry,
+  .sw-kb,.ml-view-mode button,.ml-staff-button,
+  .ml-fp-chip,.ml-filter-chip,
+  .ml-wp-action,.ml-shelf-more,.ml-met-toggle,.ml-met-btn,
+  .ml-side-link,.ml-weather-pill,
+  .ml-nav-icon-btn,.sw-ico-btn,.sw-ink-mini,.ml-met-pop-x,.ml-card-play,
+  .ml-song-card,.ml-wp-card,.ml-compact-row,.ml-category-card
+),
+#music-library :is(#ml-back,#ml-filter-open,#ml-filter-search-clear,#ml-bottom-nav .ml-bottom-link){
+  transition:scale .18s cubic-bezier(.23,1,.32,1),background-color .15s ease,border-color .15s ease,color .15s ease,opacity .15s ease,box-shadow .18s ease;
+}
+#music-library :is(
+  .ml-practice-chip,.ml-detail-action,.ml-practice-player-entry,
+  .sw-kb,.ml-view-mode button,.ml-staff-button,
+  .ml-fp-chip,.ml-filter-chip,
+  .ml-wp-action,.ml-shelf-more,.ml-met-toggle,.ml-met-btn
+):is(:active,.ml-pressing):not(:disabled):not([aria-disabled="true"]),
+#music-library :is(#ml-back,#ml-filter-open,#ml-filter-search-clear):is(:active,.ml-pressing):not(:disabled):not([aria-disabled="true"]){
+  scale:.96;
+  transition-duration:.08s;
+}
+#music-library :is(
+  .ml-practice-chip.is-primary,.ml-wp-action.is-primary
+):is(:active,.ml-pressing):not(:disabled):not([aria-disabled="true"]){
+  opacity:.92;
+}
+#music-library :is(
+  .ml-nav-icon-btn,.sw-ico-btn,.sw-ink-mini,.ml-met-pop-x,.ml-card-play
+):is(:active,.ml-pressing):not(:disabled):not([aria-disabled="true"]),
+#music-library #ml-bottom-nav .ml-bottom-link:is(:active,.ml-pressing):not(:disabled):not([aria-disabled="true"]){
+  scale:.92;
+  transition-duration:.08s;
+}
+#music-library :is(.ml-side-link,.ml-weather-pill):is(:active,.ml-pressing):not(:disabled):not([aria-disabled="true"]){
+  scale:.97;
+  transition-duration:.08s;
+}
+#music-library :is(.ml-song-card,.ml-wp-card,.ml-compact-row,.ml-category-card):is(:active,.ml-pressing):not(:disabled):not([aria-disabled="true"]){
+  scale:.985;
+  transition-duration:.09s;
+}
+#music-library .ml-practice-chip[data-act="key"] svg{
+  transition:transform .22s cubic-bezier(.23,1,.32,1);
+}
+#music-library .ml-practice-chip[data-act="key"].is-on svg{
+  transform:rotate(180deg);
+}
+@media (prefers-reduced-motion:reduce){
+  #music-library :is(
+    .ml-practice-chip,.ml-detail-action,#ml-back,.ml-practice-player-entry,
+    .sw-kb,.sw-tog,.sw-ico-btn,.sw-ink-mini,
+    .ml-view-mode button,.ml-staff-button,
+    .ml-fp-chip,.ml-filter-chip,#ml-filter-open,#ml-filter-search-clear,
+    .ml-side-link,.ml-nav-icon-btn,.ml-weather-pill,#ml-bottom-nav .ml-bottom-link,
+    .ml-wp-action,.ml-shelf-more,.ml-card-play,
+    .ml-met-toggle,.ml-met-btn,.ml-met-pop-x,
+    .ml-song-card,.ml-wp-card,.ml-compact-row,.ml-category-card
+  ){
+    scale:1 !important;
+    transition-duration:0s !important;
+  }
+  #music-library :is(
+    .ml-practice-chip,.ml-detail-action,#ml-back,.ml-practice-player-entry,
+    .sw-kb,.sw-ico-btn,.sw-ink-mini,.ml-view-mode button,.ml-staff-button,
+    .ml-fp-chip,.ml-filter-chip,#ml-filter-open,#ml-filter-search-clear,
+    .ml-side-link,.ml-nav-icon-btn,.ml-weather-pill,#ml-bottom-nav .ml-bottom-link,
+    .ml-wp-action,.ml-shelf-more,.ml-card-play,.ml-met-toggle,.ml-met-btn,.ml-met-pop-x
+  ):is(:active,.ml-pressing):not(:disabled):not([aria-disabled="true"]){
+    opacity:.84;
+  }
+  #music-library .ml-practice-chip[data-act="key"] svg{transition:none !important;}
+}

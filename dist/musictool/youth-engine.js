@@ -538,7 +538,7 @@ window.YouthEngine = {};
 .prev-volta::after{content:attr(data-v);position:absolute;top:calc(var(--volta-top,2px) + 1px - var(--volta-rail,0px));left:calc(var(--volta-left,0px) + 3px);font-size:8px;line-height:1;color:var(--ym-ink2);pointer-events:none;font-family:'DM Mono',monospace}
 .jp-wrap{display:inline-flex;flex-direction:column;align-items:center;vertical-align:bottom;min-width:1em}
 .jp-plain{display:inline-flex;flex-direction:column;align-items:center;vertical-align:bottom;min-width:1em}
-.jp-plain-top{height:12px}.jp-plain-sym{font-size:15px;line-height:1;text-align:center;display:inline-flex;align-items:center;justify-content:center;width:1em;height:1em}.jp-plain-sym.is-dash{position:relative;top:-0.12em}.jp-plain-bot{height:16px}
+.jp-plain-top{height:12px}.jp-plain-sym{font-size:15px;line-height:1;text-align:center;display:inline-flex;align-items:center;justify-content:center;width:1em;height:1em}.jp-plain-sym.is-dash{font-size:19px;position:relative;top:-0.12em}.jp-plain-bot{height:16px}
 .jp-dot-top,.jp-dot-bot{width:1em;font-size:16px;line-height:.563;color:var(--ym-ink);text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px;position:relative}
 .jp-dot-top{height:8px;justify-content:flex-end;top:-2px}.jp-dot-bot{height:8px;justify-content:flex-start}
 /* 八度点画成 CSS 实心圆：比字形的 · 更粗更清楚，尺寸与水平对中都不受字体影响 */
@@ -551,7 +551,7 @@ window.YouthEngine = {};
 .jp-num-row{width:1em;display:inline-flex;align-items:center;justify-content:center;position:relative;padding-bottom:3px}
 .jp-num{font-size:19px;line-height:1;display:inline-flex;align-items:center;justify-content:center;text-align:center;width:1em;height:1em;position:relative;top:-0.12em}
 /* 附点/延音点：同款实心圆；上下对准数字墨迹中心，左右保持原来的间距 */
-.jp-aug{position:absolute;right:-4.42px;top:50%;transform:translateY(-50%) translateY(0.5px);width:4px;height:4px;border-radius:50%;background:currentColor;font-size:0;line-height:0;pointer-events:none}
+.jp-aug{position:absolute;right:-4.42px;top:47%;transform:translateY(-50%);width:4px;height:4px;border-radius:50%;background:currentColor;font-size:0;line-height:0;pointer-events:none}
 .jp-u1-line{display:block;position:absolute;left:0;right:0;bottom:3px;height:1.5px;background:var(--ym-ink);pointer-events:none;z-index:1}
 .jp-u2-line{display:block;position:absolute;left:0;right:0;bottom:0;height:1.5px;background:var(--ym-ink);pointer-events:none;z-index:1}
 .jp-fermata{display:inline-flex;flex-direction:column;align-items:center;vertical-align:bottom;position:relative;padding-top:18px}
@@ -1178,9 +1178,12 @@ hr.ym-hr{border:none;margin:1.2rem 0;background:none}
       setStyle(num,'display','inline-block');
       setStyle(num,'vertical-align','baseline');
     });
+    Array.prototype.forEach.call(scope.querySelectorAll('.jp-plain-bot,.jp-bar-bot'),function(b){
+      setStyle(b,'height','22px');
+    });
     var dashes=scope.querySelectorAll('.jp-plain-sym.is-dash');
     Array.prototype.forEach.call(dashes,function(d){
-      setStyle(d,'top','-0.08em');
+      setStyle(d,'top','-0.12em');
       setStyle(d,'height','1em');
       setStyle(d,'display','inline-flex');
       setStyle(d,'align-items','center');
@@ -1191,11 +1194,10 @@ hr.ym-hr{border:none;margin:1.2rem 0;background:none}
     });
     var augs=scope.querySelectorAll('.jp-aug');
     Array.prototype.forEach.call(augs,function(a){
-      setStyle(a,'top','-0.16em');
-      setStyle(a,'transform','none');
-      setStyle(a,'right','-0.35em');
-      setStyle(a,'line-height','1');
-      setStyle(a,'display','inline-block');
+      setStyle(a,'top','47%');
+      setStyle(a,'transform','translateY(-50%)');
+      setStyle(a,'right','-4.42px');
+      setStyle(a,'display','block');
     });
     var accs=scope.querySelectorAll('.jp-acc');
     Array.prototype.forEach.call(accs,function(a){
@@ -1441,6 +1443,9 @@ hr.ym-hr{border:none;margin:1.2rem 0;background:none}
       num.style.height='1em';
       num.style.position='relative';
       num.style.top='-0.12em';
+    });
+    Array.prototype.forEach.call(scope.querySelectorAll('.jp-plain-bot,.jp-bar-bot'),function(b){
+      b.style.height='22px';
     });
     var dashes=scope.querySelectorAll('.jp-plain-sym.is-dash');
     Array.prototype.forEach.call(dashes,function(d){
@@ -2431,8 +2436,8 @@ layoutJpArcs=function(lane){jpResetNavigation(lane);jpBaseLayoutNoteArcs(lane);j
     if(!el)return;
     el.style.position='absolute';
     el.style.right='-4.42px';
-    el.style.top='50%';
-    el.style.transform='translateY(-50%) translateY(0.5px)';
+    el.style.top='47%';
+    el.style.transform='translateY(-50%)';
     el.style.width='4px';
     el.style.height='4px';
     el.style.borderRadius='50%';
@@ -2457,7 +2462,7 @@ layoutJpArcs=function(lane){jpResetNavigation(lane);jpBaseLayoutNoteArcs(lane);j
     el.style.position='absolute';
     el.style.left='0.08em';
     el.style.right='0.08em';
-    el.style.top='50%';
+    el.style.top='52.5%';
     el.style.height='2px';
     el.style.transform='translateY(-50%)';
     el.style.background='currentColor';

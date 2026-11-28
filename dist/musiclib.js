@@ -4370,8 +4370,11 @@
       setStyle(num,'display','inline-block');
       setStyle(num,'vertical-align','baseline');
     });
+    scope.querySelectorAll('.jp-plain-bot,.jp-bar-bot').forEach(b=>{
+      setStyle(b,'height','22px');
+    });
     scope.querySelectorAll('.jp-plain-sym.is-dash').forEach(d=>{
-      setStyle(d,'top','-0.08em');
+      setStyle(d,'top','-0.12em');
       setStyle(d,'height','1em');
       setStyle(d,'display','inline-flex');
       setStyle(d,'align-items','center');
@@ -4381,11 +4384,10 @@
       setStyle(d,'transform','none');
     });
     scope.querySelectorAll('.jp-aug').forEach(a=>{
-      setStyle(a,'top','50%');
+      setStyle(a,'top','47%');
       setStyle(a,'transform','translateY(-50%)');
-      setStyle(a,'right','-0.46em');
-      setStyle(a,'line-height','1');
-      setStyle(a,'display','inline-block');
+      setStyle(a,'right','-5px');
+      setStyle(a,'display','block');
     });
     scope.querySelectorAll('.jp-u1-line,.jp-u2-line').forEach(line=>{
       styleUnderlineLine(line,line.classList.contains('jp-u2-line'));
@@ -4614,6 +4616,9 @@
       num.style.height='1em';
       num.style.position='relative';
       num.style.top='-0.12em';
+    });
+    scope.querySelectorAll('.jp-plain-bot,.jp-bar-bot').forEach(b=>{
+      b.style.height='22px';
     });
     scope.querySelectorAll('.jp-plain-sym.is-dash').forEach(d=>{
       d.style.position='relative';
@@ -7420,7 +7425,7 @@ layoutJpArcs=function(lane){jpResetNavigation(lane);jpBaseLayoutNoteArcs(lane);j
     s.style.width='1em';
     s.style.height='1em';
     if(sym==='-'){
-      s.style.fontSize='19px';
+      s.style.fontSize='calc(19px * var(--pl-n,1))';
       s.style.position='relative';
       s.style.top='-0.12em';
       s.style.lineHeight='1';
@@ -7452,11 +7457,11 @@ layoutJpArcs=function(lane){jpResetNavigation(lane);jpBaseLayoutNoteArcs(lane);j
   function styleJpAugEl(el){
     if(!el)return;
     el.style.position='absolute';
-    el.style.right='-5px';
-    el.style.top='50%';
-    el.style.transform='translateY(-50%) translateY(0.5px)';
-    el.style.width='4px';
-    el.style.height='4px';
+    el.style.right='calc(-5px * var(--pl-n,1))';
+    el.style.top='47%';
+    el.style.transform='translateY(-50%)';
+    el.style.width='calc(4px * var(--pl-n,1))';
+    el.style.height='calc(4px * var(--pl-n,1))';
     el.style.borderRadius='50%';
     el.style.background='currentColor';
     el.style.fontSize='0';
@@ -7479,8 +7484,8 @@ layoutJpArcs=function(lane){jpResetNavigation(lane);jpBaseLayoutNoteArcs(lane);j
     el.style.position='absolute';
     el.style.left='0.22em';
     el.style.right='0.22em';
-    el.style.top='50%';
-    el.style.height='1.5px';
+    el.style.top='52.5%';
+    el.style.height='calc(1.5px * var(--pl-n,1))';
     el.style.transform='translateY(-50%)';
     el.style.background='currentColor';
     el.style.borderRadius='2px';
@@ -14686,22 +14691,48 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
     if(heading)window.gsap.fromTo(heading,{opacity:0,y:5},{opacity:1,y:0,duration:.16,ease:'power2.out',clearProps:'opacity,transform',overwrite:'auto'});
   }
   function fxAttachPressFeedback(){
-    if(!window.gsap)return;
-    const SELECTOR='.ml-song-card,.ml-wp-card,.ml-compact-row,.sw-kb,.ml-view-mode button,.sw-tog,.ml-filter-chip,.ml-card-play';
+    /* Compositor-first tactile feedback via pointerdown/up class + CSS `scale`:
+       immediate visual response without blocking clicks or mutating inline transitions. */
+    const SELECTOR=[
+      '.ml-practice-chip','.ml-detail-action','#ml-back','.ml-practice-player-entry',
+      '.sw-kb','.sw-tog','.sw-ico-btn','.sw-ink-mini',
+      '.ml-view-mode button','.ml-staff-button',
+      '.ml-fp-chip','.ml-filter-chip','#ml-filter-open','#ml-filter-search-clear',
+      '.ml-side-link','.ml-nav-icon-btn','.ml-weather-pill','#ml-bottom-nav .ml-bottom-link',
+      '.ml-wp-action','.ml-shelf-more','.ml-card-play',
+      '.ml-met-toggle','.ml-met-btn','.ml-met-pop-x',
+      '.ml-tools-button','.ml-tools-icon-button','.ml-tools-example','.ml-tools-card',
+      '.ml-song-card','.ml-wp-card','.ml-compact-row','.ml-category-card'
+    ].join(',');
     root.addEventListener('pointerdown',e=>{
-      if(!fxReady())return;
-      const t=e.target.closest?e.target.closest(SELECTOR):null;
-      if(!t)return;
-      const prevTransition=t.style.transition;
-      t.style.transition='none';
-      window.gsap.to(t,{scale:.965,duration:.13,ease:'power2.out',overwrite:'auto'});
-      const release=()=>{
-        window.gsap.to(t,{scale:1,duration:.35,ease:'back.out(2.2)',overwrite:'auto',clearProps:'scale',
-          onComplete:()=>{t.style.transition=prevTransition;}});
+      if(e.pointerType==='mouse'&&e.button!==0)return;
+      const t=e.target&&e.target.closest?e.target.closest(SELECTOR):null;
+      if(!t||t.disabled||t.getAttribute('aria-disabled')==='true')return;
+      clearTimeout(t._mlPressTimer);
+      clearTimeout(t._mlPressSafety);
+      const downAt=performance.now();
+      t.classList.add('ml-pressing');
+      let settled=false;
+      const cleanup=(immediate)=>{
+        if(settled)return;
+        settled=true;
+        t.removeEventListener('pointerup',onUp);
+        t.removeEventListener('pointercancel',onCancel);
+        t.removeEventListener('pointerleave',onCancel);
+        clearTimeout(t._mlPressSafety);
+        const holdMs=immediate?0:Math.max(0,75-(performance.now()-downAt));
+        if(holdMs<=4){
+          t.classList.remove('ml-pressing');
+        }else{
+          t._mlPressTimer=setTimeout(()=>t.classList.remove('ml-pressing'),holdMs);
+        }
       };
-      t.addEventListener('pointerup',release,{once:true});
-      t.addEventListener('pointercancel',release,{once:true});
-      t.addEventListener('pointerleave',release,{once:true});
+      const onUp=()=>cleanup(false);
+      const onCancel=()=>cleanup(true);
+      t.addEventListener('pointerup',onUp,{passive:true});
+      t.addEventListener('pointercancel',onCancel,{passive:true});
+      t.addEventListener('pointerleave',onCancel,{passive:true});
+      t._mlPressSafety=setTimeout(()=>cleanup(true),650);
     },{passive:true});
   }
 
@@ -14868,11 +14899,19 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
     const slabel=document.createElement('div');slabel.className='sw-slabel';slabel.textContent='目标调';
     const quickKeys=document.createElement('div');quickKeys.className='sw-kg sw-key-actions';
     ksDiv.appendChild(slabel);ksDiv.appendChild(quickKeys);ksDiv.appendChild(kg);
+    const keyDrawer=document.createElement('div');keyDrawer.className='sw-key-drawer';
+    const keyDrawerInner=document.createElement('div');keyDrawerInner.className='sw-key-drawer-inner';
+    keyDrawerInner.appendChild(ksDiv);keyDrawerInner.appendChild(capoEl);
+    keyDrawer.appendChild(keyDrawerInner);
     const panelInner=document.createElement('div');panelInner.className='sw-panel-inner';
-    panelInner.appendChild(ksDiv);panelInner.appendChild(capoEl);panelInner.appendChild(lbDiv);
+    panelInner.appendChild(keyDrawer);panelInner.appendChild(lbDiv);
     const panel=document.createElement('div');panel.className='sw-panel';panel.appendChild(panelInner);wrap.appendChild(panel);
     // 没有原图时直接显示交互谱；「移调」只开合调性设置，歌谱始终保留。
-    if(hasRenderedScore&&!hasImageScore) panel.classList.add('open','ml-structured-only');
+    if(hasRenderedScore&&!hasImageScore){
+      panel.classList.add('open','ml-structured-only');
+      try{keyDrawer.inert=true;}catch(_){}
+      keyDrawer.setAttribute('aria-hidden','true');
+    }
 
     const canStaff=window.CECP_MUSICLIB_CONFIG?.canStaff!==false && Array.isArray(s.sections) && s.sections.some(section=>Array.isArray(section.lines)&&section.lines.length);
     let staffOn=false,staffController=null,staffToken=0,staffDisposed=false,staffRenderPending=null;
@@ -15094,7 +15133,6 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
         '#music-library .sw-page .sw-lb.sw-a4-tight .sw-lline{margin-bottom:3px;}',
         '#music-library .sw-page .sw-lb.sw-a4-tight .strict-label-row{height:0;margin:0;overflow:visible;}',
         '#music-library .sw-page .sw-lb.sw-a4-tight .strict-label-row:has(.sec-label-jump){height:16px;margin-bottom:2px;}',
-        '#music-library .sw-page .sw-lb.sw-a4-tight .jp-plain-bot,#music-library .sw-page .sw-lb.sw-a4-tight .jp-bar-bot{height:8px !important;}',
         '#music-library .sw-page .sw-lb.sw-a4-tight .jp-plain-top,#music-library .sw-page .sw-lb.sw-a4-tight .jp-bar-top{height:8px !important;}',
         '#music-library .sw-page .sw-lb.sw-a4-tight .prev-seg.p-slot{margin:0 1px;min-width:17.2px;}',
         '#music-library .sw-page .sw-lb.sw-a4-tight .prev-seg.p-barslot{margin:0 2px;}',
@@ -15223,6 +15261,37 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
     };
     let _lastFitAt=0;
     let _fitAfterOpen=0;
+    let panelAnimatingOpen=false;
+    let observedWidth=-1;
+    const prefersReducedMotion=()=>{
+      try{return !!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);}catch(_){return false;}
+    };
+    const primePendingScorePage=()=>{
+      const wrapEl=panel.parentElement;
+      let pageW=0;
+      if(wrapEl){
+        const wcs=getComputedStyle(wrapEl);
+        const padL=parseFloat(wcs.paddingLeft)||0,padR=parseFloat(wcs.paddingRight)||0;
+        pageW=wrapEl.clientWidth;
+        panel.style.marginLeft=(-padL)+'px';panel.style.marginRight=(-padR)+'px';
+        panelInner.style.marginLeft=padL+'px';panelInner.style.marginRight=padR+'px';
+      }
+      if(!pageW)pageW=panel.clientWidth||720;
+      const pg=ensureScorePage();
+      pg.style.width=pageW+'px';
+      pg.style.height=(pageW*A4_RATIO)+'px';
+      pg.classList.add('is-fitting');
+    };
+    const finishPanelOpen=()=>{
+      clearTimeout(_fitAfterOpen);
+      _fitAfterOpen=0;
+      panelAnimatingOpen=false;
+      if(!panel.classList.contains('open')||!lbDiv.isConnected)return;
+      if(!scoreBuilt){renderScore({skipFit:true});inkCtl.attach();}
+      if(staffOn){renderStaff();return;}
+      observedWidth=panelInner.clientWidth;
+      scheduleFitRows();
+    };
     const scheduleFitRows=()=>{
       if(!scoreBuilt||staffOn||!panel.classList.contains('open'))return;
       cancelAnimationFrame(fitRaf);
@@ -15231,7 +15300,10 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
         const width=panelInner.clientWidth;
         if(!width)return;
         const signature=width+':'+scoreRevision;
-        if(signature===lastFitSignature)return;
+        if(signature===lastFitSignature){
+          lbDiv.parentElement?.classList?.remove('is-fitting');
+          return;
+        }
         fitRows();
         lastFitSignature=signature;
         _lastFitAt=performance.now();
@@ -15239,21 +15311,35 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
     };
 
     togBtn.addEventListener('click',()=>{
-      const nowOpen=panel.classList.contains('ml-structured-only')
-        ? panel.classList.toggle('show-key-controls')
-        : panel.classList.toggle('open');
-      if(nowOpen&&!scoreBuilt){renderScore();inkCtl.attach();}
-      if(nowOpen&&staffOn)renderStaff();
-      togBtn.classList.toggle('on',nowOpen);
-      /* ⚡ 展开时**不要**立刻排版。
-         一次 fitRows 要 ~230ms（约 5300 次强制布局丈量），塞在这里就正好压在
-         面板 340ms 的滑动上 —— 动画拿不到帧，看起来就是「卡出来的」。
-         改成等面板停稳再排一次：滑动跑在空闲主线程上，排版只做一遍。
-         而且 fillScoreHeight 要用容器高度，动画中途量到的是过渡值，本来就不对。
-         transitionend 兜底用定时器，防止 reduced-motion / 不支持时它不触发。 */
+      if(panel.classList.contains('ml-structured-only')){
+        const nowOpen=panel.classList.toggle('show-key-controls');
+        try{keyDrawer.inert=!nowOpen;}catch(_){}
+        keyDrawer.setAttribute('aria-hidden',String(!nowOpen));
+        togBtn.classList.toggle('on',nowOpen);
+        if(nowOpen&&!scoreBuilt){renderScore();inkCtl.attach();}
+        return;
+      }
+      const willOpen=!panel.classList.contains('open');
       clearTimeout(_fitAfterOpen);
-      if(nowOpen){
-        scheduleFitRows();
+      _fitAfterOpen=0;
+      if(willOpen){
+        const reduced=prefersReducedMotion();
+        if(!reduced&&!staffOn&&(!scoreBuilt||lastFitSignature!==panelInner.clientWidth+':'+scoreRevision)){
+          primePendingScorePage();
+        }
+        if(!scoreBuilt){renderScore({skipFit:true});inkCtl.attach();}
+        panel.classList.add('open');
+        togBtn.classList.add('on');
+        if(reduced){
+          finishPanelOpen();
+        }else{
+          panelAnimatingOpen=true;
+          _fitAfterOpen=setTimeout(finishPanelOpen,310);
+        }
+      }else{
+        panelAnimatingOpen=false;
+        panel.classList.remove('open');
+        togBtn.classList.remove('on');
       }
     });
 
@@ -15781,7 +15867,7 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
             restorePanel=()=>{panel.classList.remove('open');void panel.offsetHeight;panel.style.transition=prevTransition;};
           }
           if(!scoreBuilt){renderScore();inkCtl.attach();}
-          if(!panelWasOpen)fitRows();
+          if(!panelWasOpen||!lastFitSignature){clearTimeout(_fitAfterOpen);_fitAfterOpen=0;panelAnimatingOpen=false;fitRows();}
           pages=[ensureScorePage()];
           await waitPaint2();
         }else{
@@ -16013,7 +16099,7 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
         capoEl.querySelector('.sw-capo-n').textContent=info.capo;
       }
     }
-    function renderScore(){
+    function renderScore(opts){
       scoreBuilt=true;scoreRevision++;
       updateTranspositionInfo();
       const st=calcCapo(curKey,s.origKey||'C').st,useFlat=preferFlat;
@@ -16095,7 +16181,7 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
       }
       lyricHlApply(lbDiv,s.id);
       try{if(canStaff&&staffOn)renderStaff();}catch(_){restoreSimple();}
-      scheduleFitRows();
+      if(!(opts&&opts.skipFit))scheduleFitRows();
     }
     function fitRows(){
       if(canStaff&&staffOn)return;
@@ -16263,6 +16349,7 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
         footEl.style.transform='scale('+pScale+')';
       }
       }finally{
+        pageEl.classList.remove('is-fitting');
         if(inkCvs){
           inkCvs.style.display='';
           if(typeof inkCtl!=='undefined'&&inkCtl)inkCtl.attach();
@@ -16281,16 +16368,16 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
       /* ⚠️ 原来只认 'max-height'。面板改用 interpolate-size 动画 height 之后
          这条就再也不触发了 —— 两个都认。 */
       if(e.target===panel&&(e.propertyName==='max-height'||e.propertyName==='height')){
-        clearTimeout(_fitAfterOpen);
-        if(panel.classList.contains('open')) scheduleFitRows();
+        if(panel.classList.contains('open'))finishPanelOpen();
+        else{clearTimeout(_fitAfterOpen);_fitAfterOpen=0;panelAnimatingOpen=false;}
       }
     };
     const vv=window.visualViewport;
     /* fitRows 自己就会改变 panelInner 的尺寸，这个观察者会被自己的结果立刻再触发一次，
        于是同一份 230ms 的排版白跑第二遍（实测就是 230+229 两个长任务）。
        刚排完的一小段时间内忽略回调，只放行真正来自外部的尺寸变化（转屏、窗口缩放）。 */
-    let observedWidth=-1;
     const fitObs=new ResizeObserver(()=>{
+      if(panelAnimatingOpen)return;
       const width=panelInner.clientWidth;
       if(Math.abs(width-observedWidth)<1)return;
       observedWidth=width;scheduleFitRows();
@@ -16310,7 +16397,7 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
     }
     window._mlFitObs=fitObs;
     window._mlFitCleanup=()=>{
-      staffDisposed=true;staffToken++;staffController?.destroy();clearTimeout(_fitAfterOpen);
+      staffDisposed=true;staffToken++;staffController?.destroy();clearTimeout(_fitAfterOpen);_fitAfterOpen=0;panelAnimatingOpen=false;
       cancelAnimationFrame(fitRaf);
       fitObs.disconnect();
       panel.removeEventListener('transitionend',onPanelTransitionEnd);
