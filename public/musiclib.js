@@ -4279,9 +4279,9 @@
       }
       const availH=output.height-headerHeight-footerHeight;
       const isShortSong=!!(notation&&page.dataset.scoreMode==='short');
-      const sideMargin=isShortSong?130:64;
+      const sideMargin=64;
       const baseFit=Math.min(availH/cropHeight,(output.width-80)/canvas.width);
-      const scoreArea={width:output.width-sideMargin*2,height:availH,maxScale:isShortSong?1.03:baseFit*1.6};
+      const scoreArea={width:output.width-sideMargin*2,height:availH,maxScale:isShortSong?1.08:baseFit*1.6};
       const candidate=notation?exportJianpuImageLayout(canvas,page,rect,cropTop,cropHeight,scoreArea):null;
       // An already full-bleed/dense score must never get smaller just to meet the
       // preferred new margins. Keep its previous composition in that case.
@@ -4302,8 +4302,8 @@
       }
       const edgeBoxes=Array.from(page.querySelectorAll(page.classList.contains('ml-staff-page')?'.abcjs-staff':'.sw-lrow'),node=>node.getBoundingClientRect()).filter(box=>box.width>0);
       const pageScale=canvas.width/rect.width;
-      const leftEdge=useCrop?scoreX:edgeBoxes.length?scoreX+(Math.min(...edgeBoxes.map(box=>box.left))-rect.left)*pageScale*fit:100;
-      const rightEdge=useCrop?scoreX+sourceWidth*fit:edgeBoxes.length?scoreX+(Math.max(...edgeBoxes.map(box=>box.right))-rect.left)*pageScale*fit:output.width-100;
+      const leftEdge=useCrop?Math.min(220,Math.max(40,scoreX)):edgeBoxes.length?Math.min(220,Math.max(40,scoreX+(Math.min(...edgeBoxes.map(box=>box.left))-rect.left)*pageScale*fit)):100;
+      const rightEdge=useCrop?Math.max(output.width-220,Math.min(output.width-40,scoreX+sourceWidth*fit)):edgeBoxes.length?Math.max(output.width-220,Math.min(output.width-40,scoreX+(Math.max(...edgeBoxes.map(box=>box.right))-rect.left)*pageScale*fit)):output.width-100;
       outputCtx.fillStyle='#241C17';outputCtx.textAlign='center';outputCtx.textBaseline='middle';
       center.forEach(line=>{outputCtx.font=line.font;outputCtx.fillText(line.text,output.width/2,line.y,output.width-240);});
       const metadata=['1='+(opt.key||song.origKey||'C'),song.timeSign||''].filter(Boolean).join('   ');
@@ -16521,6 +16521,7 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
     /* v2「压紧+拉宽」用的两个上限，见下面 fitRows 里的注释 */
     const STRETCH_MAX=1.6;         // 行最多拉到自然宽的 1.6 倍(再宽音符就散成一盘沙)
     const STRETCH_RATIO=0.45;      // 拉宽时的短行门槛：不到目标宽 45% 的行保持左对齐(尾句不跟着拉)
+    const SHORT_MAX_SCALE=3.25;    // 短歌最大缩放倍数（相对于 2000 宽度），防止超短歌字体过大
     const ensureScorePageCss=()=>{
       if(document.getElementById('ml-a4-page-css'))return;
       const st=document.createElement('style');
@@ -16571,18 +16572,9 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
         '#music-library .sw-page .sw-lb.sw-a4-tight .sw-lsec-name{margin-bottom:4px;}',
         '#music-library .sw-page .sw-lb.sw-a4-tight .prev-row.has-volta{--volta-rail:6px;}',
         '#music-library .sw-page .sw-lb.sw-a4-tight .prev-row{margin-bottom:3px;padding-bottom:0;}',
-        '#music-library .sw-page .sw-lb.sw-a4-tight .sw-lline{margin-bottom:3px;}',
         '#music-library .sw-page .sw-lb.sw-a4-tight .strict-label-row{height:0;margin:0;overflow:visible;}',
         '#music-library .sw-page .sw-lb.sw-a4-tight .strict-label-row:has(.sec-label-jump){height:16px;margin-bottom:2px;}',
-        '#music-library .sw-page .sw-lb.sw-a4-tight .jp-plain-top,#music-library .sw-page .sw-lb.sw-a4-tight .jp-bar-top{height:8px !important;}',
-        '#music-library .sw-page .sw-lb.sw-a4-tight .prev-seg.p-slot{margin:0 1px;min-width:17.2px;}',
-        '#music-library .sw-page .sw-lb.sw-a4-tight .prev-seg.p-barslot{margin:0 2px;}',
-        '#music-library .sw-page .sw-lb.sw-a4-tight .prev-seg.p-slot:has(.jp-aug){margin-right:8px;}',
-        '#music-library .sw-page .sw-lb.sw-a4-short-x .prev-seg.p-slot{margin:0 1px;min-width:16.5px;}',
-        '#music-library .sw-page .sw-lb.sw-a4-short-x .prev-seg.p-slot.cf-tight{margin:0;min-width:13.5px;}',
-        '#music-library .sw-page .sw-lb.sw-a4-short-x .prev-seg.p-barslot{margin:0 2px;}',
-        '#music-library .sw-page .sw-lb.sw-a4-short-x .prev-seg.p-slot:has(.jp-aug){margin-right:8px;}',
-        '#music-library .sw-page .sw-lb.sw-a4-short-x .prev-seg.p-slot.p-punct-gap{margin-right:6px;}'
+        '#music-library .sw-page .sw-lb.sw-a4-tight .jp-plain-top,#music-library .sw-page .sw-lb.sw-a4-tight .jp-bar-top{height:8px !important;}'
       ].join('')+chip;
       document.head.appendChild(st);
     };
@@ -17714,47 +17706,78 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
       const availH2000=Math.max(1,2000*A4_RATIO-headerH2000-footerH2000);
       const rowCount=lbDiv.querySelectorAll('.sw-lrow').length;
       const looseInnerW=Math.max(1,natural.width-24);
-      // Deterministic, viewport-independent short-song check measured BEFORE fillScoreHeight.
-      const unspreadFillAtShort=(natural.height*(1740/looseInnerW))/availH2000;
-      const isShort=rowCount>0&&unspreadFillAtShort<0.74;
-      const sidePad2000=isShort?130:64;
+      const sidePad2000=64;
       const targetContentW=(2000-sidePad2000*2)*pScale;
       const ch=Math.max(1,availH2000*pScale);
+      // Deterministic, viewport-independent short-song check measured BEFORE fillScoreHeight.
+      const unspreadFill=(natural.height*((2000-sidePad2000*2)/looseInnerW))/availH2000;
+      const isShort=rowCount>0&&unspreadFill<0.74;
 
       if(isShort){
-        const labelMarks=secLabelsSnapshot(lbDiv);
-        lbDiv.classList.add('sw-a4-short-x');
-        choralResetLayout(lbDiv);
-        if(ML_JUSTIFY_ROWS)justifyScoreRowsClear(lbDiv);
-        if(s.align==='strict')layoutStrictChordsAll(lbDiv,{skipTight:ML_JUSTIFY_ROWS});
-        const chMinWShort=choralMeasureNaturalMaxWidth(lbDiv);
-        if(ML_JUSTIFY_ROWS)justifyScoreRows(lbDiv.querySelectorAll('.sw-lrow'),chMinWShort?{ratio:0.45,targetWidth:chMinWShort}:{ratio:0.45});
-        const shortNat=measureNaturalScore();
-        if(shortNat)natural=shortNat;
-        natural.height=relayoutRowExtras()||natural.height;
-        secLabelsRestore(labelMarks);
-        natural.height=lbDiv.scrollHeight||natural.height;
+        if(targetContentW/looseInnerW>SHORT_MAX_SCALE*pScale){
+          const labelMarks=secLabelsSnapshot(lbDiv);
+          const shortTargetW=Math.min((2000-sidePad2000*2)/SHORT_MAX_SCALE,looseInnerW*1.35);
+          if(ML_JUSTIFY_ROWS&&shortTargetW>looseInnerW+1){
+            justifyScoreRowsClear(lbDiv);
+            if(s.align==='strict')layoutStrictChordsAll(lbDiv,{skipTight:ML_JUSTIFY_ROWS});
+            const chMinWShort=Math.max(shortTargetW,choralMeasureNaturalMaxWidth(lbDiv));
+            justifyScoreRows(lbDiv.querySelectorAll('.sw-lrow'),{targetWidth:chMinWShort,ratio:STRETCH_RATIO});
+            const shortNat=measureNaturalScore();
+            if(shortNat)natural=shortNat;
+            natural.height=relayoutRowExtras()||natural.height;
+          }
+          secLabelsRestore(labelMarks);
+          natural.height=lbDiv.scrollHeight||natural.height;
+        }else{
+          resolveStrictLabelCollisions(lbDiv);
+          natural.height=lbDiv.scrollHeight||natural.height;
+        }
       }else if(looseInnerW*ch<natural.height*targetContentW){
         const labelMarks=secLabelsSnapshot(lbDiv);
         lbDiv.classList.add('sw-a4-tight');
         normalizePreviewRowHeights();
         choralResetLayout(lbDiv);
-        if(ML_JUSTIFY_ROWS)justifyScoreRowsClear(lbDiv);
-        if(s.align==='strict')layoutStrictChordsAll(lbDiv,{skipTight:ML_JUSTIFY_ROWS});
-        const chMinWTight=choralMeasureNaturalMaxWidth(lbDiv);
-        if(ML_JUSTIFY_ROWS)justifyScoreRows(lbDiv.querySelectorAll('.sw-lrow'),chMinWTight?{ratio:0.45,targetWidth:chMinWTight}:{ratio:0.45});
         const tightNat=measureNaturalScore();
         if(tightNat)natural=tightNat;
         natural.height=relayoutRowExtras()||natural.height;
+        const tightInnerW=Math.max(1,natural.width-24);
+        const targetW=Math.min((natural.height*targetContentW)/ch,tightInnerW*STRETCH_MAX);
+        if(ML_JUSTIFY_ROWS&&targetW>tightInnerW+1){
+          justifyScoreRowsClear(lbDiv);
+          if(s.align==='strict')layoutStrictChordsAll(lbDiv,{skipTight:ML_JUSTIFY_ROWS});
+          const chTightW=Math.max(targetW,choralMeasureNaturalMaxWidth(lbDiv));
+          justifyScoreRows(lbDiv.querySelectorAll('.sw-lrow'),{targetWidth:chTightW,ratio:STRETCH_RATIO});
+          const wideNat=measureNaturalScore();
+          if(wideNat)natural=wideNat;
+          natural.height=relayoutRowExtras()||natural.height;
+        }
         secLabelsRestore(labelMarks);
         natural.height=lbDiv.scrollHeight||natural.height;
+        const curInnerW=Math.max(1,natural.width-24);
+        const postTargetW=Math.min((natural.height*targetContentW)/ch,tightInnerW*STRETCH_MAX);
+        if(ML_JUSTIFY_ROWS&&postTargetW>curInnerW+2){
+          lbDiv.querySelectorAll('[data-sl-pad]').forEach(el=>{
+            el.style.paddingTop='';
+            el.style.paddingBottom='';
+            el.removeAttribute('data-sl-pad');
+          });
+          justifyScoreRowsClear(lbDiv);
+          if(s.align==='strict')layoutStrictChordsAll(lbDiv,{skipTight:ML_JUSTIFY_ROWS});
+          const chPostW=Math.max(postTargetW,choralMeasureNaturalMaxWidth(lbDiv));
+          justifyScoreRows(lbDiv.querySelectorAll('.sw-lrow'),{targetWidth:chPostW,ratio:STRETCH_RATIO});
+          const postNat=measureNaturalScore();
+          if(postNat)natural=postNat;
+          natural.height=relayoutRowExtras()||natural.height;
+          secLabelsRestore(labelMarks);
+          natural.height=lbDiv.scrollHeight||natural.height;
+        }
       }else{
         resolveStrictLabelCollisions(lbDiv);
         natural.height=lbDiv.scrollHeight||natural.height;
       }
 
       const innerW=Math.max(1,natural.width-24);
-      let scale=Math.min(targetContentW/innerW,ch/natural.height,isShort?2.85*pScale:Infinity);
+      let scale=Math.min(targetContentW/innerW,ch/natural.height,isShort?SHORT_MAX_SCALE*pScale:Infinity);
       if(!isFinite(scale)||scale<=0)scale=1;
 
       let offY=headerH2000*pScale;
@@ -17788,8 +17811,8 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
       if(headEl){
         const pgRect=pageEl.getBoundingClientRect();
         const rowRects=Array.from(lbDiv.querySelectorAll('.sw-lrow'),r=>r.getBoundingClientRect()).filter(b=>b.width>0);
-        const scoreLeft2000=rowRects.length?Math.max(40,(Math.min(...rowRects.map(b=>b.left))-pgRect.left)/pScale):sidePad2000;
-        const scoreRight2000=rowRects.length?Math.max(40,(pgRect.right-Math.max(...rowRects.map(b=>b.right)))/pScale):sidePad2000;
+        const scoreLeft2000=rowRects.length?Math.min(220,Math.max(40,(Math.min(...rowRects.map(b=>b.left))-pgRect.left)/pScale)):sidePad2000;
+        const scoreRight2000=rowRects.length?Math.min(220,Math.max(40,(pgRect.right-Math.max(...rowRects.map(b=>b.right)))/pScale)):sidePad2000;
         headEl.replaceChildren();
         headEl.style.height=headerH2000+'px';
         headEl.style.transform='scale('+pScale+')';

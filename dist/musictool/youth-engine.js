@@ -1253,10 +1253,7 @@ hr.ym-hr{border:none;margin:1.2rem 0;background:none}
        这里把两者都退回「按最宽的自然行对齐 + 作者拖的原始 dx/dy」=
        v2 之前导出拿到的样子,导出自己的排版从这里起步。 */
     clone.classList.remove('sw-a4-tight');
-    Array.prototype.forEach.call(clone.querySelectorAll('.sec-label[data-a4-l0]'),function(t){
-      t.style.left=t.getAttribute('data-a4-l0')+'px';
-      t.style.top=t.getAttribute('data-a4-t0')+'px';
-    });
+    secLabelsReset(clone);
     resetFreeSectionLabels(clone);
     choralResetLayout(clone);
     justifyScoreRowsClear(clone);
@@ -1583,8 +1580,8 @@ hr.ym-hr{border:none;margin:1.2rem 0;background:none}
   var EXPORT_FIT={
     portrait:{W:2000,H:2828},
     landscape:{W:2828,H:2000},
-    headerH:250,bottomH:118,sideM:150,
-    minLyricPx:24,maxScale:2.6,ss:1.5
+    headerH:250,bottomH:118,sideM:64,
+    minLyricPx:24,maxScale:3.25,ss:1.5
   };
   /* 导出图纸张底色：暖白，比纯白柔和、久看不刺眼（只作用于「下载歌谱图」，屏幕与移调面板导出不变） */
   var EXPORT_PAPER_BG='#faf7f1';
@@ -1618,10 +1615,15 @@ hr.ym-hr{border:none;margin:1.2rem 0;background:none}
       var title=song.title||opt.title||'';
       var subtitle=[song.artist,song.sub].filter(Boolean).join('  ');
       var leftLines=[song.bpm?'♪ = '+song.bpm:'','1= '+(opt.key||song.origKey||'C')+'  '+(song.timeSign||'4/4')].filter(Boolean);
+      var area={x:EXPORT_FIT.sideM,y:EXPORT_FIT.headerH,w:W-EXPORT_FIT.sideM*2,h:H-EXPORT_FIT.headerH-EXPORT_FIT.bottomH};
+      var s=Math.min(area.w/scoreImg.width,area.h/scoreImg.height,1.001);
+      var drawW=scoreImg.width*s,drawH=scoreImg.height*s;
+      var drawX=area.x+(area.w-drawW)/2;
+      var leftEdgeX=Math.max(EXPORT_FIT.sideM,Math.min(220,Math.round(drawX)));
       ctx.fillStyle='#111';
       ctx.textBaseline='top';
       ctx.font='600 24px "DM Mono","Space Mono",monospace';
-      leftLines.forEach(function(line,i){ ctx.fillText(line,260,130+i*34); });
+      leftLines.forEach(function(line,i){ ctx.fillText(line,leftEdgeX,130+i*34); });
       ctx.textAlign='center';
       ctx.font='900 38px "Noto Serif SC","Songti SC","PingFang SC",serif';
       ctx.fillText(title,W/2,128);
@@ -1630,10 +1632,7 @@ hr.ym-hr{border:none;margin:1.2rem 0;background:none}
         ctx.fillText(subtitle,W/2,182);
       }
       ctx.textAlign='left';
-      var area={x:EXPORT_FIT.sideM,y:EXPORT_FIT.headerH,w:W-EXPORT_FIT.sideM*2,h:H-EXPORT_FIT.headerH-EXPORT_FIT.bottomH};
-      var s=Math.min(area.w/scoreImg.width,area.h/scoreImg.height,1.001);
-      var drawW=scoreImg.width*s,drawH=scoreImg.height*s;
-      ctx.drawImage(scoreImg,area.x+(area.w-drawW)/2,area.y,drawW,drawH);
+      ctx.drawImage(scoreImg,drawX,area.y,drawW,drawH);
       if(logoImg){
         var logoW=1180;
         var logoH=logoW*(logoImg.naturalHeight||logoImg.height)/(logoImg.naturalWidth||logoImg.width);
@@ -1692,8 +1691,10 @@ hr.ym-hr{border:none;margin:1.2rem 0;background:none}
           layoutStrictChordsAll(snap.node,{skipTight:YE_JUSTIFY_ROWS});
           snap.node.querySelectorAll('.sw-lrow').forEach(connectStrictBeams);
           layoutStrictArcsAll(snap.node);
+          positionVoltaRails(snap.node);
           choralLayoutExtras(snap.node);
           exportForceLightLyricColors(snap.node);
+          resolveStrictLabelCollisions(snap.node);
           layoutFreeSectionLabels(snap.node);
           var r1=snap.node.getBoundingClientRect();
           var cw=Math.max(1,r1.width),ch=Math.max(1,r1.height);
@@ -1711,7 +1712,7 @@ hr.ym-hr{border:none;margin:1.2rem 0;background:none}
              var st = document.createElement('style');
              st.textContent = '.sw-lline{margin-bottom:6px !important;} .sw-seg{margin-bottom:2px !important;}';
              snap.node.insertBefore(st, snap.node.firstChild);
-             var stretchW = Math.min(ch * idealAspect * 0.9, cw * 1.6);
+             var stretchW = Math.min(ch * idealAspect * 0.98, cw * 1.6);
              console.log('[FittedExport] stretchW='+stretchW.toFixed(0)+' (natural cw='+cw+')');
              /* 关键：把 clone 容器宽度撑开，否则 flex 行会被旧宽度压缩 */
              snap.node.style.width = Math.ceil(stretchW) + 'px';
@@ -1726,13 +1727,15 @@ hr.ym-hr{border:none;margin:1.2rem 0;background:none}
              }
              snap.node.querySelectorAll('.sw-lrow').forEach(connectStrictBeams);
              layoutStrictArcsAll(snap.node);
+             positionVoltaRails(snap.node);
              choralLayoutExtras(snap.node,{targetWidth:stretchW});
              exportForceLightLyricColors(snap.node);
+             snap.node.querySelectorAll('[data-sl-pad]').forEach(function(el){el.style.paddingTop='';el.style.paddingBottom='';el.removeAttribute('data-sl-pad');});
+             secLabelsRestore(expLabels);                    // 徽章放回原来那一拍
+             layoutFreeSectionLabels(snap.node);
              r1=snap.node.getBoundingClientRect();
              cw=Math.max(1,r1.width);
              ch=Math.max(1,r1.height);
-             secLabelsRestore(expLabels);                    // 徽章放回原来那一拍
-             layoutFreeSectionLabels(snap.node);
              console.log('[FittedExport] after stretch: cw='+cw+' ch='+ch+' newAspect='+(cw/ch).toFixed(3));
           }
           var lyricPx=exportMeasureLyricFont(snap.node);
@@ -1752,8 +1755,10 @@ hr.ym-hr{border:none;margin:1.2rem 0;background:none}
             layoutStrictChordsAll(snap.node,{skipTight:YE_JUSTIFY_ROWS});                                     // 双栏重排后和弦避让也要重算
             snap.node.querySelectorAll('.sw-lrow').forEach(connectStrictBeams);   // 双栏重排后再排一次梁/弧
             layoutStrictArcsAll(snap.node);
+            positionVoltaRails(snap.node);
             choralLayoutExtras(snap.node);
             exportForceLightLyricColors(snap.node);
+            resolveStrictLabelCollisions(snap.node);
             layoutFreeSectionLabels(snap.node);
             var r2=snap.node.getBoundingClientRect();
             var cw2=Math.max(1,r2.width),ch2=Math.max(1,r2.height);
@@ -3473,10 +3478,31 @@ function secLabelTags(scope){
 }
 function secLabelsReset(scope){
   Array.prototype.forEach.call(secLabelTags(scope),function(tag){
+    if(tag.parentElement&&tag.parentElement.classList.contains('strict-label-row'))tag.parentElement.style.height='';
     if(!tag.hasAttribute('data-a4-l0'))return;
     tag.style.left=tag.getAttribute('data-a4-l0')+'px';
     tag.style.top=tag.getAttribute('data-a4-t0')+'px';
   });
+  if(scope&&scope.querySelectorAll){
+    scope.querySelectorAll('[data-sl-pad]').forEach(function(el){
+      el.style.paddingTop='';
+      el.style.paddingBottom='';
+      el.removeAttribute('data-sl-pad');
+    });
+  }
+}
+function secLabelInitMeta(tag,row){
+  if(!tag.hasAttribute('data-a4-l0')){
+    tag.setAttribute('data-a4-l0',(parseFloat(tag.style.left)||0));
+    tag.setAttribute('data-a4-t0',(parseFloat(tag.style.top)||0));
+  }
+  if(!tag.hasAttribute('data-sl-pos')){
+    var tr=tag.getBoundingClientRect(),rr=row.getBoundingClientRect();
+    var firstNote=row.querySelector('.jp-num,.jp-plain-sym')||row.querySelector('.p-n');
+    var nr=firstNote?firstNote.getBoundingClientRect():null;
+    var noteMid=nr?(nr.top+nr.bottom)/2:(rr.top+rr.height*0.45);
+    tag.setAttribute('data-sl-pos',((tr.top+tr.bottom)/2>noteMid)?'below':'above');
+  }
 }
 function secLabelsSnapshot(scope){
   var marks=[];
@@ -3484,23 +3510,194 @@ function secLabelsSnapshot(scope){
     var line=tag.closest?tag.closest('.sw-lline'):null;
     var row=line?line.querySelector('.sw-lrow'):null;
     if(!row)return;
-    if(!tag.hasAttribute('data-a4-l0')){
-      tag.setAttribute('data-a4-l0',(parseFloat(tag.style.left)||0));
-      tag.setAttribute('data-a4-t0',(parseFloat(tag.style.top)||0));
-    }
+    secLabelInitMeta(tag,row);
     var rr=row.getBoundingClientRect(),tr=tag.getBoundingClientRect();
-    var x=tr.left-rr.left;
+    var x=tr.left-rr.left,w=tr.width;
     var cols=row.querySelectorAll('.prev-seg'),col=null,frac=0,i,cr;
     for(i=0;i<cols.length;i++){
       cr=cols[i].getBoundingClientRect();
       if(cr.left-rr.left<=x||i===0)col=cols[i];else break;
     }
     if(col){cr=col.getBoundingClientRect();frac=cr.width?((x-(cr.left-rr.left))/cr.width):0;}
-    var note=row.querySelector('.p-n');
-    marks.push({tag:tag,row:row,col:col,frac:frac,x:x,rowW:row.offsetWidth||1,
-                note:note,gap:note?(tr.top-note.getBoundingClientRect().top):null});
+    var isJump=tag.classList.contains('sec-label-jump');
+    var note=isJump?null:(row.querySelector('.jp-num,.jp-plain-sym')||row.querySelector('.p-n'));
+    var chordFloor=Infinity;
+    row.querySelectorAll('.p-chord:not(.empty)').forEach(function(ch){
+      var rg=document.createRange();rg.selectNodeContents(ch);var r=rg.getBoundingClientRect();
+      if(r.height>0)chordFloor=Math.min(chordFloor,r.top);
+    });
+    var refTop=isJump?(isFinite(chordFloor)?chordFloor:rr.top):(note?note.getBoundingClientRect().top:rr.top);
+    var prevLine=line.previousElementSibling;
+    marks.push({tag:tag,line:line,prevLine:prevLine,row:row,col:col,frac:frac,x:x,w:w,rowW:row.offsetWidth||1,nearEnd:(x+w>=rr.width-24),
+                isJump:isJump,note:note,gap:tr.top-refTop});
   });
   return marks;
+}
+function secLabelHorizOverlap(a,b,pad){
+  return a.left<b.right+pad&&a.right>b.left-pad;
+}
+function secLabelCollectTextRects(container,sel){
+  if(!container)return [];
+  var out=[];
+  container.querySelectorAll(sel).forEach(function(el){
+    var txt=(el.textContent||'').replace(/[\s\u00a0\u3164\u3000]/g,'');
+    if(!txt)return;
+    var rg=document.createRange();rg.selectNodeContents(el);
+    var r=rg.getBoundingClientRect();
+    if(r.width>0.5&&r.height>0.5)out.push(r);
+  });
+  return out;
+}
+function secLabelCollectBoxRects(container,sel){
+  if(!container)return [];
+  var out=[];
+  container.querySelectorAll(sel).forEach(function(el){
+    var r=el.getBoundingClientRect();
+    if(r.width>0.5&&r.height>0.5)out.push(r);
+  });
+  return out;
+}
+function secLabelCollectVoltaRects(row,sc){
+  if(!row)return [];
+  var out=[];
+  row.querySelectorAll('.prev-volta,.jp-volta').forEach(function(house){
+    var r=house.getBoundingClientRect();
+    var rail=getComputedStyle(house,'::before');
+    if(rail.content!=='none'&&r.width>0){
+      var top=r.top+(parseFloat(rail.top)||0)*sc;
+      var left=r.left+(parseFloat(rail.left)||0)*sc;
+      var right=r.right-(parseFloat(rail.right)||0)*sc;
+      var height=(parseFloat(rail.height)||10)*sc;
+      if(right>left)out.push({left:left,right:right,top:top,bottom:top+Math.max(height,12*sc)});
+    }
+  });
+  return out;
+}
+function secLabelRowAboveObstacles(row,sc){
+  if(!row)return [];
+  return secLabelCollectBoxRects(row,'.jp-num,.jp-plain-sym,.jp-dot-top > span,.jp-grace-num,.jp-grace-dot-top > span,.jp-barline,.jp-navmark svg,[data-jp-nav-above="1"] .jp-bar-top svg,.strict-arc-svg > div,.strict-arc-svg path,.strict-arc-svg text,.strict-arc-tup text')
+    .concat(secLabelCollectVoltaRects(row,sc))
+    .concat(secLabelCollectTextRects(row,'.p-chord:not(.empty)'));
+}
+function secLabelRowBottomObstacles(row){
+  if(!row)return [];
+  return secLabelCollectTextRects(row,'.p-lyric:not([data-lyric-pad])')
+    .concat(secLabelCollectBoxRects(row,'.jp-num,.jp-plain-sym,.jp-dot-bot > span,.jp-u1-line,.jp-u2-line,.jp-under,.jp-bar-bot,.jp-barline'));
+}
+function secLabelAddPadTop(el,px){
+  if(!el||!(px>0.2))return;
+  var cur=parseFloat(getComputedStyle(el).paddingTop)||0;
+  el.style.paddingTop=(cur+px).toFixed(1)+'px';
+  el.setAttribute('data-sl-pad','1');
+}
+/* 严格模式段落/跳转标记避让：保证标记永不压到本行音符/弧/房子/和弦/歌词或相邻行元素。 */
+function resolveStrictLabelCollisions(scope){
+  if(!scope||!scope.querySelectorAll)return;
+  var allLines=Array.prototype.slice.call(scope.querySelectorAll('.sw-lline'));
+  if(!allLines.length)return;
+  var sc=scoreHeightScale(scope)||1;
+  var GAP=3,X_PAD=3;
+  allLines.forEach(function(line,lineIdx){
+    var row=line.querySelector('.sw-lrow');
+    var tags=Array.prototype.slice.call(line.querySelectorAll('.strict-label-row .sec-label'));
+    if(!row||!tags.length)return;
+    tags.forEach(function(tag){secLabelInitMeta(tag,row);});
+    var aboveTags=tags.filter(function(t){return t.getAttribute('data-sl-pos')!=='below';});
+    var belowTags=tags.filter(function(t){return t.getAttribute('data-sl-pos')==='below';});
+    if(aboveTags.length){
+      aboveTags.sort(function(a,b){return b.getBoundingClientRect().top-a.getBoundingClientRect().top;});
+      var aboveObs=secLabelRowAboveObstacles(row,sc);
+      var placedAbove=[];
+      aboveTags.forEach(function(tag){
+        var tr=tag.getBoundingClientRect();
+        var floorY=Infinity;
+        aboveObs.concat(placedAbove).forEach(function(ob){
+          if(secLabelHorizOverlap(tr,ob,X_PAD*sc))floorY=Math.min(floorY,ob.top);
+        });
+        if(isFinite(floorY)&&tr.bottom>floorY-GAP*sc){
+          var shift=(tr.bottom-(floorY-GAP*sc))/sc;
+          tag.style.top=((parseFloat(tag.style.top)||0)-shift).toFixed(1)+'px';
+          tr=tag.getBoundingClientRect();
+        }
+        placedAbove.push(tr);
+      });
+      var upperObs=[];
+      var prevEl=line.previousElementSibling;
+      if(prevEl&&prevEl.classList.contains('sw-lsec-name')&&prevEl.offsetHeight>0){
+        upperObs.push(prevEl.getBoundingClientRect());
+      }
+      if(lineIdx>0){
+        var prevLine=allLines[lineIdx-1];
+        var prevRow=prevLine.querySelector('.sw-lrow');
+        if(prevRow)upperObs=upperObs.concat(secLabelRowBottomObstacles(prevRow));
+        prevLine.querySelectorAll('.strict-label-row .sec-label[data-sl-pos="below"]').forEach(function(bt){
+          var r=bt.getBoundingClientRect();
+          if(r.width>0.5&&r.height>0.5)upperObs.push(r);
+        });
+      }
+      var scopeTop=scope.getBoundingClientRect().top+2*sc;
+      var needPadTop=0;
+      aboveTags.forEach(function(tag){
+        var tr=tag.getBoundingClientRect();
+        var ceilY=scopeTop;
+        upperObs.forEach(function(ob){
+          if(secLabelHorizOverlap(tr,ob,X_PAD*sc))ceilY=Math.max(ceilY,ob.bottom+GAP*sc);
+        });
+        if(tr.top<ceilY)needPadTop=Math.max(needPadTop,(ceilY-tr.top)/sc);
+      });
+      secLabelAddPadTop(line,needPadTop);
+    }
+    if(belowTags.length){
+      belowTags.sort(function(a,b){return a.getBoundingClientRect().top-b.getBoundingClientRect().top;});
+      var botObs=secLabelRowBottomObstacles(row);
+      var placedBelow=[];
+      belowTags.forEach(function(tag){
+        var tr=tag.getBoundingClientRect();
+        var ceilY=-Infinity;
+        botObs.concat(placedBelow).forEach(function(ob){
+          if(secLabelHorizOverlap(tr,ob,X_PAD*sc))ceilY=Math.max(ceilY,ob.bottom);
+        });
+        if(isFinite(ceilY)&&tr.top<ceilY+GAP*sc){
+          var shift=(ceilY+GAP*sc-tr.top)/sc;
+          tag.style.top=((parseFloat(tag.style.top)||0)+shift).toFixed(1)+'px';
+          tr=tag.getBoundingClientRect();
+        }
+        placedBelow.push(tr);
+      });
+      if(lineIdx+1<allLines.length){
+        var nextLine=allLines[lineIdx+1];
+        var nextRow=nextLine.querySelector('.sw-lrow');
+        var nextObs=nextRow?secLabelRowAboveObstacles(nextRow,sc):[];
+        var nextPrevEl=nextLine.previousElementSibling;
+        var hasSecName=nextPrevEl&&nextPrevEl.classList.contains('sw-lsec-name')&&nextPrevEl.offsetHeight>0;
+        if(hasSecName)nextObs.push(nextPrevEl.getBoundingClientRect());
+        var needNextPT=0;
+        belowTags.forEach(function(tag){
+          var tr=tag.getBoundingClientRect();
+          var nextFloorY=Infinity;
+          nextObs.forEach(function(ob){
+            if(secLabelHorizOverlap(tr,ob,X_PAD*sc))nextFloorY=Math.min(nextFloorY,ob.top);
+          });
+          if(isFinite(nextFloorY)&&tr.bottom>nextFloorY-GAP*sc){
+            needNextPT=Math.max(needNextPT,(tr.bottom-(nextFloorY-GAP*sc))/sc);
+          }
+        });
+        secLabelAddPadTop(hasSecName?nextLine.parentElement:nextLine,needNextPT);
+      }else{
+        var needBot=0;
+        var lr=line.getBoundingClientRect();
+        belowTags.forEach(function(tag){
+          var tr=tag.getBoundingClientRect();
+          if(tr.bottom>lr.bottom-2*sc)needBot=Math.max(needBot,(tr.bottom-lr.bottom)/sc+2);
+        });
+        if(needBot>0.2){
+          var curPB=parseFloat(getComputedStyle(row).paddingBottom)||0;
+          row.style.paddingBottom=(curPB+needBot).toFixed(1)+'px';
+          row.setAttribute('data-sl-pad','1');
+        }
+      }
+    }
+  });
 }
 function secLabelsRestore(marks){
   if(!marks||!marks.length)return;
@@ -3508,12 +3705,27 @@ function secLabelsRestore(marks){
     var rr=m.row.getBoundingClientRect(),x=m.x;
     if(m.col){var cr=m.col.getBoundingClientRect();x=(cr.left-rr.left)+m.frac*cr.width;}
     else x=m.x*(m.row.offsetWidth||1)/m.rowW;      // 没有音位列可锚(纯记号行)：按行宽等比挪
+    if(m.nearEnd && x+(m.w||0)>rr.width) x=Math.max(0,rr.width-(m.w||0));
     m.tag.style.left=x.toFixed(1)+'px';
-    if(m.note&&m.gap!=null){
-      var now=m.tag.getBoundingClientRect().top-m.note.getBoundingClientRect().top;
-      m.tag.style.top=((parseFloat(m.tag.style.top)||0)+(m.gap-now)).toFixed(1)+'px';
+    if(m.gap!=null){
+      var refTop=rr.top;
+      if(m.isJump){
+        var chordFloor=Infinity;
+        m.row.querySelectorAll('.p-chord:not(.empty)').forEach(function(ch){
+          var rg=document.createRange();rg.selectNodeContents(ch);var r=rg.getBoundingClientRect();
+          if(r.height>0)chordFloor=Math.min(chordFloor,r.top);
+        });
+        refTop=isFinite(chordFloor)?chordFloor:rr.top;
+      }else if(m.note){
+        refTop=m.note.getBoundingClientRect().top;
+      }
+      var now=m.tag.getBoundingClientRect().top-refTop;
+      var newTop=(parseFloat(m.tag.style.top)||0)+(m.gap-now);
+      m.tag.style.top=newTop.toFixed(1)+'px';
     }
   });
+  var scope=marks[0].line&&(marks[0].line.closest('.sw-lb')||marks[0].line.parentElement);
+  if(scope)resolveStrictLabelCollisions(scope);
 }
 function segRenderLabelBlock(seg,row){
   var holder=document.createElement('span');
@@ -7810,11 +8022,12 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
           在梁/弧布局**之后**做，不改任何行内水平坐标(弧线挂在各自 .sw-lrow 里随行走)。
        与 musiclib 逐条同款(仅 CSS 前缀/变量名按各自宿主)。 */
     var A4_RATIO=297/210;        // 1.41428…
-    var PAGE_MX=12,PAGE_MY=12;   // 纸内页边距(lbDiv 自己还有 8/18/16/8 的 padding,叠加后=页边距)
+    var PAGE_MX=12,PAGE_MY=12;   // 保留基线常量
     var SPREAD_MAX=0.9;          // 每个行间隙最多再撑开 0.9×平均行高(防两行歌被拉散)
     /* v2「压紧+拉宽」用的两个上限，见下面 fitRows 里的注释 */
     var STRETCH_MAX=1.6;         // 行最多拉到自然宽的 1.6 倍(再宽音符就散成一盘沙)
     var STRETCH_RATIO=0.45;      // 拉宽时的短行门槛：不到目标宽 45% 的行保持左对齐(尾句不跟着拉)
+    var SHORT_MAX_SCALE=3.25;    // 短歌最大缩放倍数（相对于 2000 宽度），防止超短歌字体过大
     function ensureScorePageCss(){
       if(document.getElementById('ye-a4-page-css'))return;
       var st=document.createElement('style');
@@ -7848,7 +8061,11 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
         '.sw-page .sw-lb.sw-a4-tight .sw-lline{margin-bottom:4px;}',
         '.sw-page .sw-lb.sw-a4-tight .sw-lsec{margin-bottom:10px;}',
         '.sw-page .sw-lb.sw-a4-tight .sw-lsec-name{margin-bottom:4px;}',
-        '.sw-page .sw-lb.sw-a4-tight .prev-row.has-volta{--volta-rail:0px;}'
+        '.sw-page .sw-lb.sw-a4-tight .prev-row.has-volta{--volta-rail:6px;}',
+        '.sw-page .sw-lb.sw-a4-tight .prev-row{margin-bottom:3px;padding-bottom:0;}',
+        '.sw-page .sw-lb.sw-a4-tight .strict-label-row{height:0;margin:0;overflow:visible;}',
+        '.sw-page .sw-lb.sw-a4-tight .strict-label-row:has(.sec-label-jump){height:16px;margin-bottom:2px;}',
+        '.sw-page .sw-lb.sw-a4-tight .jp-plain-top,.sw-page .sw-lb.sw-a4-tight .jp-bar-top{height:8px !important;}'
       ].join('')+chip;
       document.head.appendChild(st);
     }
@@ -7920,7 +8137,7 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
       lbDiv.style.transformOrigin='';
       lbDiv.style.width='';
       lbDiv.style.marginBottom='';
-      lbDiv.style.padding='8px 18px 16px 8px';
+      lbDiv.style.padding='4px 12px 12px 12px';
       lbDiv.style.boxSizing='border-box';
       lbDiv.classList.remove('sw-a4-tight');   // v2 压紧幂等：每次 fit 都从松的基线重新判断
       secLabelsReset(lbDiv);                   // 段落标记回到作者拖的原始 dx/dy(同上，防补偿量叠加)
@@ -8331,52 +8548,109 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
       /* ── CECP-A4-PAGE：纸撑满容器宽(同原图卡片)，正好一张 A4，整首歌装在这一张上 ── */
       var pageW=Math.max(1,host.clientWidth||natural.width);
       var pageH=pageW*A4_RATIO;
-      var cw=Math.max(1,pageW-PAGE_MX*2);
-      var ch=Math.max(1,pageH-PAGE_MY*2);
+      var pScale=pageW/2000;
+      var sidePad2000=64,topPad2000=56,botPad2000=56;
+      var availH2000=Math.max(1,2000*A4_RATIO-topPad2000-botPad2000);
+      var targetContentW=(2000-sidePad2000*2)*pScale;
+      var ch=Math.max(1,availH2000*pScale);
+      var rowCount=lbDiv.querySelectorAll('.sw-lrow').length;
+      var looseInnerW=Math.max(1,natural.width-24);
+      var unspreadFill=(natural.height*((2000-sidePad2000*2)/looseInnerW))/availH2000;
+      var isShort=rowCount>0&&unspreadFill<0.74;
 
-      /* ── CECP-A4-PAGE v2：长歌「先压紧、再拉宽」 ──
-         高瘦的歌(行数多、每行还叠着和弦和三四段歌词)是**以高定缩放**：纸的高度用满了，
-         宽度却剩一大截白边，整首谱被缩得很小(怜悯的爱实测只占纸宽 71%，两边各留 15%)。
-         把这截白边换成谱面，两步：
-         ① 压紧纵向留白(.sw-a4-tight：歌词行距/和弦行高/行间距/段落间距/反复记号轨)——
-            只动留白不动字号，同一张纸于是能装下更大的谱；
-         ② 还剩白边就把每行拉宽到刚好填满纸宽(justify 的 targetWidth，音位间距均匀变大)，
-            跟原图谱一样满幅；最多拉到自然宽的 STRETCH_MAX 倍，再宽音符就散了。
-         矮胖的歌(以宽定缩放)一步都不走，仍旧是原来的「行距撑开填页」；
-         压紧之后若反过来变成以宽定缩放，剩下的高度也照旧由 fillScoreHeight 撑回行距里
-         —— 留白从行内挪到行与行之间，正是它该待的地方。 */
-      if(natural.width*ch<natural.height*cw){
+      if(isShort){
+        if(targetContentW/looseInnerW>SHORT_MAX_SCALE*pScale){
+          var labelMarksShort=secLabelsSnapshot(lbDiv);
+          var shortTargetW=Math.min((2000-sidePad2000*2)/SHORT_MAX_SCALE,looseInnerW*1.35);
+          if(YE_JUSTIFY_ROWS&&shortTargetW>looseInnerW+1){
+            justifyScoreRowsClear(lbDiv);
+            if(song.align==='strict')layoutStrictChordsAll(lbDiv,{skipTight:YE_JUSTIFY_ROWS});
+            var chMinWShort=Math.max(shortTargetW,choralMeasureNaturalMaxWidth(lbDiv));
+            justifyScoreRows(lbDiv.querySelectorAll('.sw-lrow'),{targetWidth:chMinWShort,ratio:STRETCH_RATIO});
+            var shortNat=measureNaturalScore();
+            if(shortNat)natural=shortNat;
+            natural.height=relayoutRowExtras()||natural.height;
+          }
+          secLabelsRestore(labelMarksShort);
+          natural.height=lbDiv.scrollHeight||natural.height;
+        }else{
+          resolveStrictLabelCollisions(lbDiv);
+          natural.height=lbDiv.scrollHeight||natural.height;
+        }
+      }else if(looseInnerW*ch<natural.height*targetContentW){
         var labelMarks=secLabelsSnapshot(lbDiv);  // 压紧/拉宽前记下段落标记指着哪一拍、离音符多高
         lbDiv.classList.add('sw-a4-tight');
+        normalizePreviewRowHeights();
         choralResetLayout(lbDiv);
         var tightNat=measureNaturalScore();
         if(tightNat)natural=tightNat;
         natural.height=relayoutRowExtras()||natural.height;
-        var targetW=Math.min(natural.height*cw/ch,natural.width*STRETCH_MAX);
-        if(YE_JUSTIFY_ROWS&&targetW>natural.width+1){
+        var tightInnerW=Math.max(1,natural.width-24);
+        var targetW=Math.min((natural.height*targetContentW)/ch,tightInnerW*STRETCH_MAX);
+        if(YE_JUSTIFY_ROWS&&targetW>tightInnerW+1){
+          justifyScoreRowsClear(lbDiv);
+          if(song.align==='strict')layoutStrictChordsAll(lbDiv,{skipTight:YE_JUSTIFY_ROWS});
           var chTightW=Math.max(targetW,choralMeasureNaturalMaxWidth(lbDiv));
           justifyScoreRows(lbDiv.querySelectorAll('.sw-lrow'),{targetWidth:chTightW,ratio:STRETCH_RATIO});
           var wideNat=measureNaturalScore();
           if(wideNat)natural=wideNat;
           natural.height=relayoutRowExtras()||natural.height;
         }
-        secLabelsRestore(labelMarks);          // 段落标记放回原来那一拍(只动 relative 定位，不影响排版)
+        secLabelsRestore(labelMarks);          // 段落标记放回原来那一拍并避让(只动 relative 定位，不影响排版)
+        natural.height=lbDiv.scrollHeight||natural.height;
+        var curInnerW=Math.max(1,natural.width-24);
+        var postTargetW=Math.min((natural.height*targetContentW)/ch,tightInnerW*STRETCH_MAX);
+        if(YE_JUSTIFY_ROWS&&postTargetW>curInnerW+2){
+          lbDiv.querySelectorAll('[data-sl-pad]').forEach(function(el){
+            el.style.paddingTop='';
+            el.style.paddingBottom='';
+            el.removeAttribute('data-sl-pad');
+          });
+          justifyScoreRowsClear(lbDiv);
+          if(song.align==='strict')layoutStrictChordsAll(lbDiv,{skipTight:YE_JUSTIFY_ROWS});
+          var chPostW=Math.max(postTargetW,choralMeasureNaturalMaxWidth(lbDiv));
+          justifyScoreRows(lbDiv.querySelectorAll('.sw-lrow'),{targetWidth:chPostW,ratio:STRETCH_RATIO});
+          var postNat=measureNaturalScore();
+          if(postNat)natural=postNat;
+          natural.height=relayoutRowExtras()||natural.height;
+          secLabelsRestore(labelMarks);
+          natural.height=lbDiv.scrollHeight||natural.height;
+        }
+      }else{
+        resolveStrictLabelCollisions(lbDiv);
+        natural.height=lbDiv.scrollHeight||natural.height;
       }
 
       /* 单参数 scale = 等比：横竖同一个比例，简谱/和弦/歌词的形状与对位一律不变。
          min(宽比,高比) → 整首歌完整落在这一张 A4 里，跟 musiclib 原图谱一样的看法：
          纸比屏幕高就上下滚，字小就点谱放大(CECP-SCORE-ZOOM)。 */
-      var scale=Math.min(cw/natural.width,ch/natural.height);
+      var innerW=Math.max(1,natural.width-24);
+      var scale=Math.min(targetContentW/innerW,ch/natural.height,isShort?SHORT_MAX_SCALE*pScale:Infinity);
       if(!isFinite(scale)||scale<=0)scale=1;
 
-      // 内容不够高：把剩下的高度均匀撑到行与行之间（字号不动），把整页填满
-      natural.height=fillScoreHeight(natural.height,ch/scale);
+      var offY=topPad2000*pScale;
+      if(isShort){
+        var unspreadH2000=natural.height*(scale/pScale);
+        var slack2000=Math.max(0,availH2000-unspreadH2000);
+        var topGap2000=Math.min(54,slack2000*0.06);
+        var botGap2000=Math.max(120,Math.min(240,slack2000*0.22));
+        var gapBudget2000=Math.max(0,slack2000-topGap2000-botGap2000);
+        var maxExtraTotal2000=Math.max(0,rowCount-1)*185;
+        var targetH2000=unspreadH2000+Math.min(gapBudget2000,maxExtraTotal2000);
+        natural.height=fillScoreHeight(natural.height,targetH2000*pScale/scale);
+        offY=(topPad2000+topGap2000)*pScale;
+      }else{
+        var targetH2000=Math.max(0,availH2000-24);
+        if(natural.height*(scale/pScale)<targetH2000){
+          natural.height=fillScoreHeight(natural.height,targetH2000*pScale/scale);
+        }
+      }
       layoutFreeSectionLabels(lbDiv);
 
       pageEl.style.width=pageW.toFixed(1)+'px';
       pageEl.style.height=pageH.toFixed(1)+'px';
-      var offX=PAGE_MX+Math.max(0,(cw-natural.width*scale)/2);
-      var offY=PAGE_MY+Math.max(0,(ch-natural.height*scale)/2);
+      pageEl.dataset.scoreMode=isShort?'short':'full';
+      var offX=(pageW-natural.width*scale)/2;
       lbDiv.style.transformOrigin='left top';
       lbDiv.style.transform='translate('+offX.toFixed(1)+'px,'+offY.toFixed(1)+'px) scale('+scale+')';
       lbDiv.style.width=natural.width+'px';
