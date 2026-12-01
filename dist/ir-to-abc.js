@@ -107,12 +107,353 @@
     return t;
   }
 
+  function countMeasuresLyrics(measures) {
+    var vc = 0;
+    (measures || []).forEach(function (m) {
+      (m.events || []).forEach(function (e) {
+        if (!e.lyrics) return;
+        for (var r = 0; r < e.lyrics.length; r++) if (e.lyrics[r]) vc = Math.max(vc, r + 1);
+      });
+    });
+    return vc;
+  }
+
+  function renderMeasuresToAbc(measures, cfg) {
+    var key = cfg.key;
+    var shift = cfg.shift || 0;
+    var wantLyrics = !!cfg.wantLyrics && cfg.verseCount > 0;
+    var verseCount = wantLyrics ? cfg.verseCount : 0;
+    var lineMode = cfg.lineMode || 'jianpu';
+    var perLine = cfg.perLine || Infinity;
+    var voicePrefix = cfg.voicePrefix || '';
+    var lyricPrefix = Array.isArray(cfg.lyricPrefix) ? cfg.lyricPrefix : null;
+    var lines = [];
+    var body = '', measuresOnLine = 0, curTs = cfg.initialTs || '4/4';
+    var words = [];
+    for (var vi = 0; vi < verseCount; vi++) words.push('');
+    var accState = {};
+    var usedPrefix = false;
+
+    function flushLine() {
+      if (!body.trim()) { body = ''; resetWords(); measuresOnLine = 0; return; }
+      lines.push((voicePrefix ? voicePrefix : '') + body.trim());
+      if (wantLyrics) {
+        words.forEach(function (w, idx) {
+          if (/[^*_|\s]/.test(w)) {
+            var lineW = w.trim();
+            if (!usedPrefix && lyricPrefix && lyricPrefix[idx]) {
+              var pref = String(lyricPrefix[idx]).replace(/\s+/g, '\u00a0');
+              lineW = lineW.replace(/^((?:[*_|]\s+)*)([^\s*_|\u00a0]+)/, function (_, lead, tok) {
+                return lead + pref + '\u00a0' + tok;
+              });
+            }
+            lines.push('w: ' + lineW);
+          }
+        });
+        usedPrefix = true;
+      }
+      body = ''; resetWords(); measuresOnLine = 0;
+    }
+    function resetWords() { for (var q = 0; q < words.length; q++) words[q] = ''; }
+
+    var lastSrcLine = null;
+    var carryOpen = 'none', carryVolta = null;
+    (measures || []).forEach(function (m) {
+      if (!m.events.length) {
+        if (m.openBarline && m.openBarline !== 'none') carryOpen = m.openBarline;
+        if (m.volta) carryVolta = m.volta;
+        return;
+      }
+      var openBar = (m.openBarline && m.openBarline !== 'none') ? m.openBarline : carryOpen;
+      carryOpen = 'none';
+      var voltaVal = m.volta || carryVolta;
+      carryVolta = null;
+
+      if (lineMode === 'jianpu' && m.srcLine && lastSrcLine && m.srcLine !== lastSrcLine) flushLine();
+      if (m.srcLine) lastSrcLine = m.srcLine;
+
+      if (m.timeSign !== curTs) { body += '[M:' + m.timeSign + ']'; curTs = m.timeSign; }
+      if (openBar === 'repeat-start') {
+        body = body.replace(/ \| $/, ' ');
+        body += '|:';
+      }
+      if (voltaVal) {
+        var vl = String(voltaVal);
+        if (/^[0-9]+([,\-][0-9]+)*$/.test(vl)) body += '[' + vl + ' ';
+        else body += '"^' + vl.replace(/"/g, '') + '"';
+      }
+      accState = {};
+
+      var grp = beamGroupUnits(m.timeSign || curTs);
+      var isFourFour = String(m.timeSign || curTs) === '4/4';
+      var hasLyrics = wantLyrics && m.events.some(function (ev) { return ev.lyrics && ev.lyrics.some(Boolean); });
+      var starts = [], pos = 0;
+      for (var si = 0; si < m.events.length; si++) { starts.push(pos); pos += m.events[si].units; }
+      var halfFull8ths = [false, false];
+      if (isFourFour && !hasLyrics) {
+        for (var h = 0; h < 2; h++) {
+          var hStart = h * 16, hEnd = hStart + 16, count8 = 0, ok8 = true;
+          for (var ei2 = 0; ei2 < m.events.length; ei2++) {
+            var ev2 = m.events[ei2], s2 = starts[ei2], e2 = s2 + ev2.units;
+            if (e2 <= hStart || s2 >= hEnd) continue;
+            if (s2 < hStart || e2 > hEnd || !isBeamable(ev2) || ev2.units !== 4 || (ei2 > 0 && s2 > hStart && ev2.beamBreakBefore)) {
+              ok8 = false; break;
+            }
+            count8++;
+          }
+          halfFull8ths[h] = ok8 && count8 === 4;
+        }
+      }
+      function canBeamTogether(i) {
+        var a = m.events[i - 1], b = m.events[i];
+        if (!isBeamable(a) || !isBeamable(b) || b.beamBreakBefore) return false;
+        var sa = starts[i - 1], sb = starts[i];
+        if (Math.floor(sa / grp) === Math.floor(sb / grp) &&
+            Math.floor((sb + b.units - 1) / grp) === Math.floor(sb / grp)) return true;
+        if (isFourFour && !hasLyrics && a.units === 4 && b.units === 4 &&
+            Math.floor(sa / 16) === Math.floor(sb / 16) && halfFull8ths[Math.floor(sa / 16)]) return true;
+        return false;
+      }
+
+      m.events.forEach(function (e, ei) {
+        if (ei > 0 && !canBeamTogether(ei)) body += ' ';
+        if (e.chordSymbol) {
+          String(e.chordSymbol).split(',').map(function (chord) { return chord.trim(); }).filter(Boolean).reverse().forEach(function (chord) {
+            body += '"' + chord.replace(/"/g, '') + '"';
+          });
+        }
+        (e.slurStarts || []).forEach(function () { body += '('; });
+        if (e.fermata) body += 'H';
+        if (e.gracePitches && e.gracePitches.length) {
+          var gNotes = e.gracePitches.map(function (gp) {
+            var gOct = gp.octave + shift;
+            var gWant = gp.alter;
+            var gHave = (accState[gp.step + gOct] !== undefined) ? accState[gp.step + gOct] : keySigAlter(key, gp.step);
+            var gAcc = '';
+            if (gWant !== gHave) { gAcc = accSymbol(gWant); accState[gp.step + gOct] = gWant; }
+            var gDur = (gp.underlines && gp.underlines < 2) ? '' : '/2';
+            return gAcc + abcNoteName(gp.step, gOct) + gDur;
+          }).join('');
+          body += '{' + gNotes + '}';
+        }
+
+        e.pieces.forEach(function (piece, pi) {
+          var head = '';
+          if (e.kind === 'rest' || !e.pitches.length) {
+            head = 'z' + (piece.units === 1 ? '' : piece.units);
+          } else {
+            var parts = e.pitches.map(function (p) {
+              var oct = p.octave + shift;
+              var want = p.alter;
+              var have = (accState[p.step + oct] !== undefined) ? accState[p.step + oct] : keySigAlter(key, p.step);
+              var acc = '';
+              if (want !== have) { acc = accSymbol(want); accState[p.step + oct] = want; }
+              return acc + abcNoteName(p.step, oct);
+            });
+            head = (parts.length > 1 ? '[' + parts.join('') + ']' : parts[0]) + (piece.units === 1 ? '' : piece.units);
+          }
+          body += head;
+          if (pi < e.pieces.length - 1) body += '-';
+        });
+
+        if (e.tieStart) body += '-';
+        (e.slurStops || []).forEach(function () { body += ')'; });
+
+        if (wantLyrics && e.kind !== 'rest') {
+          for (var vr = 0; vr < verseCount; vr++) {
+            var syl = (e.lyrics && e.lyrics[vr]) ? String(e.lyrics[vr]) : null;
+            words[vr] += (e._melisma ? '_' : (syl || '*')) + ' ';
+          }
+        }
+      });
+      if (m.events.length) body += ' ';
+
+      var close = m.closeBarline;
+      body += (close === 'double' ? '|| ' : close === 'final' ? '|] '
+        : close === 'repeat-end' ? ':| ' : '| ');
+      if (wantLyrics) for (var wb = 0; wb < verseCount; wb++) words[wb] += '| ';
+      measuresOnLine++;
+      if (measuresOnLine >= perLine) flushLine();
+    });
+    flushLine();
+    return lines;
+  }
+
+  function isPianoRightLabel(label) {
+    var s = String(label || '').trim(), u = s.toUpperCase();
+    return u === 'RH' || u === 'PNO R' || u === 'PIANO R' || /^RH\d*$/.test(u) || /右手/.test(s);
+  }
+  function isPianoLeftLabel(label) {
+    var s = String(label || '').trim(), u = s.toUpperCase();
+    return u === 'LH' || u === 'PNO L' || u === 'PIANO L' || /^LH\d*$/.test(u) || /左手/.test(s);
+  }
+
+  function extractLyricsFingerprint(measures) {
+    var out = [];
+    (measures || []).forEach(function (m) {
+      (m.events || []).forEach(function (e) {
+        if (e.lyrics && e.lyrics.length) out.push(e.lyrics.join('\u0001'));
+      });
+    });
+    return out.join('|');
+  }
+
+  function buildAbcSystemPlan(voices, layout) {
+    var stemByVoice = {};
+    var suppressLyricByVoice = {};
+    var labelOverrideByVoice = {};
+    var hasCustomLabel = {};
+    var soloVoices = [];
+    var choirVoices = [];
+    var pianoVoices = [];
+    voices.forEach(function (v) {
+      if (v.group === 'solo') soloVoices.push(v);
+      else if (v.group === 'piano') pianoVoices.push(v);
+      else choirVoices.push(v);
+    });
+
+    if (pianoVoices.length === 2 && isPianoRightLabel(pianoVoices[0].label) && isPianoLeftLabel(pianoVoices[1].label)) {
+      labelOverrideByVoice[pianoVoices[0].id] = 'Piano';
+      hasCustomLabel[pianoVoices[0].id] = true;
+      labelOverrideByVoice[pianoVoices[1].id] = '';
+      hasCustomLabel[pianoVoices[1].id] = true;
+    }
+
+    var tokens = [];
+    function condenseClefBand(bandVoices, canMerge) {
+      if (!bandVoices.length) return [];
+      var trebles = bandVoices.filter(function (v) { return v.clef !== 'bass'; });
+      var basses = bandVoices.filter(function (v) { return v.clef === 'bass'; });
+      function emitSub(sub) {
+        if (!sub.length) return [];
+        if (canMerge && sub.length >= 2) {
+          var firstPrint = extractLyricsFingerprint(sub[0].measures);
+          sub.forEach(function (v, idx) {
+            stemByVoice[v.id] = idx === 0 ? 'up' : 'down';
+            if (idx > 0 && firstPrint) {
+              var subPrint = extractLyricsFingerprint(v.measures);
+              if (subPrint && subPrint === firstPrint) suppressLyricByVoice[v.id] = true;
+            }
+          });
+          return ['(' + sub.map(function (v) { return v.id; }).join(' ') + ')'];
+        }
+        return sub.map(function (v) { return v.id; });
+      }
+      return emitSub(trebles).concat(emitSub(basses));
+    }
+
+    if (layout === 'open') {
+      soloVoices.forEach(function (v) { tokens.push(v.id); });
+      if (choirVoices.length >= 2) tokens.push('[' + choirVoices.map(function (v) { return v.id; }).join(' ') + ']');
+      else if (choirVoices.length === 1) tokens.push(choirVoices[0].id);
+      if (pianoVoices.length >= 2) tokens.push('{' + pianoVoices.map(function (v) { return v.id; }).join(' ') + '}');
+      else if (pianoVoices.length === 1) tokens.push(pianoVoices[0].id);
+    } else {
+      soloVoices.forEach(function (v) { tokens.push(v.id); });
+      var choirStaffs = condenseClefBand(choirVoices, true);
+      if (choirStaffs.length >= 2) {
+        tokens.push((pianoVoices.length ? '[' : '{') + choirStaffs.join(' ') + (pianoVoices.length ? ']' : '}'));
+      } else if (choirStaffs.length === 1) {
+        tokens.push(choirStaffs[0]);
+      }
+      var pianoStaffs = condenseClefBand(pianoVoices, true);
+      if (pianoStaffs.length >= 2) tokens.push('{' + pianoStaffs.join(' ') + '}');
+      else if (pianoStaffs.length === 1) tokens.push(pianoStaffs[0]);
+    }
+
+    return {
+      scoreLine: '%%score ' + tokens.join(' '),
+      stemByVoice: stemByVoice,
+      suppressLyricByVoice: suppressLyricByVoice,
+      labelOverrideByVoice: labelOverrideByVoice,
+      hasCustomLabel: hasCustomLabel
+    };
+  }
+
+  function buildMultiPartScoreDirective(voices, opts) {
+    var layout = (opts && opts.layout === 'open') ? 'open' : 'condensed';
+    return buildAbcSystemPlan(voices, layout).scoreLine;
+  }
+
+  function irToAbcSystems(ir, opts) {
+    opts = opts || {};
+    if (!ir || !ir.meta || !ir.meta.multiPart || !Array.isArray(ir.systems) || !ir.systems.length) {
+      return [irToAbc(ir, opts)];
+    }
+    var key = ir.meta.key;
+    var globalShift = (opts.octaveShift == null) ? (ir.meta.octaveShift || 0) : opts.octaveShift;
+    var wantLyricsBase = (opts.lyrics !== false) && ir.meta.lyricsAvailable !== 'none';
+    var stretch = (opts.stretchLast === undefined) ? 0.38 : opts.stretchLast;
+    var layout = (opts.layout === 'open') ? 'open' : 'condensed';
+
+    return ir.systems.map(function (sys, sysIdx) {
+      var out = [];
+      if (stretch !== false) out.push('%%stretchlast ' + (stretch === true ? 'true' : stretch));
+      out.push('X:1');
+      if (sysIdx === 0) {
+        out.push('%%titlefont serif 30');
+        out.push('%%subtitlefont sans-serif 13');
+        out.push('%%composerfont sans-serif 11');
+        out.push('T:' + (ir.meta.title || '').replace(/[\r\n]/g, ' '));
+        [ir.meta.titleEn, ir.meta.artist, ir.meta.sub].forEach(function (text) {
+          if (!text) return;
+          wrapTitleLines(text, 84).forEach(function (line) { out.push('T:' + line); });
+        });
+        var lyricist = String(ir.meta.lyricist || '').replace(/[\r\n]/g, ' ');
+        var composer = String(ir.meta.composer || '').replace(/[\r\n]/g, ' ');
+        var credits = lyricist && lyricist === composer ? '词曲：' + lyricist : [lyricist ? '作词：' + lyricist : '', composer ? '作曲：' + composer : ''].filter(Boolean).join(' / ');
+        if (credits) out.push('C:' + credits);
+        out.push('Q:1/4=' + (ir.meta.bpm || 72));
+      }
+      var firstM = sys.voices[0] && sys.voices[0].measures && sys.voices[0].measures[0];
+      var sysTs = (firstM && firstM.timeSign) || ir.meta.timeSign || '4/4';
+      out.push('M:' + sysTs);
+      out.push('L:1/32');
+      out.push('K:' + key);
+
+      var multi = sys.voices.length > 1;
+      var plan = multi ? buildAbcSystemPlan(sys.voices, layout) : null;
+      if (multi) {
+        out.push(plan.scoreLine);
+        sys.voices.forEach(function (v) {
+          var rawName = plan.hasCustomLabel[v.id] ? plan.labelOverrideByVoice[v.id] : v.label;
+          var vName = String(rawName || '').replace(/"/g, '');
+          var stemOpt = plan.stemByVoice[v.id] ? (' stem=' + plan.stemByVoice[v.id]) : '';
+          out.push('V:' + v.id + (vName ? ' name="' + vName + '"' : '') + ' clef=' + (v.clef || 'treble') + stemOpt);
+        });
+      } else if (sys.voices[0] && sys.voices[0].clef && sys.voices[0].clef !== 'treble') {
+        out.push('V:' + sys.voices[0].id + ' clef=' + sys.voices[0].clef);
+      }
+
+      sys.voices.forEach(function (v, vi) {
+        var suppressLy = !!(plan && plan.suppressLyricByVoice[v.id]);
+        var vc = (wantLyricsBase && !suppressLy) ? countMeasuresLyrics(v.measures) : 0;
+        var vLines = renderMeasuresToAbc(v.measures, {
+          key: key,
+          shift: globalShift + (v.octaveShift || 0),
+          wantLyrics: wantLyricsBase && !suppressLy && vc > 0,
+          verseCount: vc,
+          initialTs: sysTs,
+          lineMode: 'auto',
+          perLine: Infinity,
+          voicePrefix: multi ? ('[V:' + v.id + '] ') : '',
+          lyricPrefix: (vi === 0 && sys.lyricPrefix) ? sys.lyricPrefix : null
+        });
+        vLines.forEach(function (ln) { out.push(ln); });
+      });
+      return out.join('\n') + '\n';
+    });
+  }
+
   /**
    * @param {object} ir  jp-ir 产出的 IR
    * @param {object} [opts] { octaveShift:number|null, lyrics:boolean, wrapMeasures:number }
    */
   function irToAbc(ir, opts) {
     opts = opts || {};
+    if (ir && ir.meta && ir.meta.multiPart && Array.isArray(ir.systems) && ir.systems.length) {
+      return irToAbcSystems(ir, opts).join('\n');
+    }
     var key = ir.meta.key;
     var shift = (opts.octaveShift == null) ? (ir.meta.octaveShift || 0) : opts.octaveShift;
     /* 歌词默认**开**。strict 歌是精确对位；非 strict 歌走「括号组=一字多音」规则，
@@ -122,36 +463,14 @@
     var verseCount = 0;
     if (wantLyrics) {
       ir.sections.forEach(function (sec) {
-        sec.measures.forEach(function (m) {
-          m.events.forEach(function (e) {
-            if (!e.lyrics) return;
-            for (var r = 0; r < e.lyrics.length; r++) if (e.lyrics[r]) verseCount = Math.max(verseCount, r + 1);
-          });
-        });
+        verseCount = Math.max(verseCount, countMeasuresLyrics(sec.measures));
       });
     }
     if (!verseCount) wantLyrics = false;
-    /* 每行几小节：**默认不硬换行**（Infinity），交给 abcjs 按实际宽度自己排。
-       理由：abcjs 有最小宽度，`staffwidth` 低于内容自然宽时它就放弃两端对齐、
-       按自然宽排 —— 硬编码每行 4 小节在窄面板（<600px）上必然排不齐，
-       实测满行极差 208px。去掉硬换行并让渲染端传 `wrap` 选项后极差降到 1px。
-       渲染端必须配合传 abcjs 的 wrap 参数，否则会排成一条超长的单行。 */
-    /* 断行策略：
-         'jianpu'（默认）—— **跟随简谱的分行**，五线谱与简谱逐行对照。
-                             实测简谱分行 99% 落在小节线上，每行 3–6 小节占 92%。
-         'auto'           —— 不硬换行，交给 abcjs 的 wrap 按宽度自己排。
-       用 'jianpu' 时渲染端**不要**传 abcjs 的 wrap 选项，否则硬换行会被覆盖。 */
     var lineMode = opts.lineBreaks || 'jianpu';
     var perLine = opts.wrapMeasures || Infinity;
 
     var out = [];
-    /* 行末对齐：abcjs 本来就把每行撑满 staffwidth，只有**段落末行**是短的
-       （全库 634 行里 45 行短，其中 41 行不到半宽）。
-       `%%stretchlast N` 的语义是「空白比例小于 N 才拉」，即 N = 最多允许拉多少。
-       取 0.38 是为了跟简谱那边的既有约定对齐 —— shared/justify-rows.js 的
-       「自然宽 < 0.62×最大宽 的行保持左对齐」，1 - 0.62 = 0.38。
-       传 stretchLast:true 可全部拉满（会把 40 条很短的行撑得很散），
-       传 false 则完全不拉。 */
     var stretch = (opts.stretchLast === undefined) ? 0.38 : opts.stretchLast;
     if (stretch !== false) out.push('%%stretchlast ' + (stretch === true ? 'true' : stretch));
     out.push('X:1');
@@ -173,164 +492,19 @@
 
     ir.sections.forEach(function (sec) {
       if (sec.name && sec.name.trim() !== String(ir.meta.title || '').trim()) out.push('%%text ' + sec.name.replace(/[\r\n]/g, ' '));
-      var body = '', measuresOnLine = 0, curTs = ir.meta.timeSign;
-      var words = [];
-      for (var vi = 0; vi < verseCount; vi++) words.push('');
-      var accState = {};                                     // 小节内临时记号状态
-
-      function flushLine() {
-        if (!body.trim()) { body = ''; resetWords(); measuresOnLine = 0; return; }
-        out.push(body.trim());
-        if (wantLyrics) {
-          words.forEach(function (w) {
-            /* 整行都是占位（`*` `_` `|` 空格）就不输出这一段 —— 免得多出一条空词行 */
-            if (/[^*_|\s]/.test(w)) out.push('w: ' + w.trim());
-          });
-        }
-        body = ''; resetWords(); measuresOnLine = 0;
-      }
-      function resetWords() { for (var q = 0; q < words.length; q++) words[q] = ''; }
-
-      var lastSrcLine = null;
-      var carryOpen = 'none', carryVolta = null;
-      sec.measures.forEach(function (m) {
-        if (!m.events.length) {
-          if (m.openBarline && m.openBarline !== 'none') carryOpen = m.openBarline;
-          if (m.volta) carryVolta = m.volta;
-          return;
-        }
-        var openBar = (m.openBarline && m.openBarline !== 'none') ? m.openBarline : carryOpen;
-        carryOpen = 'none';
-        var voltaVal = m.volta || carryVolta;
-        carryVolta = null;
-
-        /* 跟随简谱分行：来源行一变就断一次 */
-        if (lineMode === 'jianpu' && m.srcLine && lastSrcLine && m.srcLine !== lastSrcLine) flushLine();
-        if (m.srcLine) lastSrcLine = m.srcLine;
-
-        if (m.timeSign !== curTs) { body += '[M:' + m.timeSign + ']'; curTs = m.timeSign; }
-        if (openBar === 'repeat-start') {
-          /* 前一小节若是普通小节线 `|` 且同行紧接 `|:`，合写成 `|:`，避免 abcjs 画出 `| |:` 双线并多出一格空小节编号 */
-          body = body.replace(/ \| $/, ' ');
-          body += '|:';
-        }
-        if (voltaVal) {
-          /* ABC 的跳房子括号只接受数字/数字列表（`[1` `[2` `[1,2` `[1-3`）。
-             曲库里有 `[v:从前奏接Bridge]` `[v:最后一遍]` 这种任意文字标签，
-             直接写进 `[` 会被当成和弦括号解析，产生一串 Unknown character。
-             文字标签改成谱面上方的文本标注，信息不丢、语法也合法。 */
-          var vl = String(voltaVal);
-          if (/^[0-9]+([,\-][0-9]+)*$/.test(vl)) body += '[' + vl + ' ';
-          else body += '"^' + vl.replace(/"/g, '') + '"';
-        }
-        accState = {};                                       // 小节线重置临时记号
-
-        var grp = beamGroupUnits(m.timeSign || curTs);
-        var isFourFour = String(m.timeSign || curTs) === '4/4';
-        var hasLyrics = wantLyrics && m.events.some(function (ev) { return ev.lyrics && ev.lyrics.some(Boolean); });
-        var starts = [], pos = 0;
-        for (var si = 0; si < m.events.length; si++) { starts.push(pos); pos += m.events[si].units; }
-        var halfFull8ths = [false, false];
-        if (isFourFour && !hasLyrics) {
-          for (var h = 0; h < 2; h++) {
-            var hStart = h * 16, hEnd = hStart + 16, count8 = 0, ok8 = true;
-            for (var ei2 = 0; ei2 < m.events.length; ei2++) {
-              var ev2 = m.events[ei2], s2 = starts[ei2], e2 = s2 + ev2.units;
-              if (e2 <= hStart || s2 >= hEnd) continue;
-              if (s2 < hStart || e2 > hEnd || !isBeamable(ev2) || ev2.units !== 4 || (ei2 > 0 && s2 > hStart && ev2.beamBreakBefore)) {
-                ok8 = false; break;
-              }
-              count8++;
-            }
-            halfFull8ths[h] = ok8 && count8 === 4;
-          }
-        }
-        function canBeamTogether(i) {
-          var a = m.events[i - 1], b = m.events[i];
-          if (!isBeamable(a) || !isBeamable(b) || b.beamBreakBefore) return false;
-          var sa = starts[i - 1], sb = starts[i];
-          if (Math.floor(sa / grp) === Math.floor(sb / grp) &&
-              Math.floor((sb + b.units - 1) / grp) === Math.floor(sb / grp)) return true;
-          if (isFourFour && !hasLyrics && a.units === 4 && b.units === 4 &&
-              Math.floor(sa / 16) === Math.floor(sb / 16) && halfFull8ths[Math.floor(sa / 16)]) return true;
-          return false;
-        }
-
-        m.events.forEach(function (e, ei) {
-          if (ei > 0 && !canBeamTogether(ei)) body += ' ';
-          if (e.chordSymbol) {
-            // Source stacks are bottom-first; ABC lays adjacent chord symbols top-first.
-            String(e.chordSymbol).split(',').map(function (chord) { return chord.trim(); }).filter(Boolean).reverse().forEach(function (chord) {
-              body += '"' + chord.replace(/"/g, '') + '"';
-            });
-          }
-          (e.slurStarts || []).forEach(function () { body += '('; });
-          if (e.fermata) body += 'H';                        // ABC 的装饰记号是**前缀**
-          if (e.gracePitches && e.gracePitches.length) {
-            var gNotes = e.gracePitches.map(function (gp) {
-              var gOct = gp.octave + shift;
-              var gWant = gp.alter;
-              var gHave = (accState[gp.step + gOct] !== undefined) ? accState[gp.step + gOct] : keySigAlter(key, gp.step);
-              var gAcc = '';
-              if (gWant !== gHave) { gAcc = accSymbol(gWant); accState[gp.step + gOct] = gWant; }
-              /* abcjs 对倚音固定按 default_length 归一化为 8 分音符；双下划线（16分倚音）需写 /2 才会画出双符尾/双连梁 */
-              var gDur = (gp.underlines && gp.underlines < 2) ? '' : '/2';
-              return gAcc + abcNoteName(gp.step, gOct) + gDur;
-            }).join('');
-            body += '{' + gNotes + '}';
-          }
-
-          e.pieces.forEach(function (piece, pi) {
-            var head = '';
-            if (e.kind === 'rest' || !e.pitches.length) {
-              head = 'z' + (piece.units === 1 ? '' : piece.units);
-            } else {
-              var parts = e.pitches.map(function (p) {
-                var oct = p.octave + shift;
-                var want = p.alter;
-                var have = (accState[p.step + oct] !== undefined) ? accState[p.step + oct] : keySigAlter(key, p.step);
-                var acc = '';
-                if (want !== have) { acc = accSymbol(want); accState[p.step + oct] = want; }
-                return acc + abcNoteName(p.step, oct);
-              });
-              head = (parts.length > 1 ? '[' + parts.join('') + ']' : parts[0]) + (piece.units === 1 ? '' : piece.units);
-            }
-            body += head;
-            /* 拆出来的片段之间必须用 tie 连成一个音 */
-            if (pi < e.pieces.length - 1) body += '-';
-          });
-
-          /* ⚠️ ABC 语法顺序：延音线 `-` 必须**紧跟音符**，在收圆滑线 `)` 之前。
-             写成 `d4)-` 会被 abcjs 当成 "Unknown character ignored" 丢掉。 */
-          if (e.tieStart) body += '-';
-          (e.slurStops || []).forEach(function () { body += ')'; });
-
-          if (wantLyrics && e.kind !== 'rest') {
-            for (var vr = 0; vr < verseCount; vr++) {
-              var syl = (e.lyrics && e.lyrics[vr]) ? String(e.lyrics[vr]) : null;
-              /* `_` = 上一个字继续唱到这个音（melisma / 延音线后半段）
-                 `*` = 这个音没有字
-                 ABC 的 w: 行里，音节按音符顺序对齐，休止符不参与 */
-              words[vr] += (e._melisma ? '_' : (syl || '*')) + ' ';
-            }
-          }
-        });
-        if (m.events.length) body += ' ';
-
-        var close = m.closeBarline;
-        body += (close === 'double' ? '|| ' : close === 'final' ? '|] '
-          : close === 'repeat-end' ? ':| ' : '| ');
-        /* w: 行也放一条 `|`：ABC 用它在小节线处重新对齐音节。
-           某个小节字数对不上时，错位止步于该小节，不会往后传染整首歌。 */
-        if (wantLyrics) for (var wb = 0; wb < verseCount; wb++) words[wb] += '| ';
-        measuresOnLine++;
-        if (measuresOnLine >= perLine) flushLine();
-      });
-      flushLine();
+      renderMeasuresToAbc(sec.measures, {
+        key: key,
+        shift: shift,
+        wantLyrics: wantLyrics,
+        verseCount: verseCount,
+        initialTs: ir.meta.timeSign,
+        lineMode: lineMode,
+        perLine: perLine
+      }).forEach(function (ln) { out.push(ln); });
     });
 
     return out.join('\n') + '\n';
   }
 
-  return { irToAbc: irToAbc, keySigAlter: keySigAlter, abcNoteName: abcNoteName };
+  return { irToAbc: irToAbc, irToAbcSystems: irToAbcSystems, keySigAlter: keySigAlter, abcNoteName: abcNoteName };
 });

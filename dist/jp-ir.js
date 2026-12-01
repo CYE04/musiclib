@@ -174,6 +174,12 @@ function songLyricRows(seg){
     }
     if (t === '-') return { kind: 'dash', units: Q, dots: 0 };
 
+    var cue = false;
+    if (t.length >= 3 && t.charAt(0) === '(' && t.charAt(t.length - 1) === ')') {
+      cue = true;
+      t = t.slice(1, -1).trim();
+    }
+
     var m = t.match(/^sp(_{0,2})$/);
     if (m) return { kind: 'spacer', units: 0, dots: 0, underlines: m[1].length };
 
@@ -197,6 +203,7 @@ function songLyricRows(seg){
       accidental: acc.replace('♯', '#').replace('♭', 'b').replace('♮', '='),
       fermata: fermata
     };
+    if (cue) res.cue = true;
     if (graces) res.graces = graces;
     return res;
   }
@@ -313,12 +320,207 @@ function songLyricRows(seg){
 
   /* ── 主转换 ───────────────────────────────────────────────────────────── */
 
+  function inferPartStaffProps(partObj) {
+    var label = String((partObj && partObj.part) || '').trim();
+    var u = label.toUpperCase();
+    var isBass = u === 'T' || u === 'B' || u === 'T/B' || u.indexOf('T/') === 0 ||
+      u.indexOf('/B') >= 0 || /^男/.test(label) || /^T\d+$/.test(u) || /^B\d+$/.test(u) ||
+      u === 'LH' || u === 'PNO L' || u === 'PIANO L' || /^LH\d*$/.test(u) || /左手/.test(label);
+    return {
+      clef: (partObj && partObj.clef) || (isBass ? 'bass' : 'treble'),
+      octaveShift: (partObj && typeof partObj.octaveShift === 'number') ? partObj.octaveShift : (isBass ? -1 : 0)
+    };
+  }
+
+  function songHasParts(song) {
+    return !!(song && Array.isArray(song.sections) && song.sections.some(function (sec) {
+      return Array.isArray(sec && sec.lines) && sec.lines.some(function (ln) {
+        return ln && !Array.isArray(ln) && Array.isArray(ln.parts) && ln.parts.length > 0;
+      });
+    }));
+  }
+
+  function songToMultiPartIR(song, opts) {
+    opts = opts || {};
+    var srcKey = String((song && song.origKey) || 'C');
+    var requestedKey = String(opts.key || srcKey);
+    var THEORETICAL_KEY = { 'D#': 'Eb', 'G#': 'Ab', 'A#': 'Bb' };
+    var keyName = THEORETICAL_KEY[requestedKey] || requestedKey;
+    var keyInfo = normKey(keyName) || normKey('C');
+    keyName = keyInfo.letter + keyInfo.acc;
+    var songTs = parseTimeSign((song && song.timeSign) || '4/4') || parseTimeSign('4/4');
+    var isStrict = !!(song && song.align === 'strict');
+    var srcPc = CH_NOTE_MAP[chParseKeyName(srcKey).root];
+    var dstPc = CH_NOTE_MAP[chParseKeyName(keyName).root];
+    var chordShift = (opts.chordShift != null) ? opts.chordShift
+      : ((srcPc === undefined || dstPc === undefined) ? 0 : (dstPc - srcPc + 12) % 12);
+    var chordFlat = (opts.chordFlat != null) ? !!opts.chordFlat : !!CH_FLAT_KEYS[chParseKeyName(keyName).root];
+
+    var systems = [];
+    var sections = [];
+    var warnings = [];
+    var stats = { slots: 0, parsed: 0, dual: 0, tie: 0, tuplet: 0, crossSlur: 0, ties: 0, slurs: 0 };
+    var curTsText = songTs.text;
+    var runningMeasureNo = 0;
+    var trebleMidis = [];
+    var pianoTrebleMidis = [];
+    var hasPiano = false;
+
+    (song && song.sections || []).forEach(function (sec, si) {
+      var secOut = { name: (sec && sec.name) || '', si: si, measures: [], labels: [] };
+      sections.push(secOut);
+      (sec && sec.lines || []).forEach(function (line, li) {
+        var srcLine = si + '/' + li;
+        var isMulti = line && !Array.isArray(line) && Array.isArray(line.parts) && line.parts.length > 0;
+        var partDefs = isMulti ? line.parts : [{
+          part: '',
+          group: 'choir',
+          clef: 'treble',
+          octaveShift: 0,
+          segs: Array.isArray(line) ? line : ((line && line.line) || [])
+        }];
+
+        var voices = [];
+        var primaryIdx = 0;
+        if (isMulti) {
+          var firstNonPiano = -1;
+          for (var pi0 = 0; pi0 < partDefs.length; pi0++) {
+            var g0 = partDefs[pi0] && partDefs[pi0].group;
+            if (g0 === 'piano') continue;
+            if (firstNonPiano < 0) firstNonPiano = pi0;
+            if (g0 !== 'solo') { primaryIdx = pi0; firstNonPiano = -1; break; }
+          }
+          if (firstNonPiano >= 0) primaryIdx = firstNonPiano;
+        }
+
+        partDefs.forEach(function (partObj, pi) {
+          var partGroup = (partObj && (partObj.group === 'solo' || partObj.group === 'piano')) ? partObj.group : 'choir';
+          if (partGroup === 'piano') hasPiano = true;
+          var staffProps = isMulti ? inferPartStaffProps(partObj) : { clef: 'treble', octaveShift: 0 };
+          var segs = Array.isArray(partObj.segs) ? partObj.segs : [partObj];
+          var proxySong = {
+            id: (song && song.id) || '',
+            title: (song && song.title) || '',
+            origKey: srcKey,
+            timeSign: curTsText,
+            bpm: (song && song.bpm) || 72,
+            align: song && song.align,
+            sections: [{ name: secOut.name, lines: [{ b: !!(line && line.b), line: segs }] }]
+          };
+          var subIr = songToIR(proxySong, {
+            key: requestedKey,
+            chordShift: chordShift,
+            chordFlat: chordFlat,
+            crossBarTies: opts.crossBarTies
+          });
+          var subSec = subIr.sections[0] || { measures: [], labels: [] };
+          var vMeasures = subSec.measures || [];
+          var startNo = (line && line.barNo != null && isFinite(Number(line.barNo))) ? Number(line.barNo) : (runningMeasureNo + 1);
+          vMeasures.forEach(function (m, mi) {
+            m.no = startNo + mi;
+            m.srcLine = srcLine;
+            if (staffProps.clef !== 'bass') {
+              m.events.forEach(function (e) {
+                e.pitches.forEach(function (p) {
+                  if (partGroup === 'piano') pianoTrebleMidis.push(p.midi);
+                  else trebleMidis.push(p.midi);
+                });
+              });
+            }
+          });
+          (subIr.warnings || []).forEach(function (w) {
+            warnings.push({ code: w.code, msg: (partObj.part ? '[' + partObj.part + '] ' : '') + w.msg, where: { si: si, li: li, part: partObj.part || '' } });
+          });
+          if (pi === primaryIdx) {
+            Object.keys(stats).forEach(function (k) { stats[k] += (subIr.stats && subIr.stats[k]) || 0; });
+            (subSec.labels || []).forEach(function (lb) {
+              lb.srcLine = srcLine;
+              if (lb.measureNo != null) lb.measureNo = startNo + lb.measureNo - 1;
+              secOut.labels.push(lb);
+            });
+          }
+          voices.push({
+            id: 'V' + (pi + 1),
+            label: String((partObj && partObj.part) || ''),
+            group: partGroup,
+            clef: staffProps.clef,
+            octaveShift: staffProps.octaveShift,
+            measures: vMeasures
+          });
+        });
+
+        // Cross-part beat parity check
+        var refVoices = voices[0] ? voices[0].measures : [];
+        for (var vi = 1; vi < voices.length; vi++) {
+          var vm = voices[vi].measures;
+          if (vm.length !== refVoices.length) {
+            warnings.push({ code: 'PART_BEAT_MISMATCH', msg: '声部小节数不一致（' + voices[0].label + ':' + refVoices.length + ' vs ' + voices[vi].label + ':' + vm.length + '）', where: { si: si, li: li } });
+            continue;
+          }
+          for (var mi2 = 0; mi2 < refVoices.length; mi2++) {
+            if (Math.abs(vm[mi2].unitsActual - refVoices[mi2].unitsActual) > 1e-6) {
+              warnings.push({ code: 'PART_BEAT_MISMATCH', msg: '第 ' + (mi2 + 1) + ' 小节拍数不一致', where: { si: si, li: li, measure: mi2 + 1 } });
+            }
+          }
+        }
+
+        var primMeasures = voices[primaryIdx] ? voices[primaryIdx].measures : [];
+        primMeasures.forEach(function (m) {
+          secOut.measures.push(m);
+          curTsText = m.timeSign || curTsText;
+        });
+        if (primMeasures.length) {
+          runningMeasureNo = primMeasures[primMeasures.length - 1].no;
+        }
+        systems.push({
+          si: si,
+          li: li,
+          srcLine: srcLine,
+          sectionName: secOut.name,
+          barNo: (line && line.barNo != null) ? Number(line.barNo) : null,
+          lyricPrefix: (line && Array.isArray(line.lyricPrefix)) ? line.lyricPrefix.slice() : null,
+          lyricSuffix: (line && Array.isArray(line.lyricSuffix)) ? line.lyricSuffix.slice() : null,
+          voices: voices
+        });
+      });
+    });
+
+    var midiPool = trebleMidis.length ? trebleMidis : pianoTrebleMidis;
+    var octaveShift = 0;
+    if (midiPool.length) {
+      midiPool.sort(function (a, b) { return a - b; });
+      var median = midiPool[Math.floor(midiPool.length / 2)];
+      octaveShift = Math.round((71 - median) / 12) || 0;
+    }
+
+    return {
+      meta: {
+        id: (song && song.id) || '', title: (song && song.title) || '', artist: (song && song.artist) || '',
+        titleEn: (song && song.titleEn) || '', sub: (song && song.sub) || '',
+        lyricist: (song && song.lyricist) || '', composer: (song && song.composer) || '',
+        key: keyName, sourceKey: srcKey, requestedKey: requestedKey, timeSign: songTs.text, bpm: (song && song.bpm) || 72,
+        lyricsAvailable: isStrict ? 'strict' : 'loose',
+        octaveShift: octaveShift,
+        multiPart: true,
+        hasPiano: hasPiano,
+        meterChanges: [],
+        chordShift: chordShift, chordFlat: chordFlat,
+        unitsPerQuarter: Q
+      },
+      stats: stats,
+      warnings: warnings,
+      sections: sections,
+      systems: systems
+    };
+  }
+
   /**
    * @param {object} song  歌曲 JSON（**不会被修改**）
    * @param {object} [opts] { key: '目标调，默认 song.origKey' }
    */
   function songToIR(song, opts) {
     opts = opts || {};
+    if (songHasParts(song)) return songToMultiPartIR(song, opts);
     var warnings = [];
     function warn(code, msg, where) {
       warnings.push({ code: code, msg: msg, where: where || null });
@@ -1281,6 +1483,7 @@ function songLyricRows(seg){
     splitBarNav: splitBarNav,
     normKey: normKey,
     parseTimeSign: parseTimeSign,
+    inferPartStaffProps: inferPartStaffProps,
     UNITS_PER_QUARTER: Q
   };
 });

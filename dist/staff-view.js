@@ -280,8 +280,11 @@
         const width=host.clientWidth;
         if(width<=0)return;
         const ir=jp.songToIR(song,{key,chordFlat:lastOpts.chordFlat});
-        const useWrap=maxMeasuresPerLine(ir)>10;
-        const source=abc.irToAbc(ir,useWrap?{lineBreaks:'auto',stretchLast:true}:{lineBreaks:'jianpu',stretchLast:0.38});
+        const isMulti=!!(ir&&ir.meta&&ir.meta.multiPart&&typeof abc.irToAbcSystems==='function');
+        const layout=(lastOpts.layout==='open')?'open':'condensed';
+        const sysList=isMulti?abc.irToAbcSystems(ir,{lineBreaks:'jianpu',stretchLast:0.38,layout}):null;
+        const useWrap=!isMulti&&maxMeasuresPerLine(ir)>10;
+        const source=isMulti?null:abc.irToAbc(ir,useWrap?{lineBreaks:'auto',stretchLast:true}:{lineBreaks:'jianpu',stretchLast:0.38});
         const surface=document.createElement('div');surface.className='ml-staff-surface';
         surface.style.cssText='display:flex;flex-direction:column;gap:14px;color:#241C17;';
         const style=getComputedStyle(host);
@@ -294,12 +297,24 @@
         let scoreWidth=LAYOUT_WIDTH;
         const renderOpts={staffwidth:scoreWidth,responsive:'resize',add_classes:true,
           oneSvgPerLine:true,foregroundColor:'#241C17',
-          paddingtop:10,paddingbottom:10,paddingleft:0,paddingright:0};
+          paddingtop:isMulti?4:10,paddingbottom:isMulti?4:10,paddingleft:0,paddingright:0};
         if(useWrap)renderOpts.wrap={minSpacing:1,maxSpacing:2.7,preferredMeasuresPerLine:6};
         for(let attempt=0;attempt<8;attempt++){
           rendered.style.width=scoreWidth+'px';rendered.dataset.staffWidth=String(scoreWidth);
           renderOpts.staffwidth=scoreWidth;
-          renderer.renderAbc(rendered,source,renderOpts);
+          if(sysList){
+            rendered.replaceChildren();
+            sysList.forEach((sysAbc,sysIdx)=>{
+              const slot=document.createElement('div');
+              slot.className='ml-staff-sys-slot';
+              slot.style.width=scoreWidth+'px';
+              rendered.appendChild(slot);
+              renderer.renderAbc(slot,sysAbc,Object.assign({},renderOpts,{paddingtop:sysIdx===0?10:2,paddingbottom:2}));
+              slot.style.width=scoreWidth+'px';
+            });
+          }else{
+            renderer.renderAbc(rendered,source,renderOpts);
+          }
           // abcjs assigns width:100% to the target; restore the canonical width before measuring.
           rendered.style.width=scoreWidth+'px';
           fitHeaderTexts(rendered,scoreWidth);
@@ -346,6 +361,7 @@
     }
     /* 给宿主用来决定「有没有必要显示这个开关」 */
     function warnCount(){ return countBadMeasures(lastJp,lastIr); }
-    return {render,setWarnings,warnCount,cancel(){token++;cancelAnimationFrame(frame);},destroy(){disposed=true;token++;cancelAnimationFrame(frame);observer.disconnect();}};
+    function isMultiPart(){ return !!(lastIr&&lastIr.meta&&lastIr.meta.multiPart); }
+    return {render,setWarnings,warnCount,isMultiPart,cancel(){token++;cancelAnimationFrame(frame);},destroy(){disposed=true;token++;cancelAnimationFrame(frame);observer.disconnect();}};
   }};
 })(window);

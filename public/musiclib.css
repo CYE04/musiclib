@@ -1379,7 +1379,7 @@ html,body,#music-library{
 #music-library :is(.sw-page,.ml-staff-page){--ly2:#123577;--ly3:#0c442d;--ly4:#4e1d68;--lyric-extra-lightness:29%;}
 #music-library .sw-page .p-lyric{font-weight:500;text-shadow:none;}
 #music-library .sw-page .p-lyric.bold{font-weight:600;}
-#music-library :is(.prev-volta,.jp-volta)[data-verse] .p-lyric{color:var(--volta-ink) !important;}
+#music-library :is(.prev-volta,.jp-volta)[data-verse]:not([data-volta-multi="1"]) .p-lyric:not(.p-lyric2):not(.p-lyric3):not(.p-lyric4):not(.p-lyric-extra){color:var(--volta-ink) !important;}
 #music-library :is(.prev-volta,.jp-volta)[data-verse]::before{opacity:.85;}
 #music-library :is(.prev-volta,.jp-volta)[data-verse]::after{left:calc(var(--volta-left,0px) + 3px);color:var(--text);opacity:1;}
 #music-library .prev-volta::after{content:attr(data-v);position:absolute;top:calc(var(--volta-top,2px) + 1px - var(--volta-rail,0px));left:calc(var(--volta-left,0px) + 3px);font-size:8px;line-height:1;color:var(--text);opacity:0.65;pointer-events:none;font-family:'DM Mono',monospace;}
@@ -10753,13 +10753,17 @@ html[data-resolved-theme="dark"] #music-library{
   color:var(--text-primary);
   background:var(--surface-secondary);
 }
-/* 校对开关是次要动作，不跟「简谱/五线谱」抢视觉重量：更小、更淡 */
-#music-library .ml-staff-button.ml-staff-warn-toggle{
+/* 校对与排版切换开关是次要动作，不跟「简谱/五线谱」抢视觉重量：更小、更淡 */
+#music-library .ml-staff-button.ml-staff-warn-toggle,
+#music-library .ml-staff-button.ml-staff-layout-toggle{
   font-size:11px;min-height:30px;padding:0 10px;
-  color:var(--text-tertiary,var(--text-secondary));opacity:.75;
+  color:var(--text-tertiary,var(--text-secondary));opacity:.82;
 }
 #music-library .ml-staff-button.ml-staff-warn-toggle[aria-pressed="true"]{
   opacity:1;background:transparent;color:#b4541f;border-color:#b4541f;
+}
+#music-library .ml-staff-button.ml-staff-layout-toggle[aria-pressed="true"]{
+  opacity:1;background:transparent;color:var(--text-primary);border-color:var(--text-primary);
 }
 #music-library .ml-staff-button[aria-pressed="true"]{
   background:var(--text-primary);color:var(--bg);border-color:transparent;
@@ -11427,6 +11431,7 @@ html[data-resolved-theme="dark"] #ml-audio-panel #ml-audio-panel-main{color:#171
 #music-library .ml-proj-display-note{grid-column:1/-1;margin:0;font-size:11px;line-height:1.5;color:var(--text-secondary);}
 
 /* Score slides keep a fixed canvas; row transforms preserve all notation geometry. */
+#music-library :is(.proj-score-measure,.proj-score-slide){--text:var(--proj-text,#fff);--ly2:#7FB0FF;--ly3:#52C994;--ly4:#C88FEC;--lyric-extra-lightness:73%;}
 #music-library :is(.proj-score-measure,.proj-score-slide) .prev-seg.p-slot .p-chord{font-size:calc(16px * var(--pl-chord,1));}
 #music-library :is(.proj-score-measure,.proj-score-slide) :is(.p-lyric,.jp-num){font-weight:var(--proj-score-weight,600) !important;}
 #music-library .proj-score-slide{color:var(--proj-text,#fff) !important;text-shadow:0 2px 8px rgba(0,0,0,.6);overflow:visible;}
