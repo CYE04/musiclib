@@ -8318,101 +8318,109 @@ var SEC_LABEL_TOP_GAP_PX=3;
    老格式的标记是 inline 挂在行里跟着音符走的(placeSecLabel 每次重排都会重新定位)，不用管。
    data-a4-l0/t0 = 第一次见到时的原始 dx/dy，resetScoreFit 每次先归位 —— 否则反复 fit 会把
    补偿量一次次叠上去(跟 justify 的 data-ml-just 幂等是同一个道理)。 */
-const secLabelTags=scope=>((scope&&scope.querySelectorAll)?scope.querySelectorAll('.strict-label-row .sec-label'):[]);
-const secLabelsReset=scope=>{
-  secLabelTags(scope).forEach(tag=>{
+function secLabelTags(scope){
+  return (scope&&scope.querySelectorAll)?scope.querySelectorAll('.strict-label-row .sec-label'):[];
+}
+function secLabelsReset(scope){
+  Array.prototype.forEach.call(secLabelTags(scope),function(tag){
     if(tag.parentElement&&tag.parentElement.classList.contains('strict-label-row'))tag.parentElement.style.height='';
     if(!tag.hasAttribute('data-a4-l0'))return;
     tag.style.left=tag.getAttribute('data-a4-l0')+'px';
     tag.style.top=tag.getAttribute('data-a4-t0')+'px';
   });
   if(scope&&scope.querySelectorAll){
-    scope.querySelectorAll('[data-sl-pad]').forEach(el=>{
+    scope.querySelectorAll('[data-sl-pad]').forEach(function(el){
       el.style.paddingTop='';
       el.style.paddingBottom='';
       el.removeAttribute('data-sl-pad');
     });
   }
-};
-const secLabelInitMeta=(tag,row)=>{
+}
+function secLabelInitMeta(tag,row){
   if(!tag.hasAttribute('data-a4-l0')){
     tag.setAttribute('data-a4-l0',(parseFloat(tag.style.left)||0));
     tag.setAttribute('data-a4-t0',(parseFloat(tag.style.top)||0));
   }
   if(!tag.hasAttribute('data-sl-pos')){
-    const tr=tag.getBoundingClientRect(),rr=row.getBoundingClientRect();
-    const firstNote=row.querySelector('.jp-num,.jp-plain-sym')||row.querySelector('.p-n');
-    const nr=firstNote?firstNote.getBoundingClientRect():null;
-    const noteMid=nr?(nr.top+nr.bottom)/2:(rr.top+rr.height*0.45);
+    var tr=tag.getBoundingClientRect(),rr=row.getBoundingClientRect();
+    var firstNote=row.querySelector('.jp-num,.jp-plain-sym')||row.querySelector('.p-n');
+    var nr=firstNote?firstNote.getBoundingClientRect():null;
+    var noteMid=nr?(nr.top+nr.bottom)/2:(rr.top+rr.height*0.45);
     tag.setAttribute('data-sl-pos',((tr.top+tr.bottom)/2>noteMid)?'below':'above');
   }
-};
-const secLabelsSnapshot=scope=>{
-  const marks=[];
-  secLabelTags(scope).forEach(tag=>{
-    const line=tag.closest?tag.closest('.sw-lline'):null;
-    const row=line?line.querySelector('.sw-lrow'):null;
+}
+function secLabelsSnapshot(scope){
+  var marks=[];
+  Array.prototype.forEach.call(secLabelTags(scope),function(tag){
+    var line=tag.closest?tag.closest('.sw-lline'):null;
+    var row=line?line.querySelector('.sw-lrow'):null;
     if(!row)return;
     secLabelInitMeta(tag,row);
-    const rr=row.getBoundingClientRect(),tr=tag.getBoundingClientRect();
-    const x=tr.left-rr.left,w=tr.width;
-    const cols=row.querySelectorAll('.prev-seg');
-    let col=null,frac=0,cr;
-    for(let i=0;i<cols.length;i++){
+    var rr=row.getBoundingClientRect(),tr=tag.getBoundingClientRect();
+    var x=tr.left-rr.left,w=tr.width;
+    var cols=row.querySelectorAll('.prev-seg'),col=null,frac=0,i,cr;
+    for(i=0;i<cols.length;i++){
       cr=cols[i].getBoundingClientRect();
       if(cr.left-rr.left<=x||i===0)col=cols[i];else break;
     }
     if(col){cr=col.getBoundingClientRect();frac=cr.width?((x-(cr.left-rr.left))/cr.width):0;}
-    const isJump=tag.classList.contains('sec-label-jump');
-    const note=isJump?null:(row.querySelector('.jp-num,.jp-plain-sym')||row.querySelector('.p-n'));
-    let chordFloor=Infinity;
-    row.querySelectorAll('.p-chord:not(.empty)').forEach(ch=>{
-      const rg=document.createRange();rg.selectNodeContents(ch);const r=rg.getBoundingClientRect();
+    var isJump=tag.classList.contains('sec-label-jump');
+    var note=isJump?null:(row.querySelector('.jp-num,.jp-plain-sym')||row.querySelector('.p-n'));
+    var chordFloor=Infinity;
+    row.querySelectorAll('.p-chord:not(.empty)').forEach(function(ch){
+      var rg=document.createRange();rg.selectNodeContents(ch);var r=rg.getBoundingClientRect();
       if(r.height>0)chordFloor=Math.min(chordFloor,r.top);
     });
-    const refTop=isJump?(isFinite(chordFloor)?chordFloor:rr.top):(note?note.getBoundingClientRect().top:rr.top);
-    const prevLine=line.previousElementSibling;
-    marks.push({tag,line,prevLine,row,col,frac,x,w,rowW:row.offsetWidth||1,nearEnd:(x+w>=rr.width-24),
-                isJump,note,gap:tr.top-refTop});
+    var refTop=isJump?(isFinite(chordFloor)?chordFloor:rr.top):(note?note.getBoundingClientRect().top:rr.top);
+    var prevLine=line.previousElementSibling;
+    marks.push({tag:tag,line:line,prevLine:prevLine,row:row,col:col,frac:frac,x:x,w:w,rowW:row.offsetWidth||1,nearEnd:(x+w>=rr.width-24),
+                isJump:isJump,note:note,gap:tr.top-refTop});
   });
   return marks;
-};
+}
 function secLabelHorizOverlap(a,b,pad){
   return a.left<b.right+pad&&a.right>b.left-pad;
 }
+function secLabelHasVisibleText(s){
+  var str=String(s||'');
+  for(var i=0;i<str.length;i++){
+    var c=str.charCodeAt(i);
+    if(c>32&&c!==160&&c!==0x3164&&c!==0x3000)return true;
+  }
+  return false;
+}
 function secLabelCollectTextRects(container,sel){
   if(!container)return [];
-  const out=[];
-  container.querySelectorAll(sel).forEach(el=>{
-    const txt=(el.textContent||'').replace(/[\s\u00a0\u3164\u3000]/g,'');
-    if(!txt)return;
-    const rg=document.createRange();rg.selectNodeContents(el);
-    const r=rg.getBoundingClientRect();
+  var out=[];
+  container.querySelectorAll(sel).forEach(function(el){
+    if(!secLabelHasVisibleText(el.textContent))return;
+    var rg=document.createRange();rg.selectNodeContents(el);
+    var r=rg.getBoundingClientRect();
     if(r.width>0.5&&r.height>0.5)out.push(r);
   });
   return out;
 }
 function secLabelCollectBoxRects(container,sel){
   if(!container)return [];
-  const out=[];
-  container.querySelectorAll(sel).forEach(el=>{
-    const r=el.getBoundingClientRect();
+  var out=[];
+  container.querySelectorAll(sel).forEach(function(el){
+    var r=el.getBoundingClientRect();
     if(r.width>0.5&&r.height>0.5)out.push(r);
   });
   return out;
 }
 function secLabelCollectVoltaRects(row,sc){
   if(!row)return [];
-  const out=[];
-  row.querySelectorAll('.prev-volta,.jp-volta').forEach(house=>{
-    const r=house.getBoundingClientRect();
-    const rail=getComputedStyle(house,'::before');
+  var out=[];
+  row.querySelectorAll('.prev-volta,.jp-volta').forEach(function(house){
+    var r=house.getBoundingClientRect();
+    var rail=getComputedStyle(house,'::before');
     if(rail.content!=='none'&&r.width>0){
-      const top=r.top+(parseFloat(rail.top)||0)*sc;
-      const left=r.left+(parseFloat(rail.left)||0)*sc;
-      const right=r.right-(parseFloat(rail.right)||0)*sc;
-      const height=(parseFloat(rail.height)||10)*sc;
-      if(right>left)out.push({left,right,top,bottom:top+Math.max(height,12*sc)});
+      var top=r.top+(parseFloat(rail.top)||0)*sc;
+      var left=r.left+(parseFloat(rail.left)||0)*sc;
+      var right=r.right-(parseFloat(rail.right)||0)*sc;
+      var height=(parseFloat(rail.height)||10)*sc;
+      if(right>left)out.push({left:left,right:right,top:top,bottom:top+Math.max(height,12*sc)});
     }
   });
   return out;
@@ -8430,7 +8438,7 @@ function secLabelRowBottomObstacles(row){
 }
 function secLabelAddPadTop(el,px){
   if(!el||!(px>0.2))return;
-  const cur=parseFloat(getComputedStyle(el).paddingTop)||0;
+  var cur=parseFloat(getComputedStyle(el).paddingTop)||0;
   el.style.paddingTop=(cur+px).toFixed(1)+'px';
   el.setAttribute('data-sl-pad','1');
 }
@@ -8438,54 +8446,54 @@ function secLabelAddPadTop(el,px){
    在 fitRows 最终测量之前调用，添加在行上的 paddingTop/Bottom 会计入 natural.height 并受 A4 缩放保护。 */
 function resolveStrictLabelCollisions(scope){
   if(!scope||!scope.querySelectorAll)return;
-  const allLines=Array.from(scope.querySelectorAll('.sw-lline'));
+  var allLines=Array.prototype.slice.call(scope.querySelectorAll('.sw-lline'));
   if(!allLines.length)return;
-  const sc=scoreHeightScale(scope)||1;
-  const GAP=3,X_PAD=3;
-  allLines.forEach((line,lineIdx)=>{
-    const row=line.querySelector('.sw-lrow');
-    const tags=Array.from(line.querySelectorAll('.strict-label-row .sec-label'));
+  var sc=scoreHeightScale(scope)||1;
+  var GAP=3,X_PAD=3;
+  allLines.forEach(function(line,lineIdx){
+    var row=line.querySelector('.sw-lrow');
+    var tags=Array.prototype.slice.call(line.querySelectorAll('.strict-label-row .sec-label'));
     if(!row||!tags.length)return;
-    tags.forEach(tag=>secLabelInitMeta(tag,row));
-    const aboveTags=tags.filter(t=>t.getAttribute('data-sl-pos')!=='below');
-    const belowTags=tags.filter(t=>t.getAttribute('data-sl-pos')==='below');
+    tags.forEach(function(tag){secLabelInitMeta(tag,row);});
+    var aboveTags=tags.filter(function(t){return t.getAttribute('data-sl-pos')!=='below';});
+    var belowTags=tags.filter(function(t){return t.getAttribute('data-sl-pos')==='below';});
     if(aboveTags.length){
-      aboveTags.sort((a,b)=>b.getBoundingClientRect().top-a.getBoundingClientRect().top);
-      const aboveObs=secLabelRowAboveObstacles(row,sc);
-      const placedAbove=[];
-      aboveTags.forEach(tag=>{
-        let tr=tag.getBoundingClientRect();
-        let floorY=Infinity;
-        aboveObs.concat(placedAbove).forEach(ob=>{
+      aboveTags.sort(function(a,b){return b.getBoundingClientRect().top-a.getBoundingClientRect().top;});
+      var aboveObs=secLabelRowAboveObstacles(row,sc);
+      var placedAbove=[];
+      aboveTags.forEach(function(tag){
+        var tr=tag.getBoundingClientRect();
+        var floorY=Infinity;
+        aboveObs.concat(placedAbove).forEach(function(ob){
           if(secLabelHorizOverlap(tr,ob,X_PAD*sc))floorY=Math.min(floorY,ob.top);
         });
         if(isFinite(floorY)&&tr.bottom>floorY-GAP*sc){
-          const shift=(tr.bottom-(floorY-GAP*sc))/sc;
+          var shift=(tr.bottom-(floorY-GAP*sc))/sc;
           tag.style.top=((parseFloat(tag.style.top)||0)-shift).toFixed(1)+'px';
           tr=tag.getBoundingClientRect();
         }
         placedAbove.push(tr);
       });
-      const upperObs=[];
-      const prevEl=line.previousElementSibling;
+      var upperObs=[];
+      var prevEl=line.previousElementSibling;
       if(prevEl&&prevEl.classList.contains('sw-lsec-name')&&prevEl.offsetHeight>0){
         upperObs.push(prevEl.getBoundingClientRect());
       }
       if(lineIdx>0){
-        const prevLine=allLines[lineIdx-1];
-        const prevRow=prevLine.querySelector('.sw-lrow');
-        if(prevRow)upperObs.push(...secLabelRowBottomObstacles(prevRow));
-        prevLine.querySelectorAll('.strict-label-row .sec-label[data-sl-pos="below"]').forEach(bt=>{
-          const r=bt.getBoundingClientRect();
+        var prevLine=allLines[lineIdx-1];
+        var prevRow=prevLine.querySelector('.sw-lrow');
+        if(prevRow)upperObs=upperObs.concat(secLabelRowBottomObstacles(prevRow));
+        prevLine.querySelectorAll('.strict-label-row .sec-label[data-sl-pos="below"]').forEach(function(bt){
+          var r=bt.getBoundingClientRect();
           if(r.width>0.5&&r.height>0.5)upperObs.push(r);
         });
       }
-      const scopeTop=scope.getBoundingClientRect().top+2*sc;
-      let needPadTop=0;
-      aboveTags.forEach(tag=>{
-        const tr=tag.getBoundingClientRect();
-        let ceilY=scopeTop;
-        upperObs.forEach(ob=>{
+      var scopeTop=scope.getBoundingClientRect().top+2*sc;
+      var needPadTop=0;
+      aboveTags.forEach(function(tag){
+        var tr=tag.getBoundingClientRect();
+        var ceilY=scopeTop;
+        upperObs.forEach(function(ob){
           if(secLabelHorizOverlap(tr,ob,X_PAD*sc))ceilY=Math.max(ceilY,ob.bottom+GAP*sc);
         });
         if(tr.top<ceilY)needPadTop=Math.max(needPadTop,(ceilY-tr.top)/sc);
@@ -8493,34 +8501,34 @@ function resolveStrictLabelCollisions(scope){
       secLabelAddPadTop(line,needPadTop);
     }
     if(belowTags.length){
-      belowTags.sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top);
-      const botObs=secLabelRowBottomObstacles(row);
-      const placedBelow=[];
-      belowTags.forEach(tag=>{
-        let tr=tag.getBoundingClientRect();
-        let ceilY=-Infinity;
-        botObs.concat(placedBelow).forEach(ob=>{
+      belowTags.sort(function(a,b){return a.getBoundingClientRect().top-b.getBoundingClientRect().top;});
+      var botObs=secLabelRowBottomObstacles(row);
+      var placedBelow=[];
+      belowTags.forEach(function(tag){
+        var tr=tag.getBoundingClientRect();
+        var ceilY=-Infinity;
+        botObs.concat(placedBelow).forEach(function(ob){
           if(secLabelHorizOverlap(tr,ob,X_PAD*sc))ceilY=Math.max(ceilY,ob.bottom);
         });
         if(isFinite(ceilY)&&tr.top<ceilY+GAP*sc){
-          const shift=(ceilY+GAP*sc-tr.top)/sc;
+          var shift=(ceilY+GAP*sc-tr.top)/sc;
           tag.style.top=((parseFloat(tag.style.top)||0)+shift).toFixed(1)+'px';
           tr=tag.getBoundingClientRect();
         }
         placedBelow.push(tr);
       });
       if(lineIdx+1<allLines.length){
-        const nextLine=allLines[lineIdx+1];
-        const nextRow=nextLine.querySelector('.sw-lrow');
-        const nextObs=nextRow?secLabelRowAboveObstacles(nextRow,sc):[];
-        const nextPrevEl=nextLine.previousElementSibling;
-        const hasSecName=nextPrevEl&&nextPrevEl.classList.contains('sw-lsec-name')&&nextPrevEl.offsetHeight>0;
+        var nextLine=allLines[lineIdx+1];
+        var nextRow=nextLine.querySelector('.sw-lrow');
+        var nextObs=nextRow?secLabelRowAboveObstacles(nextRow,sc):[];
+        var nextPrevEl=nextLine.previousElementSibling;
+        var hasSecName=nextPrevEl&&nextPrevEl.classList.contains('sw-lsec-name')&&nextPrevEl.offsetHeight>0;
         if(hasSecName)nextObs.push(nextPrevEl.getBoundingClientRect());
-        let needNextPT=0;
-        belowTags.forEach(tag=>{
-          const tr=tag.getBoundingClientRect();
-          let nextFloorY=Infinity;
-          nextObs.forEach(ob=>{
+        var needNextPT=0;
+        belowTags.forEach(function(tag){
+          var tr=tag.getBoundingClientRect();
+          var nextFloorY=Infinity;
+          nextObs.forEach(function(ob){
             if(secLabelHorizOverlap(tr,ob,X_PAD*sc))nextFloorY=Math.min(nextFloorY,ob.top);
           });
           if(isFinite(nextFloorY)&&tr.bottom>nextFloorY-GAP*sc){
@@ -8529,14 +8537,14 @@ function resolveStrictLabelCollisions(scope){
         });
         secLabelAddPadTop(hasSecName?nextLine.parentElement:nextLine,needNextPT);
       }else{
-        let needBot=0;
-        const lr=line.getBoundingClientRect();
-        belowTags.forEach(tag=>{
-          const tr=tag.getBoundingClientRect();
+        var needBot=0;
+        var lr=line.getBoundingClientRect();
+        belowTags.forEach(function(tag){
+          var tr=tag.getBoundingClientRect();
           if(tr.bottom>lr.bottom-2*sc)needBot=Math.max(needBot,(tr.bottom-lr.bottom)/sc+2);
         });
         if(needBot>0.2){
-          const curPB=parseFloat(getComputedStyle(row).paddingBottom)||0;
+          var curPB=parseFloat(getComputedStyle(row).paddingBottom)||0;
           row.style.paddingBottom=(curPB+needBot).toFixed(1)+'px';
           row.setAttribute('data-sl-pad','1');
         }
@@ -8544,35 +8552,34 @@ function resolveStrictLabelCollisions(scope){
     }
   });
 }
-const secLabelsRestore=marks=>{
+function secLabelsRestore(marks){
   if(!marks||!marks.length)return;
-  marks.forEach(m=>{
-    const rr=m.row.getBoundingClientRect();
-    let x=m.x;
-    if(m.col){const cr=m.col.getBoundingClientRect();x=(cr.left-rr.left)+m.frac*cr.width;}
-    else x=m.x*(m.row.offsetWidth||1)/m.rowW;
+  marks.forEach(function(m){
+    var rr=m.row.getBoundingClientRect(),x=m.x;
+    if(m.col){var cr=m.col.getBoundingClientRect();x=(cr.left-rr.left)+m.frac*cr.width;}
+    else x=m.x*(m.row.offsetWidth||1)/m.rowW;      // 没有音位列可锚(纯记号行)：按行宽等比挪
     if(m.nearEnd && x+(m.w||0)>rr.width) x=Math.max(0,rr.width-(m.w||0));
     m.tag.style.left=x.toFixed(1)+'px';
     if(m.gap!=null){
-      let refTop=rr.top;
+      var refTop=rr.top;
       if(m.isJump){
-        let chordFloor=Infinity;
-        m.row.querySelectorAll('.p-chord:not(.empty)').forEach(ch=>{
-          const rg=document.createRange();rg.selectNodeContents(ch);const r=rg.getBoundingClientRect();
+        var chordFloor=Infinity;
+        m.row.querySelectorAll('.p-chord:not(.empty)').forEach(function(ch){
+          var rg=document.createRange();rg.selectNodeContents(ch);var r=rg.getBoundingClientRect();
           if(r.height>0)chordFloor=Math.min(chordFloor,r.top);
         });
         refTop=isFinite(chordFloor)?chordFloor:rr.top;
       }else if(m.note){
         refTop=m.note.getBoundingClientRect().top;
       }
-      const now=m.tag.getBoundingClientRect().top-refTop;
-      const newTop=(parseFloat(m.tag.style.top)||0)+(m.gap-now);
+      var now=m.tag.getBoundingClientRect().top-refTop;
+      var newTop=(parseFloat(m.tag.style.top)||0)+(m.gap-now);
       m.tag.style.top=newTop.toFixed(1)+'px';
     }
   });
-  const scope=marks[0].line&&(marks[0].line.closest('.sw-lb')||marks[0].line.parentElement);
+  var scope=marks[0].line&&(marks[0].line.closest('.sw-lb')||marks[0].line.parentElement);
   if(scope)resolveStrictLabelCollisions(scope);
-};
+}
 function segRenderLabelBlock(seg,row){
   var holder=document.createElement('span');
   holder.className='sec-label-holder';
@@ -10128,6 +10135,7 @@ function choralComputeArcLifts(groups, tups) {
 
 function choralResetLayout(scope) {
   if (!scope || !scope.querySelectorAll) return;
+  choralEnsureCss();
   var choralRows = scope.querySelectorAll('.sw-choral-row');
   for (var i = 0; i < choralRows.length; i++) {
     var grid = choralRows[i].querySelector('.choral-grid');

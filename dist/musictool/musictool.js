@@ -188,7 +188,7 @@ const jianpuHTML = `<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>简谱编辑器</title>
-<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Noto+Serif+SC:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;700&family=DM+Mono:wght@400;500&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#0e0e10;--panel:#18181c;--panel2:#222228;
@@ -206,8 +206,8 @@ body{background:
   var(--bg);
 color:var(--ink);font-family:'Space Mono',monospace;height:100vh;overflow:hidden;display:flex;flex-direction:column;}
 
-.topbar{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;flex-shrink:0;background:rgba(24,24,28,0.9);backdrop-filter:blur(12px);}
-.strict-toggle{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--ink2);cursor:pointer;user-select:none;padding:5px 9px;border-radius:6px;border:1px solid var(--border2);background:var(--panel2);white-space:nowrap;}
+.topbar{padding:8px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;flex-shrink:0;background:rgba(24,24,28,0.9);backdrop-filter:blur(12px);}
+.strict-toggle{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--ink2);cursor:pointer;user-select:none;padding:4px 8px;border-radius:6px;border:1px solid var(--border2);background:var(--panel2);white-space:nowrap;}
 .strict-toggle input{cursor:pointer;margin:0;}
 .strict-toggle:has(input:checked){color:var(--accent);border-color:var(--accent);background:rgba(124,106,247,0.12);}
 .strict-toggle:has(input:disabled){opacity:0.55;cursor:not-allowed;}
@@ -216,14 +216,55 @@ color:var(--ink);font-family:'Space Mono',monospace;height:100vh;overflow:hidden
 .topbar-title{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--ink2);}
 .topbar-title span{color:var(--accent2);}
 .topbar-tabs{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end;}
-.top-tab{padding:6px 14px;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;border:1px solid var(--border);border-radius:5px;background:transparent;color:var(--ink2);font-family:'Space Mono',monospace;transition:.12s;}
+.top-tab{padding:5px 12px;font-size:10px;letter-spacing:1.3px;text-transform:uppercase;cursor:pointer;border:1px solid var(--border);border-radius:5px;background:transparent;color:var(--ink2);font-family:'Space Mono',monospace;transition:.12s;}
 .top-tab.on{background:var(--accent);color:#fff;border-color:var(--accent);}
 
-/* 左右布局：预览（top-area）在左，编辑区（mid-bar + bottom-area）在右；中间分隔条可拖动改比例 */
+/* ── PPT 风格上方功能栏（Ribbon） ── */
+.ribbon-shell{flex-shrink:0;background:rgba(22,22,27,0.96);border-bottom:1px solid var(--border2);backdrop-filter:blur(12px);z-index:5;}
+.ribbon-head{display:flex;align-items:center;gap:4px;padding:4px 14px 0;border-bottom:1px solid var(--border);}
+.rb-tab{padding:5px 12px 6px;font-size:10px;font-weight:700;letter-spacing:0.6px;color:var(--ink2);background:transparent;border:1px solid transparent;border-bottom:none;border-radius:6px 6px 0 0;cursor:pointer;font-family:'Space Mono',monospace;transition:all .12s;white-space:nowrap;}
+.rb-tab:hover{color:var(--ink);background:rgba(255,255,255,0.03);}
+.rb-tab.on{color:var(--ink);background:var(--panel2);border-color:var(--border2);margin-bottom:-1px;position:relative;z-index:1;}
+.rb-head-right{margin-left:auto;display:flex;align-items:center;gap:6px;padding-bottom:3px;}
+.rb-mini-btn{padding:3px 8px;border-radius:5px;border:1px solid var(--border);background:transparent;color:var(--ink2);font-family:'Space Mono',monospace;font-size:9px;cursor:pointer;transition:all .12s;white-space:nowrap;}
+.rb-mini-btn:hover{border-color:var(--accent2);color:var(--ink);}
+.rb-mini-btn.on{background:rgba(124,106,247,0.16);border-color:var(--accent);color:var(--accent2);}
+.ribbon-body{padding:6px 14px 7px;background:var(--panel2);overflow-x:auto;overflow-y:hidden;}
+.ribbon-shell.collapsed .ribbon-body{display:none;}
+.ribbon-panel{display:none;align-items:stretch;gap:10px;flex-wrap:nowrap;}
+.ribbon-panel.on{display:flex;}
+.rb-group{display:flex;flex-direction:column;justify-content:space-between;gap:4px;padding-right:10px;border-right:1px solid var(--border);flex-shrink:0;}
+.rb-group:last-child{padding-right:0;border-right:none;}
+.rb-group-rows{display:flex;flex-direction:column;gap:4px;}
+.rb-group-row{display:flex;align-items:center;gap:4px;flex-wrap:nowrap;}
+.rb-group-lbl{font-size:8px;letter-spacing:1.1px;color:var(--ink3);text-align:center;user-select:none;line-height:1.1;padding-top:1px;}
+.rb-sep{display:inline-block;width:1px;height:18px;background:var(--border2);margin:0 2px;flex-shrink:0;}
+.rb-numpad{display:grid;grid-template-columns:repeat(4,34px);gap:4px;}
+.rb-numpad .kbd-btn{font-size:13px;font-weight:700;padding:5px 0;min-width:0;width:34px;color:var(--ink);}
+.rb-numpad .kbd-btn.rb-zero{font-size:10px;}
+.ribbon-panel .kbd-btn{padding:5px 7px;font-size:10px;min-width:26px;}
+.ribbon-panel .shortcut,.rb-tab .shortcut{display:inline-block;margin-top:0;margin-left:3px;font-size:7px;opacity:0.48;}
+.rb-hints{display:none;margin-top:6px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;background:rgba(255,255,255,0.03);}
+#ribbonHints:not(.on){display:none;}
+.rb-hints.on{display:flex;}
+.rb-dual-grid{display:flex;align-items:stretch;gap:10px;flex-wrap:nowrap;}
+.rb-dual-col{display:flex;flex-direction:column;gap:4px;padding-right:10px;border-right:1px solid var(--border);flex-shrink:0;}
+.rb-dual-col:last-child{padding-right:0;border-right:none;}
+.rb-dual-col .dual-row-top{gap:4px;}
+.rb-dual-col .dual-inp{width:96px;flex:0 1 96px;padding:4px 6px;font-size:11px;}
+.rb-dual-col .dual-clear{padding:4px 7px;font-size:9px;}
+.rb-dual-col .dual-picks{display:flex;gap:3px;flex-wrap:nowrap;}
+.rb-dual-col .dual-pick{padding:4px 6px;min-width:22px;font-size:9px;}
+.rb-dual-col .dual-tools{padding-top:0;gap:4px;}
+.rb-dual-col .dual-tool{padding:4px 7px;font-size:9px;}
+.rb-dual-col .dual-actions{display:flex;gap:5px;}
+.rb-dual-col .dual-action{padding:4px 9px;font-size:9px;}
+
+/* 左右布局：预览（top-area）在左，编辑区（bottom-area > seg-pane）全高在右；中间分隔条可拖动改比例 */
 .work-wrap{flex:1;min-height:0;display:flex;flex-direction:row;overflow:hidden;}
 .work-right{flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden;}
-.top-area{flex:0 0 auto;width:var(--split-x,55%);min-width:0;min-height:0;overflow:hidden;display:flex;flex-direction:column;padding:14px 16px 10px;position:relative;}
-.top-panel{flex:1;overflow-y:auto;overflow-x:hidden;padding:18px;border:1px solid var(--border);border-radius:16px;background:linear-gradient(180deg,rgba(255,255,255,0.03),rgba(255,255,255,0.01));display:none;position:relative;box-shadow:0 18px 40px rgba(0,0,0,0.24);}
+.top-area{flex:0 0 auto;width:var(--split-x,50%);min-width:0;min-height:0;overflow:hidden;display:flex;flex-direction:column;padding:10px 12px 12px;position:relative;}
+.top-panel{flex:1;overflow-y:auto;overflow-x:hidden;padding:18px;border:1px solid var(--border);border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,0.03),rgba(255,255,255,0.01));display:none;position:relative;box-shadow:0 18px 40px rgba(0,0,0,0.24);}
 .top-panel.on{display:block;}
 
 /* 左右对调：预览换到右边 */
@@ -232,7 +273,7 @@ color:var(--ink);font-family:'Space Mono',monospace;height:100vh;overflow:hidden
 .work-wrap.swap .work-right{order:1;}
 
 /* 预览拖动把手：抓住它拖到另一侧即可换边 */
-.preview-grip{position:absolute;top:10px;left:10px;z-index:5;display:inline-flex;align-items:center;gap:5px;padding:4px 9px;font-size:10px;letter-spacing:1px;color:var(--ink2);background:var(--panel2);border:1px solid var(--border2);border-radius:8px;cursor:grab;touch-action:none;user-select:none;opacity:.6;transition:opacity .12s,color .12s,border-color .12s;}
+.preview-grip{position:absolute;top:16px;left:18px;z-index:5;display:inline-flex;align-items:center;gap:5px;padding:4px 9px;font-size:10px;letter-spacing:1px;color:var(--ink2);background:var(--panel2);border:1px solid var(--border2);border-radius:8px;cursor:grab;touch-action:none;user-select:none;opacity:.6;transition:opacity .12s,color .12s,border-color .12s;}
 .preview-grip:hover{opacity:1;color:var(--accent);border-color:var(--accent);}
 .preview-grip:active{cursor:grabbing;opacity:1;}
 .work-wrap.moving .top-area{outline:2px dashed var(--accent);outline-offset:-3px;}
@@ -240,23 +281,13 @@ color:var(--ink);font-family:'Space Mono',monospace;height:100vh;overflow:hidden
 body.mt-moving,body.mt-moving *{user-select:none !important;cursor:grabbing !important;}
 
 /* 竖向分隔条（预览 ↔ 编辑区），拖动改左右比例 */
-.split-x{flex:0 0 12px;align-self:stretch;position:relative;cursor:col-resize;touch-action:none;background:transparent;z-index:3;}
+.split-x{flex:0 0 10px;align-self:stretch;position:relative;cursor:col-resize;touch-action:none;background:transparent;z-index:3;}
 .split-x::before{content:"";position:absolute;top:0;bottom:0;left:50%;transform:translateX(-50%);width:2px;border-radius:2px;background:var(--border2);transition:background .12s,width .12s;}
 .split-x:hover::before,.split-x.on::before{background:var(--accent);width:3px;}
 
-/* 编辑区竖排：段落编辑在上，音符键盘在下，中间分隔条拖动改高度 */
-.bottom-area{flex:1;min-height:0;display:grid;grid-template-columns:1fr;grid-template-rows:var(--split-y,54%) 12px minmax(0,1fr);padding:10px 16px 16px;}
-
-/* 横向分隔条（段落 ↔ 键盘） */
-.split-y{position:relative;cursor:row-resize;touch-action:none;background:transparent;z-index:3;}
-.split-y::before{content:"";position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);height:2px;border-radius:2px;background:var(--border2);transition:background .12s,height .12s;}
-.split-y:hover::before,.split-y.on::before{background:var(--accent);height:3px;}
-
-/* 拖动分隔条时禁止选中，避免误选文字 */
-body.mt-resizing,body.mt-resizing *{user-select:none !important;}
-
-/* ── 左：段落编辑 ── */
-.seg-pane{min-width:0;overflow:hidden;display:flex;flex-direction:column;border:1px solid var(--border);border-radius:16px;background:linear-gradient(180deg,rgba(255,255,255,0.03),rgba(255,255,255,0.015));box-shadow:0 18px 40px rgba(0,0,0,0.2);}
+/* 右侧整栏全高留给打谱格 */
+.bottom-area{flex:1;min-height:0;display:flex;flex-direction:column;padding:10px 12px 12px;}
+.seg-pane{flex:1;min-height:0;min-width:0;overflow:hidden;display:flex;flex-direction:column;border:1px solid var(--border);border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,0.03),rgba(255,255,255,0.015));box-shadow:0 18px 40px rgba(0,0,0,0.2);}
 .seg-pane-inner{padding:12px;flex:1;overflow-y:auto;}
 .sec-block{border:1px solid var(--border);border-radius:12px;margin-bottom:10px;overflow:hidden;background:rgba(255,255,255,0.02);}
 .sec-head{display:flex;align-items:center;gap:6px;padding:9px 12px;background:rgba(34,34,40,0.92);border-bottom:1px solid var(--border);}
@@ -283,6 +314,15 @@ body.mt-resizing,body.mt-resizing *{user-select:none !important;}
 .part-name-inp:focus{border-color:var(--accent);}
 .part-group-sel{background:var(--panel2);border:1px solid var(--border);border-radius:4px;color:var(--ink2);font-family:'Space Mono',monospace;font-size:10px;padding:2px 5px;outline:none;cursor:pointer;}
 .part-group-sel:focus{border-color:var(--accent);color:var(--ink);}
+.btn-affix-tog.has-val{color:var(--green);border-color:rgba(106,242,168,0.35);background:rgba(106,242,168,0.08);}
+.lyric-affix-box{margin:3px 0 6px;padding:5px 7px;border:1px solid var(--border);border-radius:5px;background:rgba(255,255,255,0.025);display:flex;flex-direction:column;gap:4px;}
+.affix-row{display:flex;align-items:center;gap:5px;}
+.affix-idx{width:40px;font-size:9px;color:var(--ink3);font-family:'Space Mono',monospace;flex-shrink:0;}
+.affix-inp{flex:1;min-width:0;background:var(--panel2);border:1px solid var(--border);border-radius:3px;color:var(--ink);font-size:11px;padding:2px 5px;outline:none;}
+.affix-inp:focus{border-color:var(--accent);}
+.dual-paren-btn{color:var(--accent2);border-color:rgba(124,106,247,0.35);font-weight:700;}
+.tok-dual-paren{padding:2px 5px;border-radius:4px;border:1px solid rgba(124,106,247,0.35);background:var(--panel2);color:var(--accent2);cursor:pointer;font-family:'Space Mono',monospace;font-size:10px;font-weight:700;line-height:1.1;}
+.tok-dual-paren:hover{border-color:var(--accent);color:var(--ink);}
 
 .seg-table{width:100%;border-collapse:collapse;}
 .seg-table th{font-size:9px;color:var(--ink3);padding:2px 3px;text-align:left;letter-spacing:1px;border-bottom:1px solid var(--border);}
@@ -306,18 +346,18 @@ body.mt-resizing,body.mt-resizing *{user-select:none !important;}
 .add-sec-btn{width:calc(100% - 24px);padding:9px 10px;border-radius:10px;border:1px dashed var(--border2);background:rgba(255,255,255,0.01);font-family:'Space Mono',monospace;font-size:10px;color:var(--accent2);cursor:pointer;margin:0 12px 10px;display:block;}
 .add-sec-btn:hover{border-color:var(--accent);background:rgba(124,106,247,0.08);}
 
-/* ── 中间状态栏 ── */
-.mid-bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:9px 16px;background:rgba(34,34,40,0.92);border-top:1px solid var(--border);border-bottom:1px solid var(--border2);flex-shrink:0;backdrop-filter:blur(12px);}
-.mid-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);font-size:10px;color:var(--ink3);line-height:1;}
-.mid-pill strong{color:var(--ink);font-size:10px;font-weight:700;}
+/* ── 状态栏 ── */
+.mid-bar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:5px 14px;background:rgba(28,28,34,0.92);border-bottom:1px solid var(--border);flex-shrink:0;backdrop-filter:blur(10px);}
+.mid-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:999px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);font-size:9px;color:var(--ink3);line-height:1;}
+.mid-pill strong{color:var(--ink);font-size:9px;font-weight:700;}
 .mid-pill.accent strong{color:var(--accent2);}
 .mid-pill.warn strong{color:var(--sel);}
 .mid-pill.active{background:rgba(106,242,168,0.12);border-color:rgba(106,242,168,0.35);color:rgba(255,255,255,0.72);}
 .mid-pill.active strong{color:var(--green);}
 .mid-pill.featured{background:rgba(124,106,247,0.12);border-color:rgba(124,106,247,0.28);}
 .mid-pill.featured strong{color:#d6cdfd;}
-.mid-loc{font-size:10px;color:var(--ink2);}
-.mid-sel{font-size:10px;color:var(--sel);}
+.mid-loc{font-size:9px;color:var(--ink2);}
+.mid-sel{font-size:9px;color:var(--sel);}
 .mid-tip{font-size:9px;color:var(--ink3);}
 
 /* ── 右：键盘 ── */
@@ -464,41 +504,26 @@ body.mt-resizing,body.mt-resizing *{user-select:none !important;}
 
 
 
-/* 编辑器 A4 纸张背景 - 匹配帖子显示宽度 */
-/* 帖子 sw-wrap+sw-lb = 各16px padding，共32px per side
-   top-panel 已有 16px padding per side
-   所以 previewWrap margin = 32-16 = 16px per side */
-#top-preview{
-  background-image:repeating-linear-gradient(
-    to bottom,
-    transparent 0px, transparent 35px,
-    rgba(255,255,255,0.05) 35px, rgba(255,255,255,0.05) 36px
-  );
-}
+/* 编辑器 A4 纸张容器：与 musiclib 详情页「移调面板 A4 纸」同款排版与比例 */
 #previewWrap{
-  width:694px; /* 平板竖屏(768px)实测 sw-lb 宽度 */
-  max-width:calc(100% - 2px);
-  padding:12px 0;
+  width:100%;
+  max-width:780px;
+  margin:0 auto;
+  padding:8px 0;
   min-height:200px;
-  border-left:1px solid rgba(255,255,255,0.15);
-  border-right:1px solid rgba(255,255,255,0.15);
   position:relative;
-}
-#previewWrap::before{
-  content:'帖子内容区';
-  position:absolute;top:4px;right:4px;
-  font-size:8px;letter-spacing:1px;
-  color:rgba(255,255,255,0.2);
-  pointer-events:none;
-  font-family:monospace;
 }
 
 /* 预览 */
 .prev-inner{position:relative;}
-.prev-sec{margin-bottom:20px;}
-.prev-sec-name{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--ink3);margin-bottom:8px;display:flex;align-items:center;gap:8px;}
-.prev-sec-name::after{content:'';flex:1;height:1px;background:var(--border);}
-.prev-row{--volta-rail:0px;--volta-top:2px;--row-note-height:0px;display:flex;flex-wrap:nowrap;align-items:flex-end;margin-bottom:10px;overflow-x:auto;padding-top:0;padding-bottom:2px;}
+.prev-sec,.sw-lsec{margin-bottom:20px;}
+.prev-sec:last-child,.sw-lsec:last-child,.sw-lsec:not(:has(~ .sw-lsec)){margin-bottom:0;}
+.prev-sec-name,.sw-lsec-name{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:1.8px;text-transform:uppercase;color:var(--ink3);margin-bottom:10px;display:flex;align-items:center;gap:8px;}
+.prev-sec-name::after,.sw-lsec-name::after{content:'';flex:1;height:1px;background:var(--border);}
+.sw-lline{position:relative;margin-bottom:12px;}
+.sw-lline:last-child{margin-bottom:0;}
+.sec-free-host{position:absolute;left:0;top:0;width:0;height:0;overflow:visible;pointer-events:none;z-index:6;}
+.prev-row{--volta-rail:0px;--volta-top:2px;--row-note-height:0px;display:flex;flex-wrap:nowrap;align-items:flex-end;margin-bottom:10px;overflow:visible;padding-top:0;padding-bottom:2px;}
 .prev-row.has-volta{--volta-rail:0px;}
 .prev-row.has-volta .p-n{margin-top:var(--volta-rail)}
 .prev-seg{display:inline-flex;flex-direction:column;align-items:flex-start;margin-right:4px;flex-shrink:0;}
@@ -526,14 +551,14 @@ body.mt-resizing,body.mt-resizing *{user-select:none !important;}
 .prev-seg.p-slot.p-punct-gap{margin-right:8px;}
 .prev-seg.p-barslot{min-width:0;margin:0 3px;}
 .strict-label-row{display:block;margin:0 0 2px;line-height:1;}
-.sec-free-layer{position:absolute;left:0;top:0;width:0;height:0;overflow:visible;pointer-events:none;z-index:6;}
-.p-chord{font-family:'Space Mono',monospace;font-size:12px;font-weight:700;color:var(--accent2);margin-bottom:2px;min-height:13px;white-space:nowrap;}
+.p-chord{font-family:'Space Mono',monospace;font-size:12px;font-weight:700;color:var(--accent2);margin-bottom:2px;min-height:13px;white-space:pre;}
 .p-chord.empty{visibility:hidden;}
 .p-n{font-family:'Space Mono',monospace;color:var(--ink);margin-bottom:1px;line-height:1.2;display:flex;align-items:flex-end;min-height:var(--row-note-height);}
-.p-lyric{min-height:var(--row-lyric-height,0px);font-family:'Noto Serif SC',serif;font-size:18px;font-weight:600;color:var(--ink);}
+.p-lyric{min-height:var(--row-lyric-height,0px);font-family:'Noto Serif SC',serif;font-size:18px;font-weight:600;color:var(--ink);white-space:pre-wrap;}
 /* 加粗＝真的更重一档。字体常只有 400/700，700→800 可能毫无变化，再叠一层极细横向 text-shadow 兜底。 */
 .p-lyric.bold{font-weight:800;text-shadow:.32px 0 0 currentColor,-.32px 0 0 currentColor;}
 .p-lyric2{margin-top:1px;color:var(--ly2);}.p-lyric3{margin-top:1px;color:var(--ly3);}.p-lyric4{margin-top:1px;color:var(--ly4);}.p-lyric-extra{margin-top:1px;color:hsl(var(--lyric-hue,25),65%,var(--lyric-extra-lightness,29%));}
+.chord-gap,.lyric-gap{display:inline-block;white-space:pre;visibility:hidden;pointer-events:none;font:inherit;line-height:inherit;}
 
 /* 音符结构 */
 .jp-wrap{display:inline-flex;flex-direction:column;align-items:center;vertical-align:bottom;min-width:1em;}
@@ -723,6 +748,11 @@ body.mt-resizing,body.mt-resizing *{user-select:none !important;}
       var(--bg);
   }
   .topbar{background:rgba(255,255,255,0.9);}
+  .ribbon-shell{background:rgba(244,247,253,0.96);}
+  .rb-tab:hover{background:rgba(17,24,39,0.04);}
+  .rb-tab.on{background:var(--panel);border-color:var(--border2);}
+  .ribbon-body{background:var(--panel);}
+  .rb-hints{background:rgba(17,24,39,0.03);}
   .top-panel,.seg-pane,.kbd-pane{
     background:linear-gradient(180deg,rgba(255,255,255,0.96),rgba(245,248,255,0.94));
     box-shadow:0 18px 36px rgba(15,23,42,0.10);
@@ -737,18 +767,6 @@ body.mt-resizing,body.mt-resizing *{user-select:none !important;}
   .kbd-hintline span{background:rgba(17,24,39,0.04);}
   .kbd-hintline kbd{background:rgba(17,24,39,0.08);border-color:rgba(17,24,39,0.18);}
   .kbd-btn.on{box-shadow:0 0 8px rgba(74,108,255,0.35);}
-  #top-preview{
-    background-image:repeating-linear-gradient(
-      to bottom,
-      transparent 0px, transparent 35px,
-      rgba(17,24,39,0.06) 35px, rgba(17,24,39,0.06) 36px
-    );
-  }
-  #previewWrap{
-    border-left:1px solid rgba(17,24,39,0.16);
-    border-right:1px solid rgba(17,24,39,0.16);
-  }
-  #previewWrap::before{color:rgba(17,24,39,0.30);}
   :root{--flash-bg:rgba(74,108,255,0.24);}
   .seg-hit{background:rgba(192,138,16,0.12);}
   .seg-hit-cur{background:rgba(192,138,16,0.28);outline-color:rgba(192,138,16,0.55);}
@@ -758,32 +776,30 @@ body.mt-resizing,body.mt-resizing *{user-select:none !important;}
   .seg-table .inp-chord:focus,.seg-table .inp-lyric:focus{
     box-shadow:0 6px 18px rgba(15,23,42,0.20),0 0 0 1px var(--accent);
   }
+  .lyric-affix-box{background:rgba(17,24,39,0.03);}
+  .btn-affix-tog.has-val{color:var(--green);border-color:rgba(31,159,108,0.38);background:rgba(31,159,108,0.10);}
 }
 
 @media (max-width: 1100px){
   .work-wrap{flex-direction:column;}
-  .top-area{flex:1 1 42%;width:auto;min-width:0;min-height:280px;}
+  .top-area{flex:1 1 42%;width:auto;min-width:0;min-height:260px;}
   .work-right{flex:1 1 58%;}
   .split-x,.split-y,.preview-grip{display:none;}
   .work-wrap.swap .top-area,.work-wrap.swap .work-right{order:0;}
-  .bottom-area{grid-template-columns:1fr;grid-template-rows:minmax(320px,1fr) minmax(320px,1fr);}
-  .kbd-toolbar{grid-template-columns:1fr;}
+  .bottom-area{flex:1;min-height:260px;}
+  .ribbon-panel.on,.rb-dual-grid{flex-wrap:wrap;}
+  .rb-group,.rb-dual-col{border-right:none;padding-right:0;}
   .tool-grid{grid-template-columns:1fr;}
-  .kbd-main{grid-template-columns:1fr;}
-  .kbd-actions{grid-template-columns:repeat(3,minmax(0,1fr));}
-  .kbd-func-grid{grid-template-columns:1fr;}
-  .dual-picks{grid-template-columns:repeat(6,minmax(0,1fr));}
 }
 
 @media (max-width: 760px){
   .topbar{align-items:flex-start;flex-direction:column;}
   .topbar-tabs{margin-left:0;justify-content:flex-start;}
-  .top-area{padding:12px 12px 8px;}
-  .bottom-area{padding:0 12px 12px;gap:12px;}
-  .top-panel,.seg-pane,.kbd-pane{border-radius:14px;}
-  .mid-bar{padding:10px 12px;}
-  .kbd-actions{grid-template-columns:repeat(2,minmax(0,1fr));}
-  .dual-actions{grid-template-columns:1fr;}
+  .top-area{padding:8px;}
+  .bottom-area{padding:0 8px 8px;}
+  .top-panel,.seg-pane,.kbd-pane{border-radius:12px;}
+  .mid-bar{padding:6px 10px;}
+  .ribbon-head,.ribbon-body{padding-left:10px;padding-right:10px;}
 }
 </style>
 </head>
@@ -816,6 +832,255 @@ body.mt-resizing,body.mt-resizing *{user-select:none !important;}
       <button class="import-cancel" onclick="closeImport()">取消</button>
     </div>
   </div>
+</div>
+
+<div class="ribbon-shell" id="ribbonShell">
+  <div class="ribbon-head">
+    <button class="rb-tab on" type="button" data-ribbon="basic" onclick="setRibbonTab('basic',true)">常用打谱</button>
+    <button class="rb-tab" type="button" data-ribbon="expr" onclick="setRibbonTab('expr',true)">小节 · 跳转</button>
+    <button class="rb-tab" type="button" data-ribbon="dual" onclick="setRibbonTab('dual',true)">双行叠音 <span class="shortcut">/</span></button>
+    <div class="rb-head-right">
+      <button class="rb-mini-btn" id="ribbonHintBtn" type="button" onclick="toggleRibbonHints()" title="展开/收起键盘快捷键参考">? 快捷键</button>
+      <button class="rb-mini-btn" id="ribbonCollapseBtn" type="button" onclick="toggleRibbonCollapse()" title="收起/展开上方功能栏，留出更多打谱高度">收起功能栏 ▴</button>
+    </div>
+  </div>
+  <div class="ribbon-body" id="ribbonBody">
+    <div class="ribbon-panel on" id="rb-panel-basic">
+      <div class="rb-group">
+        <div class="rb-numpad">
+          <button class="kbd-btn" onclick="inputNote(1)">1</button>
+          <button class="kbd-btn" onclick="inputNote(2)">2</button>
+          <button class="kbd-btn" onclick="inputNote(3)">3</button>
+          <button class="kbd-btn" onclick="inputNote(4)">4</button>
+          <button class="kbd-btn" onclick="inputNote(5)">5</button>
+          <button class="kbd-btn" onclick="inputNote(6)">6</button>
+          <button class="kbd-btn" onclick="inputNote(7)">7</button>
+          <button class="kbd-btn rb-zero" onclick="inputNote(0)" title="休止符 0">0休</button>
+        </div>
+        <div class="rb-group-lbl">音符</div>
+      </div>
+      <div class="rb-group">
+        <div class="rb-group-rows">
+          <div class="rb-group-row">
+            <button class="kbd-btn" id="oct-low2" onclick="setOct('low2')">低2</button>
+            <button class="kbd-btn" id="oct-low1" onclick="setOct('low1')">低1</button>
+            <button class="kbd-btn on" id="oct-mid" onclick="setOct('mid')">中</button>
+            <button class="kbd-btn" id="oct-high1" onclick="setOct('high1')">高1</button>
+            <button class="kbd-btn" id="oct-high2" onclick="setOct('high2')">高2</button>
+            <span class="rb-sep"></span>
+            <button class="kbd-btn on" id="mode-insert" onclick="setInputMode('insert')">插入<span class="shortcut">I</span></button>
+            <button class="kbd-btn" id="mode-overwrite" onclick="setInputMode('overwrite')">覆盖<span class="shortcut">O</span></button>
+          </div>
+          <div class="rb-group-row">
+            <button class="kbd-btn" id="dur-whole" onclick="setDur('whole')">全<span class="shortcut">Q</span></button>
+            <button class="kbd-btn" id="dur-half" onclick="setDur('half')">½<span class="shortcut">W</span></button>
+            <button class="kbd-btn on" id="dur-quarter" onclick="setDur('quarter')">¼<span class="shortcut">E</span></button>
+            <button class="kbd-btn" id="dur-eighth" onclick="setDur('eighth')">⅛<span class="shortcut">R</span></button>
+            <button class="kbd-btn" id="dur-16th" onclick="setDur('16th')">¹⁄₁₆<span class="shortcut">T</span></button>
+          </div>
+        </div>
+        <div class="rb-group-lbl">八度 · 音值 · 模式</div>
+      </div>
+      <div class="rb-group">
+        <div class="rb-group-rows">
+          <div class="rb-group-row">
+            <button class="kbd-btn" onclick="inputSpecial('-')" title="延音横线 (\)">— 延<span class="shortcut">\\</span></button>
+            <button class="kbd-btn" id="dot-btn" onclick="toggleDot()">· 附 关<span class="shortcut">,</span></button>
+            <button class="kbd-btn" id="fermata-btn" onclick="toggleFermata()">𝄐 延 关<span class="shortcut">F</span></button>
+            <button class="kbd-btn" id="grace-btn" onclick="toggleGrace()" title="前倚音：开启后点数字 1-7 再点主音，或先选主音再开启点数字挂上倚音">⌒ 倚 关<span class="shortcut">G</span></button>
+            <button class="kbd-btn" onclick="appendTok(buildSpacerTok())">␣ 空</button>
+            <button class="kbd-btn" onclick="toggleCueParenSelected()" style="color:var(--accent2);border-color:rgba(124,106,247,0.35);" title="给选中音符加/去提示括号 (5)（若是双音 0/5 则切换为 0/(5)）">(音) 括</button>
+          </div>
+          <div class="rb-group-row">
+            <button class="kbd-btn" id="acc-sharp" onclick="setAccidental('#')">♯ 升<span class="shortcut">K</span></button>
+            <button class="kbd-btn" id="acc-flat" onclick="setAccidental('b')">♭ 降<span class="shortcut">J</span></button>
+            <button class="kbd-btn" id="acc-natural" onclick="setAccidental('=')">♮ 还原<span class="shortcut">H</span></button>
+            <button class="kbd-btn" onclick="setAccidental('')">清</button>
+            <span class="rb-sep"></span>
+            <button class="kbd-btn" onclick="appendTok('|')">| 小节<span class="shortcut">B</span></button>
+            <button class="kbd-btn" onclick="appendTok('||')">|| 双节<span class="shortcut">M</span></button>
+          </div>
+        </div>
+        <div class="rb-group-lbl">基础符号 · 变音 · 小节</div>
+      </div>
+      <div class="rb-group">
+        <div class="rb-group-rows">
+          <div class="rb-group-row">
+            <button class="kbd-btn slur-btn" id="slur-btn" onclick="toggleSlur()">( ) 连音<span class="shortcut">S</span></button>
+            <button class="kbd-btn slur-btn" onclick="appendTok('~')" title="双连音线：插在两个音之间">~ 双连<span class="shortcut">N</span></button>
+            <button class="kbd-btn slur-btn" id="t3-btn" onclick="toggleTuplet(3)">3连</button>
+            <button class="kbd-btn slur-btn" id="t5-btn" onclick="toggleTuplet(5)">5连</button>
+          </div>
+          <div class="rb-group-row">
+            <button class="kbd-btn slur-btn" id="xslur-btn" onclick="toggleXSlur()">跨线开<span class="shortcut">D</span></button>
+            <button class="kbd-btn slur-btn" onclick="closeXSlur()">跨线结<span class="shortcut">X</span></button>
+            <button class="kbd-btn" onclick="appendTok('!')" title="断梁：让前后下划线音符不连成一梁（严格对位；不占音位、不用写 @）">! 断梁</button>
+            <button class="kbd-btn" onclick="appendInlineTimeSignToken()">拍号</button>
+          </div>
+        </div>
+        <div class="rb-group-lbl">连音 · 记号</div>
+      </div>
+      <div class="rb-group">
+        <div class="rb-group-rows">
+          <div class="rb-group-row">
+            <button class="kbd-btn action" onclick="deleteSelected()">⌫ 删</button>
+            <button class="kbd-btn action" onclick="undoAction()">↩ 撤</button>
+            <button class="kbd-btn action" onclick="clearN()">✕ 清</button>
+          </div>
+          <div class="rb-group-row">
+            <button class="kbd-btn" onclick="copySeg()" style="color:var(--green);border-color:rgba(106,242,168,0.25);" title="复制整格 (Alt+C)">复制格</button>
+            <button class="kbd-btn" onclick="pasteSeg()" style="color:var(--green);border-color:rgba(106,242,168,0.25);" title="粘贴到后面 (Alt+V)">粘贴格</button>
+            <button class="kbd-btn" onclick="pasteSegReplace()" style="color:var(--green);border-color:rgba(106,242,168,0.25);" title="覆盖当前格 (Alt+R)">覆盖格</button>
+          </div>
+        </div>
+        <div class="rb-group-lbl">格编辑</div>
+      </div>
+    </div>
+
+    <div class="ribbon-panel" id="rb-panel-expr">
+      <div class="rb-group">
+        <div class="rb-group-rows">
+          <div class="rb-group-row">
+            <span class="tie-span-control">
+              <button class="kbd-btn slur-btn" onclick="appendSpanTie()" title="按右侧数字向前连接音位；Shift+N 使用相同数字">⌒ 跨音连<span class="shortcut">⇧N</span></button>
+              <label class="tie-span-picker">往前 <input id="tie-span" class="tie-span-input" type="number" min="1" step="1" required value="2" inputmode="numeric" aria-label="往前连接音位数" aria-describedby="tie-span-hint" oninput="setTieSpan()" style="padding:3px 4px;width:42px;"> 音位</label>
+            </span>
+          </div>
+          <div class="rb-group-row">
+            <button class="kbd-btn slur-btn" id="grace-btn-2" onclick="toggleGrace()">⌒ 倚音 关<span class="shortcut">G</span></button>
+            <span class="tie-span-hint" id="tie-span-hint" style="margin-top:0;">延音横线算音位；空格/小节线不计</span>
+          </div>
+        </div>
+        <div class="rb-group-lbl">跨音连音 · 倚音</div>
+      </div>
+      <div class="rb-group">
+        <div class="rb-group-rows">
+          <div class="rb-group-row">
+            <button class="kbd-btn" onclick="appendTok('|:')">|: 反复开</button>
+            <button class="kbd-btn" onclick="appendTok(':|')">:| 反复结</button>
+            <button class="kbd-btn" onclick="appendTok('|:|')">|:| 反复段</button>
+            <button class="kbd-btn" onclick="appendTok('||/')">||/ 终止</button>
+          </div>
+          <div class="rb-group-row">
+            <button class="kbd-btn" onclick="appendTok('[v1')" style="color:var(--accent2);border-color:rgba(124,106,247,0.3);">1. 房开</button>
+            <button class="kbd-btn" onclick="appendTok('[v2')" style="color:var(--accent2);border-color:rgba(124,106,247,0.3);">2. 房开</button>
+            <button class="kbd-btn" onclick="appendCustomVolta()" style="color:var(--accent2);border-color:rgba(124,106,247,0.3);">自定义房</button>
+            <button class="kbd-btn" onclick="appendTok(']v')" style="color:var(--accent2);border-color:rgba(124,106,247,0.3);">房结</button>
+            <button class="kbd-btn" onclick="appendCustomToken()" style="color:var(--green);border-color:rgba(106,242,168,0.28);" title="插入自定义 token（如 0/(5)）">自定义Tok</button>
+          </div>
+        </div>
+        <div class="rb-group-lbl">反复小节 · 房子线</div>
+      </div>
+      <div class="rb-group">
+        <div class="rb-group-rows">
+          <div class="rb-group-row">
+            <button class="kbd-btn" onclick="appendNavTok('fine')" title="曲终：终止线 + Fine，挂在小节线处">Fine 曲终</button>
+            <button class="kbd-btn" onclick="appendNavTok('dc')" title="D.C. 从头反复，挂在小节线处">D.C. 从头</button>
+            <button class="kbd-btn" onclick="appendNavTok('ds')" title="D.S. 回到记号，挂在小节线处">D.S. 大反复</button>
+            <button class="kbd-btn" onclick="appendNavTok('coda')" title="Coda 尾声记号，挂在小节线处">Coda 尾声</button>
+            <button class="kbd-btn" onclick="appendNavTok('segno')" title="Segno 记号，挂在小节线处">Segno 记号</button>
+          </div>
+          <div class="rb-group-row">
+            <button class="kbd-btn" onclick="appendTok('*fine')" title="Fine 挂在前一个音正上方，不占音位">Fine 挂音</button>
+            <button class="kbd-btn" onclick="appendTok('*dc')" title="D.C. 挂在前一个音正上方，不占音位">D.C. 挂音</button>
+            <button class="kbd-btn" onclick="appendTok('*ds')" title="D.S. 挂在前一个音正上方，不占音位">D.S. 挂音</button>
+            <button class="kbd-btn" onclick="appendTok('*coda')" title="Coda 挂在前一个音正上方，不占音位">Coda 挂音</button>
+            <button class="kbd-btn" onclick="appendTok('*segno')" title="Segno 挂在前一个音正上方，不占音位">Segno 挂音</button>
+          </div>
+        </div>
+        <div class="rb-group-lbl">曲终 · 反复跳转记号</div>
+      </div>
+    </div>
+
+    <div class="ribbon-panel" id="rb-panel-dual">
+      <div class="rb-dual-grid">
+        <div class="rb-dual-col">
+          <div class="dual-row-top">
+            <span class="dual-row-tag">上行</span>
+            <input id="dual-top" class="dual-inp" placeholder="如 1 或 0">
+            <button class="dual-clear dual-paren-btn" type="button" onclick="toggleDualRowParen('top')" title="包裹或取消括弧提示音 (音)">( )</button>
+            <button class="dual-clear" onclick="clearDualRow('top')">清</button>
+          </div>
+          <div class="dual-picks">
+            <button class="dual-pick" onclick="dualPick('top','1')">1</button>
+            <button class="dual-pick" onclick="dualPick('top','2')">2</button>
+            <button class="dual-pick" onclick="dualPick('top','3')">3</button>
+            <button class="dual-pick" onclick="dualPick('top','4')">4</button>
+            <button class="dual-pick" onclick="dualPick('top','5')">5</button>
+            <button class="dual-pick" onclick="dualPick('top','6')">6</button>
+            <button class="dual-pick" onclick="dualPick('top','7')">7</button>
+            <button class="dual-pick" onclick="dualPick('top','0')">0</button>
+            <button class="dual-pick" onclick="dualPick('top','sp')">sp</button>
+            <button class="dual-pick" onclick="dualPick('top','-')">-</button>
+          </div>
+        </div>
+        <div class="rb-dual-col">
+          <div class="dual-row-top">
+            <span class="dual-row-tag">下行</span>
+            <input id="dual-bot" class="dual-inp" placeholder="如 5 或 (5)">
+            <button class="dual-clear dual-paren-btn" type="button" onclick="toggleDualRowParen('bot')" title="包裹或取消括弧提示音，如把 5 变成 (5)（配合上行 0 即 0/(5)）">( )</button>
+            <button class="dual-clear" onclick="clearDualRow('bot')">清</button>
+          </div>
+          <div class="dual-picks">
+            <button class="dual-pick" onclick="dualPick('bot','1')">1</button>
+            <button class="dual-pick" onclick="dualPick('bot','2')">2</button>
+            <button class="dual-pick" onclick="dualPick('bot','3')">3</button>
+            <button class="dual-pick" onclick="dualPick('bot','4')">4</button>
+            <button class="dual-pick" onclick="dualPick('bot','5')">5</button>
+            <button class="dual-pick" onclick="dualPick('bot','6')">6</button>
+            <button class="dual-pick" onclick="dualPick('bot','7')">7</button>
+            <button class="dual-pick" onclick="dualPick('bot','0')">0</button>
+            <button class="dual-pick" onclick="dualPick('bot','sp')">sp</button>
+            <button class="dual-pick" onclick="dualPick('bot','-')">-</button>
+          </div>
+        </div>
+        <div class="rb-dual-col">
+          <div class="dual-tools">
+            <strong id="dual-mode-stat" style="font-size:10px;color:var(--ink2);margin-right:4px;">4分</strong>
+            <button class="dual-tool on" id="dual-dur-quarter" onclick="setDualDur('quarter')">4分</button>
+            <button class="dual-tool" id="dual-dur-eighth" onclick="setDualDur('eighth')">8分</button>
+            <button class="dual-tool" id="dual-dur-16th" onclick="setDualDur('16th')">16分</button>
+            <button class="dual-tool" id="dual-dot-btn" onclick="toggleDualDot()">附点</button>
+            <button class="dual-tool" id="dual-fermata-btn" onclick="toggleDualFermata()">延长号</button>
+          </div>
+          <div class="dual-actions">
+            <span class="dual-preview">预览 <code id="dual-preview">1/5</code></span>
+            <button class="dual-action main" onclick="insertDualToken()">插入双行</button>
+            <button class="dual-action" onclick="clearDualBuilder()">重置</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="kbd-hintline rb-hints" id="ribbonHints">
+      <span><kbd>\\</kbd> 延音</span>
+      <span><kbd>,</kbd> 附点</span>
+      <span><kbd>F</kbd> 延长号</span>
+      <span><kbd>G</kbd> 倚音</span>
+      <span><kbd>B</kbd> 小节线</span>
+      <span><kbd>M</kbd> 双小节</span>
+      <span><kbd>/</kbd> 双行面板</span>
+      <span><kbd>I / O</kbd> 插入 / 覆盖</span>
+      <span><kbd>↑ / ↓</kbd> 八度</span>
+      <span><kbd>Alt+C/V/R</kbd> 格子复制 / 粘贴 / 覆盖</span>
+    </div>
+  </div>
+</div>
+
+<!-- ── 状态 + 位置条 ── -->
+<div class="mid-bar">
+  <span class="mid-pill accent"><strong id="statusLoc">点击下面格子开始编辑</strong></span>
+  <span class="mid-pill">音符 <strong id="is-total">0</strong></span>
+  <span class="mid-pill">八度 <strong id="is-oct">中</strong></span>
+  <span class="mid-pill">时值 <strong id="is-dur">4分</strong></span>
+  <span class="mid-pill" id="is-dot-pill">附点 <strong id="is-dot">关</strong></span>
+  <span class="mid-pill" id="is-fermata-pill">延长号 <strong id="is-fermata">关</strong></span>
+  <span class="mid-pill" id="is-grace-pill">倚音 <strong id="is-grace">关</strong></span>
+  <span class="mid-pill accent">房子线 <strong id="is-volta">无</strong></span>
+  <span class="mid-pill warn">选区 <strong id="is-select">0</strong></span>
+  <span class="mid-pill">剪贴板 <strong id="is-clip">空</strong></span>
+  <span class="mid-sel" id="statusSel"></span>
+  <span class="mid-tip" id="statusTip"></span>
 </div>
 
 <div class="work-wrap">
@@ -906,22 +1171,6 @@ body.mt-resizing,body.mt-resizing *{user-select:none !important;}
 
 <div class="split-x" id="splitX" title="拖动调整预览 / 编辑区宽度"></div>
 <div class="work-right">
-<!-- ── 中间状态 + 位置栏 ── -->
-<div class="mid-bar">
-  <span class="mid-pill accent"><strong id="statusLoc">点击左边格子开始编辑</strong></span>
-  <span class="mid-pill">音符 <strong id="is-total">0</strong></span>
-  <span class="mid-pill">八度 <strong id="is-oct">中</strong></span>
-  <span class="mid-pill">时值 <strong id="is-dur">4分</strong></span>
-  <span class="mid-pill" id="is-dot-pill">附点 <strong id="is-dot">关</strong></span>
-  <span class="mid-pill" id="is-fermata-pill">延长号 <strong id="is-fermata">关</strong></span>
-  <span class="mid-pill" id="is-grace-pill">倚音 <strong id="is-grace">关</strong></span>
-  <span class="mid-pill accent">房子线 <strong id="is-volta">无</strong></span>
-  <span class="mid-pill warn">选区 <strong id="is-select">0</strong></span>
-  <span class="mid-pill">剪贴板 <strong id="is-clip">空</strong></span>
-  <span class="mid-sel" id="statusSel"></span>
-  <span class="mid-tip" id="statusTip"></span>
-</div>
-
 <div class="bottom-area">
   <div class="seg-pane">
     <datalist id="secLabelPresets">
@@ -955,229 +1204,6 @@ body.mt-resizing,body.mt-resizing *{user-select:none !important;}
     <button class="add-sec-btn" onclick="addSection()">+ 新增段落</button>
     <button class="add-sec-btn" onclick="openBulkLyric()" style="color:var(--accent2);border-color:rgba(124,106,247,0.3);">⌨ 批量填歌词</button>
   </div>
-
-  <div class="split-y" id="splitY" title="拖动调整段落 / 键盘高度"></div>
-
-  <div class="kbd-pane">
-    <div class="kbd-toolbar">
-      <div>
-        <div>
-          <div class="kbd-label">八度 <span style="color:var(--ink3);font-size:7px;">↑ ↓</span></div>
-          <div class="kbd-row">
-            <button class="kbd-btn" id="oct-low2" onclick="setOct('low2')" style="padding:7px 8px;min-width:34px;font-size:11px;">低2</button>
-            <button class="kbd-btn" id="oct-low1" onclick="setOct('low1')" style="padding:7px 8px;min-width:34px;font-size:11px;">低1</button>
-            <button class="kbd-btn on" id="oct-mid"  onclick="setOct('mid')"  style="padding:7px 8px;min-width:34px;font-size:11px;">中</button>
-            <button class="kbd-btn" id="oct-high1" onclick="setOct('high1')" style="padding:7px 8px;min-width:34px;font-size:11px;">高1</button>
-            <button class="kbd-btn" id="oct-high2" onclick="setOct('high2')" style="padding:7px 8px;min-width:34px;font-size:11px;">高2</button>
-          </div>
-        </div>
-      </div>
-      <div>
-        <div class="kbd-label">音值 <span style="color:var(--ink3);font-size:7px;">Q W E R T</span></div>
-        <div class="kbd-row">
-          <button class="kbd-btn" id="dur-whole" onclick="setDur('whole')" style="padding:8px 10px;min-width:42px;font-size:11px;">全<span class="shortcut">Q</span></button>
-          <button class="kbd-btn" id="dur-half" onclick="setDur('half')" style="padding:8px 10px;min-width:42px;font-size:11px;">½<span class="shortcut">W</span></button>
-          <button class="kbd-btn on" id="dur-quarter" onclick="setDur('quarter')" style="padding:8px 10px;min-width:42px;font-size:11px;">¼<span class="shortcut">E</span></button>
-          <button class="kbd-btn" id="dur-eighth" onclick="setDur('eighth')" style="padding:8px 10px;min-width:42px;font-size:11px;">⅛<span class="shortcut">R</span></button>
-          <button class="kbd-btn" id="dur-16th" onclick="setDur('16th')" style="padding:8px 10px;min-width:42px;font-size:11px;">¹⁄₁₆<span class="shortcut">T</span></button>
-        </div>
-      </div>
-      <div>
-          <div class="kbd-label">输入模式 <span style="color:var(--ink3);font-size:7px;">I / O</span></div>
-          <div class="kbd-row">
-            <button class="kbd-btn on" id="mode-insert" onclick="setInputMode('insert')" style="padding:7px 10px;font-size:10px;">插入 I</button>
-            <button class="kbd-btn" id="mode-overwrite" onclick="setInputMode('overwrite')" style="padding:7px 10px;font-size:10px;">覆盖 O</button>
-          </div>
-        </div>
-    </div>
-
-    <div class="kbd-main">
-      <div class="kbd-note-panel">
-        <div class="kbd-label">音符</div>
-        <div class="numpad">
-          <button class="kbd-btn" onclick="inputNote(1)">1</button>
-          <button class="kbd-btn" onclick="inputNote(2)">2</button>
-          <button class="kbd-btn" onclick="inputNote(3)">3</button>
-          <button class="kbd-btn" onclick="inputNote(4)">4</button>
-          <button class="kbd-btn" onclick="inputNote(5)">5</button>
-          <button class="kbd-btn" onclick="inputNote(6)">6</button>
-          <button class="kbd-btn" onclick="inputNote(7)" style="grid-column:span 3;max-width:44px;">7</button>
-        </div>
-        <button class="kbd-btn zero" onclick="inputNote(0)">0 休止</button>
-      </div>
-
-      <div class="kbd-func-panel">
-        <div class="kbd-func-grid">
-          <div class="kbd-group">
-            <div class="kbd-label">基础符号</div>
-            <div class="kbd-row">
-              <button class="kbd-btn" onclick="inputSpecial('-')" style="padding:6px 8px;">— 延音<span class="shortcut">\\</span></button>
-              <button class="kbd-btn" id="dot-btn" onclick="toggleDot()" style="padding:6px 8px;">· 附点 关<span class="shortcut">,</span></button>
-              <button class="kbd-btn" id="fermata-btn" onclick="toggleFermata()" style="padding:6px 8px;">𝄐 延长号 关<span class="shortcut">F</span></button>
-              <button class="kbd-btn" id="grace-btn" onclick="toggleGrace()" title="前倚音：开启后点击数字 1-7（可配合八度/升降/8分或16分，默认16分双下划线），再点主音即自动合成 {1__}3；也可先点选已有主音再开启点数字直接挂上倚音" style="padding:6px 8px;">⌒ 倚音 关<span class="shortcut">G</span></button>
-              <button class="kbd-btn" onclick="appendTok(buildSpacerTok())" style="padding:6px 8px;">␣ 空格<span class="shortcut">Space</span></button>
-            </div>
-          </div>
-          <div class="kbd-group">
-            <div class="kbd-label">临时记号</div>
-            <div class="kbd-row">
-              <button class="kbd-btn" id="acc-sharp" onclick="setAccidental('#')" style="padding:6px 10px;">♯ 升<span class="shortcut">K</span></button>
-              <button class="kbd-btn" id="acc-flat" onclick="setAccidental('b')" style="padding:6px 10px;">♭ 降<span class="shortcut">J</span></button>
-              <button class="kbd-btn" id="acc-natural" onclick="setAccidental('=')" style="padding:6px 10px;">♮ 还原<span class="shortcut">H</span></button>
-              <button class="kbd-btn" onclick="setAccidental('')" style="padding:6px 8px;">清除</button>
-            </div>
-          </div>
-          <div class="kbd-group">
-            <div class="kbd-label">小节线 · 反复</div>
-            <div class="kbd-row">
-              <button class="kbd-btn" onclick="appendTok('|')" style="padding:6px 8px;">| 小节线<span class="shortcut">B</span></button>
-              <button class="kbd-btn" onclick="appendTok('||')" style="padding:6px 8px;">|| 双小节<span class="shortcut">M</span></button>
-              <button class="kbd-btn" onclick="appendTok('!')" title="断梁：让前后下划线音符不连成一梁（严格对位；不占音位、不用写 @）" style="padding:6px 8px;">! 断梁<span class="shortcut">!</span></button>
-              <button class="kbd-btn" onclick="appendTok('||/')" style="padding:6px 8px;">||/ 终止线</button>
-              <button class="kbd-btn" onclick="appendTok('|:')" style="padding:6px 8px;">|: 反复开</button>
-              <button class="kbd-btn" onclick="appendTok(':|')" style="padding:6px 8px;">:| 反复结</button>
-              <button class="kbd-btn" onclick="appendTok('|:|')" style="padding:6px 8px;">|:| 反复段</button>
-            </div>
-          </div>
-          <div class="kbd-group">
-            <div class="kbd-label">导航记号　<span style="opacity:.6;font-weight:400;">左＝挂小节线　右＝挂音符上</span></div>
-            <div class="kbd-row">
-              <button class="kbd-btn" onclick="appendNavTok('fine')" title="曲终：终止线 + Fine，挂在小节线处" style="padding:6px 8px;flex:1 1 0;">Fine 曲终</button>
-              <button class="kbd-btn" onclick="appendTok('*fine')" title="Fine 画在前一个音符正上方：不画小节线、不占音位（chord/歌词不用补 @）" style="padding:6px 8px;flex:1 1 0;">Fine 挂音</button>
-            </div>
-            <div class="kbd-row">
-              <button class="kbd-btn" onclick="appendNavTok('dc')" title="D.C. 从头反复（Da Capo），挂在小节线处" style="padding:6px 8px;flex:1 1 0;">D.C. 从头</button>
-              <button class="kbd-btn" onclick="appendTok('*dc')" title="D.C. 画在前一个音符正上方：不画小节线、不占音位（chord/歌词不用补 @）" style="padding:6px 8px;flex:1 1 0;">D.C. 挂音</button>
-            </div>
-            <div class="kbd-row">
-              <button class="kbd-btn" onclick="appendNavTok('ds')" title="D.S. 回到记号（Dal Segno），挂在小节线处" style="padding:6px 8px;flex:1 1 0;">D.S. 大反复</button>
-              <button class="kbd-btn" onclick="appendTok('*ds')" title="D.S. 画在前一个音符正上方：不画小节线、不占音位（chord/歌词不用补 @）" style="padding:6px 8px;flex:1 1 0;">D.S. 挂音</button>
-            </div>
-            <div class="kbd-row">
-              <button class="kbd-btn" onclick="appendNavTok('coda')" title="Coda 尾声记号（大跳跃），挂在小节线处" style="padding:6px 8px;flex:1 1 0;">Coda 尾声</button>
-              <button class="kbd-btn" onclick="appendTok('*coda')" title="Coda 画在前一个音符正上方：不画小节线、不占音位（chord/歌词不用补 @）" style="padding:6px 8px;flex:1 1 0;">Coda 挂音</button>
-            </div>
-            <div class="kbd-row">
-              <button class="kbd-btn" onclick="appendNavTok('segno')" title="Segno 记号（配合 D.S. 使用），挂在小节线处" style="padding:6px 8px;flex:1 1 0;">Segno 记号</button>
-              <button class="kbd-btn" onclick="appendTok('*segno')" title="Segno 画在前一个音符正上方：不画小节线、不占音位（chord/歌词不用补 @）" style="padding:6px 8px;flex:1 1 0;">Segno 挂音</button>
-            </div>
-          </div>
-          <div class="kbd-group">
-            <div class="kbd-label">连音 · 连音符 · 拍号 · 倚音</div>
-            <div class="kbd-row">
-              <button class="kbd-btn slur-btn" id="grace-btn-2" onclick="toggleGrace()" title="前倚音：开启后点击数字 1-7（可配合八度/升降/8分或16分，默认16分双下划线），再点主音即自动合成 {1__}3；也可先点选已有主音再开启点数字直接挂上倚音" style="padding:6px 8px;">⌒ 倚音 关<span class="shortcut">G</span></button>
-              <button class="kbd-btn" onclick="appendInlineTimeSignToken()" style="padding:6px 8px;">拍号记号</button>
-              <button class="kbd-btn slur-btn" id="slur-btn" onclick="toggleSlur()" style="padding:6px 8px;">( ) 连音<span class="shortcut">[ / S</span></button>
-              <button class="kbd-btn slur-btn" onclick="appendTok('~')" title="双连音线：插在两个音之间，弧线连接左右相邻两音" style="padding:6px 8px;">⌒ 双连音<span class="shortcut">N</span></button>
-              <span class="tie-span-control">
-                <button class="kbd-btn slur-btn" onclick="appendSpanTie()" title="按右侧数字向前连接音位；Shift+N 使用相同数字" style="padding:6px 8px;">⌒ 跨音连<span class="shortcut">⇧N</span></button>
-                <label class="tie-span-picker">往前 <input id="tie-span" class="tie-span-input" type="number" min="1" step="1" required value="2" inputmode="numeric" aria-label="往前连接音位数" aria-describedby="tie-span-hint" oninput="setTieSpan()"> 音位</label>
-              </span>
-              <button class="kbd-btn slur-btn" id="xslur-btn" onclick="toggleXSlur()" style="padding:6px 8px;">跨线开<span class="shortcut">D</span></button>
-              <button class="kbd-btn slur-btn" onclick="closeXSlur()" style="padding:6px 8px;">跨线结<span class="shortcut">X</span></button>
-              <button class="kbd-btn slur-btn" id="t3-btn" onclick="toggleTuplet(3)" style="padding:6px 8px;">3连</button>
-              <button class="kbd-btn slur-btn" id="t5-btn" onclick="toggleTuplet(5)" style="padding:6px 8px;">5连</button>
-            </div>
-            <div class="tie-span-hint" id="tie-span-hint">延音横线也算音位；空格、小节线不计。连线在下一个音上收口。</div>
-          </div>
-        </div>
-        <div class="kbd-group">
-          <div class="kbd-label">房子线</div>
-          <div class="kbd-row">
-            <button class="kbd-btn" onclick="appendTok('[v1')" style="padding:6px 8px;color:var(--accent2);border-color:rgba(124,106,247,0.3);" title="插入第1房子线开始">1. 房开</button>
-            <button class="kbd-btn" onclick="appendTok('[v2')" style="padding:6px 8px;color:var(--accent2);border-color:rgba(124,106,247,0.3);" title="插入第2房子线开始">2. 房开</button>
-            <button class="kbd-btn" onclick="appendCustomVolta()" style="padding:6px 8px;color:var(--accent2);border-color:rgba(124,106,247,0.3);" title="插入自定义房子线开始">自定义房</button>
-            <button class="kbd-btn" onclick="appendTok(']v')" style="padding:6px 8px;color:var(--accent2);border-color:rgba(124,106,247,0.3);" title="插入房子线结束">房结</button>
-            <button class="kbd-btn" onclick="appendCustomToken()" style="padding:6px 8px;color:var(--green);border-color:rgba(106,242,168,0.25);" title="插入自定义 token（可输入双行 1/5）">自定义Tok</button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="dual-builder">
-      <div class="dual-head">
-        <span>双行简谱可视化输入</span>
-        <strong id="dual-mode-stat">4分</strong>
-      </div>
-
-      <div class="dual-row">
-        <div class="dual-row-top">
-          <span class="dual-row-tag">上行</span>
-          <input id="dual-top" class="dual-inp" placeholder="例如 1 或 1' 或 sp">
-          <button class="dual-clear" onclick="clearDualRow('top')">清</button>
-        </div>
-        <div class="dual-picks">
-          <button class="dual-pick" onclick="dualPick('top','1')">1</button>
-          <button class="dual-pick" onclick="dualPick('top','2')">2</button>
-          <button class="dual-pick" onclick="dualPick('top','3')">3</button>
-          <button class="dual-pick" onclick="dualPick('top','4')">4</button>
-          <button class="dual-pick" onclick="dualPick('top','5')">5</button>
-          <button class="dual-pick" onclick="dualPick('top','6')">6</button>
-          <button class="dual-pick" onclick="dualPick('top','7')">7</button>
-          <button class="dual-pick" onclick="dualPick('top','0')">0</button>
-          <button class="dual-pick wide" onclick="dualPick('top','sp')">sp</button>
-          <button class="dual-pick wide" onclick="dualPick('top','-')">-</button>
-        </div>
-      </div>
-
-      <div class="dual-row">
-        <div class="dual-row-top">
-          <span class="dual-row-tag">下行</span>
-          <input id="dual-bot" class="dual-inp" placeholder="例如 5 或 5, 或 sp">
-          <button class="dual-clear" onclick="clearDualRow('bot')">清</button>
-        </div>
-        <div class="dual-picks">
-          <button class="dual-pick" onclick="dualPick('bot','1')">1</button>
-          <button class="dual-pick" onclick="dualPick('bot','2')">2</button>
-          <button class="dual-pick" onclick="dualPick('bot','3')">3</button>
-          <button class="dual-pick" onclick="dualPick('bot','4')">4</button>
-          <button class="dual-pick" onclick="dualPick('bot','5')">5</button>
-          <button class="dual-pick" onclick="dualPick('bot','6')">6</button>
-          <button class="dual-pick" onclick="dualPick('bot','7')">7</button>
-          <button class="dual-pick" onclick="dualPick('bot','0')">0</button>
-          <button class="dual-pick wide" onclick="dualPick('bot','sp')">sp</button>
-          <button class="dual-pick wide" onclick="dualPick('bot','-')">-</button>
-        </div>
-      </div>
-
-      <div class="dual-tools">
-        <button class="dual-tool on" id="dual-dur-quarter" onclick="setDualDur('quarter')">4分</button>
-        <button class="dual-tool" id="dual-dur-eighth" onclick="setDualDur('eighth')">8分</button>
-        <button class="dual-tool" id="dual-dur-16th" onclick="setDualDur('16th')">16分</button>
-        <button class="dual-tool" id="dual-dot-btn" onclick="toggleDualDot()">附点</button>
-        <button class="dual-tool" id="dual-fermata-btn" onclick="toggleDualFermata()">延长号</button>
-      </div>
-
-      <div class="dual-preview">预览 token: <code id="dual-preview">1/5</code></div>
-
-      <div class="dual-actions">
-        <button class="dual-action main" onclick="insertDualToken()">插入双行</button>
-        <button class="dual-action" onclick="clearDualBuilder()">重置面板</button>
-      </div>
-    </div>
-
-    <div class="kbd-actions">
-      <button class="kbd-btn action" onclick="deleteSelected()" style="padding:8px 10px;">⌫ 删除<span class="shortcut">Bksp</span></button>
-      <button class="kbd-btn action" onclick="undoAction()" style="padding:8px 10px;">↩ 撤销<span class="shortcut">⌘Z</span></button>
-      <button class="kbd-btn action" onclick="clearN()" style="padding:8px 10px;">✕ 清空</button>
-      <button class="kbd-btn" onclick="copySeg()" style="padding:8px 10px;color:var(--green);border-color:rgba(106,242,168,0.25);" title="复制整格 (Alt+C)">⬡ 复制格<span class="shortcut">Alt+C</span></button>
-      <button class="kbd-btn" onclick="pasteSeg()" style="padding:8px 10px;color:var(--green);border-color:rgba(106,242,168,0.25);" title="粘贴到后面 (Alt+V)">⬡ 粘贴格<span class="shortcut">Alt+V</span></button>
-      <button class="kbd-btn" onclick="pasteSegReplace()" style="padding:8px 10px;color:var(--green);border-color:rgba(106,242,168,0.25);" title="覆盖当前格 (Alt+R)">⬡ 覆盖格<span class="shortcut">Alt+R</span></button>
-    </div>
-
-    <div class="kbd-hintline">
-      <span><kbd>\</kbd> 延音</span>
-      <span><kbd>,</kbd> 附点</span>
-      <span><kbd>F</kbd> 延长号</span>
-      <span><kbd>G</kbd> 倚音</span>
-      <span><kbd>B</kbd> 小节线</span>
-      <span><kbd>M</kbd> 双小节</span>
-      <span><kbd>/</kbd> 双行面板</span>
-      <span><kbd>I / O</kbd> 插入 / 覆盖</span>
-      <span><kbd>↑ / ↓</kbd> 八度</span>
-      <span><kbd>Alt+C/V/R</kbd> 格子复制 / 粘贴 / 覆盖</span>
-    </div>
-  </div>
 </div><!-- bottom-area -->
 </div><!-- work-right -->
 </div><!-- work-wrap -->
@@ -1210,7 +1236,8 @@ var oct='mid', dur='quarter', dotOn=false, fermataOn=false, graceOn=false, slurO
 var tieSpanChoice=2;
 var MT_TIE_SPAN_KEY='mt_tie_span_v1';
 var dualDur='quarter', dualDot=false, dualFermata=false;
-var inlineDualTop='1', inlineDualBot='5';
+var inlineDualTop='1', inlineDualBot='5', lastInlineDualSide='bot';
+var affixOpenMap={};
 var accidental='';
 var inputMode='insert';
 var tokClipboard=[]; // 存 token 数组
@@ -1645,6 +1672,278 @@ function secLabelColor(text){
   return SEC_LABEL_FALLBACK[h%SEC_LABEL_FALLBACK.length];
 }
 var SEC_LABEL_TOP_GAP_PX=3;
+/* ── 段落标记(严格模式)的锚点 ──
+   严格模式的段落标记单独占一行 .strict-label-row，徽章用的是 left:dx / top:dy 的
+   **绝对像素** —— 作者在自然排版下一格一格拖出来的(song JSON 的 dx/dy)。
+   v2 一压紧行高、一拉宽行，音符就走了、行高也变了，徽章会指错拍子、掉到音符上。
+   所以每次重排前先记下「它指着哪一列、列内哪个位置、离这行音符行多高」，
+   重排完按新坐标放回去：徽章还是压在原来那一拍、离音符一样高。
+   left/top 都是 relative 定位，改了不影响任何布局，放回去之后不必重新测量。
+   老格式的标记是 inline 挂在行里跟着音符走的(placeSecLabel 每次重排都会重新定位)，不用管。
+   data-a4-l0/t0 = 第一次见到时的原始 dx/dy，resetScoreFit 每次先归位 —— 否则反复 fit 会把
+   补偿量一次次叠上去(跟 justify 的 data-ml-just 幂等是同一个道理)。 */
+function secLabelTags(scope){
+  return (scope&&scope.querySelectorAll)?scope.querySelectorAll('.strict-label-row .sec-label'):[];
+}
+function secLabelsReset(scope){
+  Array.prototype.forEach.call(secLabelTags(scope),function(tag){
+    if(tag.parentElement&&tag.parentElement.classList.contains('strict-label-row'))tag.parentElement.style.height='';
+    if(!tag.hasAttribute('data-a4-l0'))return;
+    tag.style.left=tag.getAttribute('data-a4-l0')+'px';
+    tag.style.top=tag.getAttribute('data-a4-t0')+'px';
+  });
+  if(scope&&scope.querySelectorAll){
+    scope.querySelectorAll('[data-sl-pad]').forEach(function(el){
+      el.style.paddingTop='';
+      el.style.paddingBottom='';
+      el.removeAttribute('data-sl-pad');
+    });
+  }
+}
+function secLabelInitMeta(tag,row){
+  if(!tag.hasAttribute('data-a4-l0')){
+    tag.setAttribute('data-a4-l0',(parseFloat(tag.style.left)||0));
+    tag.setAttribute('data-a4-t0',(parseFloat(tag.style.top)||0));
+  }
+  if(!tag.hasAttribute('data-sl-pos')){
+    var tr=tag.getBoundingClientRect(),rr=row.getBoundingClientRect();
+    var firstNote=row.querySelector('.jp-num,.jp-plain-sym')||row.querySelector('.p-n');
+    var nr=firstNote?firstNote.getBoundingClientRect():null;
+    var noteMid=nr?(nr.top+nr.bottom)/2:(rr.top+rr.height*0.45);
+    tag.setAttribute('data-sl-pos',((tr.top+tr.bottom)/2>noteMid)?'below':'above');
+  }
+}
+function secLabelsSnapshot(scope){
+  var marks=[];
+  Array.prototype.forEach.call(secLabelTags(scope),function(tag){
+    var line=tag.closest?tag.closest('.sw-lline'):null;
+    var row=line?line.querySelector('.sw-lrow'):null;
+    if(!row)return;
+    secLabelInitMeta(tag,row);
+    var rr=row.getBoundingClientRect(),tr=tag.getBoundingClientRect();
+    var x=tr.left-rr.left,w=tr.width;
+    var cols=row.querySelectorAll('.prev-seg'),col=null,frac=0,i,cr;
+    for(i=0;i<cols.length;i++){
+      cr=cols[i].getBoundingClientRect();
+      if(cr.left-rr.left<=x||i===0)col=cols[i];else break;
+    }
+    if(col){cr=col.getBoundingClientRect();frac=cr.width?((x-(cr.left-rr.left))/cr.width):0;}
+    var isJump=tag.classList.contains('sec-label-jump');
+    var note=isJump?null:(row.querySelector('.jp-num,.jp-plain-sym')||row.querySelector('.p-n'));
+    var chordFloor=Infinity;
+    row.querySelectorAll('.p-chord:not(.empty)').forEach(function(ch){
+      var rg=document.createRange();rg.selectNodeContents(ch);var r=rg.getBoundingClientRect();
+      if(r.height>0)chordFloor=Math.min(chordFloor,r.top);
+    });
+    var refTop=isJump?(isFinite(chordFloor)?chordFloor:rr.top):(note?note.getBoundingClientRect().top:rr.top);
+    var prevLine=line.previousElementSibling;
+    marks.push({tag:tag,line:line,prevLine:prevLine,row:row,col:col,frac:frac,x:x,w:w,rowW:row.offsetWidth||1,nearEnd:(x+w>=rr.width-24),
+                isJump:isJump,note:note,gap:tr.top-refTop});
+  });
+  return marks;
+}
+function secLabelHorizOverlap(a,b,pad){
+  return a.left<b.right+pad&&a.right>b.left-pad;
+}
+function secLabelHasVisibleText(s){
+  var str=String(s||'');
+  for(var i=0;i<str.length;i++){
+    var c=str.charCodeAt(i);
+    if(c>32&&c!==160&&c!==0x3164&&c!==0x3000)return true;
+  }
+  return false;
+}
+function secLabelCollectTextRects(container,sel){
+  if(!container)return [];
+  var out=[];
+  container.querySelectorAll(sel).forEach(function(el){
+    if(!secLabelHasVisibleText(el.textContent))return;
+    var rg=document.createRange();rg.selectNodeContents(el);
+    var r=rg.getBoundingClientRect();
+    if(r.width>0.5&&r.height>0.5)out.push(r);
+  });
+  return out;
+}
+function secLabelCollectBoxRects(container,sel){
+  if(!container)return [];
+  var out=[];
+  container.querySelectorAll(sel).forEach(function(el){
+    var r=el.getBoundingClientRect();
+    if(r.width>0.5&&r.height>0.5)out.push(r);
+  });
+  return out;
+}
+function secLabelCollectVoltaRects(row,sc){
+  if(!row)return [];
+  var out=[];
+  row.querySelectorAll('.prev-volta,.jp-volta').forEach(function(house){
+    var r=house.getBoundingClientRect();
+    var rail=getComputedStyle(house,'::before');
+    if(rail.content!=='none'&&r.width>0){
+      var top=r.top+(parseFloat(rail.top)||0)*sc;
+      var left=r.left+(parseFloat(rail.left)||0)*sc;
+      var right=r.right-(parseFloat(rail.right)||0)*sc;
+      var height=(parseFloat(rail.height)||10)*sc;
+      if(right>left)out.push({left:left,right:right,top:top,bottom:top+Math.max(height,12*sc)});
+    }
+  });
+  return out;
+}
+function secLabelRowAboveObstacles(row,sc){
+  if(!row)return [];
+  return secLabelCollectBoxRects(row,'.jp-num,.jp-plain-sym,.jp-dot-top > span,.jp-grace-num,.jp-grace-dot-top > span,.jp-barline,.jp-navmark svg,[data-jp-nav-above="1"] .jp-bar-top svg,.strict-arc-svg > div,.strict-arc-svg path,.strict-arc-svg text,.strict-arc-tup text')
+    .concat(secLabelCollectVoltaRects(row,sc))
+    .concat(secLabelCollectTextRects(row,'.p-chord:not(.empty)'));
+}
+function secLabelRowBottomObstacles(row){
+  if(!row)return [];
+  return secLabelCollectTextRects(row,'.p-lyric:not([data-lyric-pad])')
+    .concat(secLabelCollectBoxRects(row,'.jp-num,.jp-plain-sym,.jp-dot-bot > span,.jp-u1-line,.jp-u2-line,.jp-under,.jp-bar-bot,.jp-barline'));
+}
+function secLabelAddPadTop(el,px){
+  if(!el||!(px>0.2))return;
+  var cur=parseFloat(getComputedStyle(el).paddingTop)||0;
+  el.style.paddingTop=(cur+px).toFixed(1)+'px';
+  el.setAttribute('data-sl-pad','1');
+}
+/* 严格模式段落/跳转标记避让：保证标记永不压到本行音符/弧/房子/和弦/歌词或相邻行元素。
+   在 fitRows 最终测量之前调用，添加在行上的 paddingTop/Bottom 会计入 natural.height 并受 A4 缩放保护。 */
+function resolveStrictLabelCollisions(scope){
+  if(!scope||!scope.querySelectorAll)return;
+  var allLines=Array.prototype.slice.call(scope.querySelectorAll('.sw-lline'));
+  if(!allLines.length)return;
+  var sc=scoreHeightScale(scope)||1;
+  var GAP=3,X_PAD=3;
+  allLines.forEach(function(line,lineIdx){
+    var row=line.querySelector('.sw-lrow');
+    var tags=Array.prototype.slice.call(line.querySelectorAll('.strict-label-row .sec-label'));
+    if(!row||!tags.length)return;
+    tags.forEach(function(tag){secLabelInitMeta(tag,row);});
+    var aboveTags=tags.filter(function(t){return t.getAttribute('data-sl-pos')!=='below';});
+    var belowTags=tags.filter(function(t){return t.getAttribute('data-sl-pos')==='below';});
+    if(aboveTags.length){
+      aboveTags.sort(function(a,b){return b.getBoundingClientRect().top-a.getBoundingClientRect().top;});
+      var aboveObs=secLabelRowAboveObstacles(row,sc);
+      var placedAbove=[];
+      aboveTags.forEach(function(tag){
+        var tr=tag.getBoundingClientRect();
+        var floorY=Infinity;
+        aboveObs.concat(placedAbove).forEach(function(ob){
+          if(secLabelHorizOverlap(tr,ob,X_PAD*sc))floorY=Math.min(floorY,ob.top);
+        });
+        if(isFinite(floorY)&&tr.bottom>floorY-GAP*sc){
+          var shift=(tr.bottom-(floorY-GAP*sc))/sc;
+          tag.style.top=((parseFloat(tag.style.top)||0)-shift).toFixed(1)+'px';
+          tr=tag.getBoundingClientRect();
+        }
+        placedAbove.push(tr);
+      });
+      var upperObs=[];
+      var prevEl=line.previousElementSibling;
+      if(prevEl&&prevEl.classList.contains('sw-lsec-name')&&prevEl.offsetHeight>0){
+        upperObs.push(prevEl.getBoundingClientRect());
+      }
+      if(lineIdx>0){
+        var prevLine=allLines[lineIdx-1];
+        var prevRow=prevLine.querySelector('.sw-lrow');
+        if(prevRow)upperObs=upperObs.concat(secLabelRowBottomObstacles(prevRow));
+        prevLine.querySelectorAll('.strict-label-row .sec-label[data-sl-pos="below"]').forEach(function(bt){
+          var r=bt.getBoundingClientRect();
+          if(r.width>0.5&&r.height>0.5)upperObs.push(r);
+        });
+      }
+      var scopeTop=scope.getBoundingClientRect().top+2*sc;
+      var needPadTop=0;
+      aboveTags.forEach(function(tag){
+        var tr=tag.getBoundingClientRect();
+        var ceilY=scopeTop;
+        upperObs.forEach(function(ob){
+          if(secLabelHorizOverlap(tr,ob,X_PAD*sc))ceilY=Math.max(ceilY,ob.bottom+GAP*sc);
+        });
+        if(tr.top<ceilY)needPadTop=Math.max(needPadTop,(ceilY-tr.top)/sc);
+      });
+      secLabelAddPadTop(line,needPadTop);
+    }
+    if(belowTags.length){
+      belowTags.sort(function(a,b){return a.getBoundingClientRect().top-b.getBoundingClientRect().top;});
+      var botObs=secLabelRowBottomObstacles(row);
+      var placedBelow=[];
+      belowTags.forEach(function(tag){
+        var tr=tag.getBoundingClientRect();
+        var ceilY=-Infinity;
+        botObs.concat(placedBelow).forEach(function(ob){
+          if(secLabelHorizOverlap(tr,ob,X_PAD*sc))ceilY=Math.max(ceilY,ob.bottom);
+        });
+        if(isFinite(ceilY)&&tr.top<ceilY+GAP*sc){
+          var shift=(ceilY+GAP*sc-tr.top)/sc;
+          tag.style.top=((parseFloat(tag.style.top)||0)+shift).toFixed(1)+'px';
+          tr=tag.getBoundingClientRect();
+        }
+        placedBelow.push(tr);
+      });
+      if(lineIdx+1<allLines.length){
+        var nextLine=allLines[lineIdx+1];
+        var nextRow=nextLine.querySelector('.sw-lrow');
+        var nextObs=nextRow?secLabelRowAboveObstacles(nextRow,sc):[];
+        var nextPrevEl=nextLine.previousElementSibling;
+        var hasSecName=nextPrevEl&&nextPrevEl.classList.contains('sw-lsec-name')&&nextPrevEl.offsetHeight>0;
+        if(hasSecName)nextObs.push(nextPrevEl.getBoundingClientRect());
+        var needNextPT=0;
+        belowTags.forEach(function(tag){
+          var tr=tag.getBoundingClientRect();
+          var nextFloorY=Infinity;
+          nextObs.forEach(function(ob){
+            if(secLabelHorizOverlap(tr,ob,X_PAD*sc))nextFloorY=Math.min(nextFloorY,ob.top);
+          });
+          if(isFinite(nextFloorY)&&tr.bottom>nextFloorY-GAP*sc){
+            needNextPT=Math.max(needNextPT,(tr.bottom-(nextFloorY-GAP*sc))/sc);
+          }
+        });
+        secLabelAddPadTop(hasSecName?nextLine.parentElement:nextLine,needNextPT);
+      }else{
+        var needBot=0;
+        var lr=line.getBoundingClientRect();
+        belowTags.forEach(function(tag){
+          var tr=tag.getBoundingClientRect();
+          if(tr.bottom>lr.bottom-2*sc)needBot=Math.max(needBot,(tr.bottom-lr.bottom)/sc+2);
+        });
+        if(needBot>0.2){
+          var curPB=parseFloat(getComputedStyle(row).paddingBottom)||0;
+          row.style.paddingBottom=(curPB+needBot).toFixed(1)+'px';
+          row.setAttribute('data-sl-pad','1');
+        }
+      }
+    }
+  });
+}
+function secLabelsRestore(marks){
+  if(!marks||!marks.length)return;
+  marks.forEach(function(m){
+    var rr=m.row.getBoundingClientRect(),x=m.x;
+    if(m.col){var cr=m.col.getBoundingClientRect();x=(cr.left-rr.left)+m.frac*cr.width;}
+    else x=m.x*(m.row.offsetWidth||1)/m.rowW;      // 没有音位列可锚(纯记号行)：按行宽等比挪
+    if(m.nearEnd && x+(m.w||0)>rr.width) x=Math.max(0,rr.width-(m.w||0));
+    m.tag.style.left=x.toFixed(1)+'px';
+    if(m.gap!=null){
+      var refTop=rr.top;
+      if(m.isJump){
+        var chordFloor=Infinity;
+        m.row.querySelectorAll('.p-chord:not(.empty)').forEach(function(ch){
+          var rg=document.createRange();rg.selectNodeContents(ch);var r=rg.getBoundingClientRect();
+          if(r.height>0)chordFloor=Math.min(chordFloor,r.top);
+        });
+        refTop=isFinite(chordFloor)?chordFloor:rr.top;
+      }else if(m.note){
+        refTop=m.note.getBoundingClientRect().top;
+      }
+      var now=m.tag.getBoundingClientRect().top-refTop;
+      var newTop=(parseFloat(m.tag.style.top)||0)+(m.gap-now);
+      m.tag.style.top=newTop.toFixed(1)+'px';
+    }
+  });
+  var scope=marks[0].line&&(marks[0].line.closest('.sw-lb')||marks[0].line.parentElement);
+  if(scope)resolveStrictLabelCollisions(scope);
+}
 function segRenderLabelBlock(seg,row){
   var holder=document.createElement('span');
   holder.className='sec-label-holder';
@@ -3200,6 +3499,7 @@ function choralComputeArcLifts(groups, tups) {
 
 function choralResetLayout(scope) {
   if (!scope || !scope.querySelectorAll) return;
+  choralEnsureCss();
   var choralRows = scope.querySelectorAll('.sw-choral-row');
   for (var i = 0; i < choralRows.length; i++) {
     var grid = choralRows[i].querySelector('.choral-grid');
@@ -4228,8 +4528,47 @@ function inlineShiftOct(step){
 function inlineApplyBasicToken(inp,key){
   if(/^[0-7]$/.test(key)){inp.value=buildTok(parseInt(key,10));return true;}
   if(key===' '){inp.value=buildSpacerTok();return true;}
+  if(key==='('||key===')'){inp.value=wrapUnwrapCueToken(inp.value);return true;}
   if(key==='\\\\' || key==='-'){inp.value='-';return true;}
   return false;
+}
+function wrapUnwrapCueToken(tok){
+  var t=String(tok||'').trim();
+  if(!t)return '';
+  var suf='';
+  if(t.slice(-1)==='^'){suf='^'+suf;t=t.slice(0,-1);}
+  if(t.slice(-2)==='__'){suf='__'+suf;t=t.slice(0,-2);}
+  else if(t.slice(-1)==='_'){suf='_'+suf;t=t.slice(0,-1);}
+  if(t.charAt(0)==='('&&t.slice(-1)===')'&&t.length>2&&t.indexOf('(',1)<0){
+    return t.slice(1,-1)+suf;
+  }
+  return '('+t+')'+suf;
+}
+function toggleDualRowParen(which){
+  var el=dualInput(which);
+  if(!el)return;
+  var nxt=wrapUnwrapCueToken(el.value);
+  if(nxt){el.value=nxt;refreshDualPreview();}
+}
+function toggleCueParenSelected(){
+  if(curSi<0){alert('请先点选一个音符（或把光标停在音符上）');return;}
+  var toks=getToks(),range=getSelRange();
+  var idx=(range&&range.lo>=0&&range.lo<toks.length)?range.lo:((curTok>=0&&curTok<toks.length)?curTok:(toks.length-1));
+  if(idx<0||idx>=toks.length){alert('当前格子里没有可加括号的音符');return;}
+  var tok=String(toks[idx]||'').trim();
+  if(!tok||!saIsDualAtom(tok)){alert('请选择音符或双音（如 5 或 0/5），小节线/圆滑线不支持提示括号');return;}
+  saveUndo();
+  var slash=tok.indexOf('/');
+  if(slash>=0&&slash===tok.lastIndexOf('/')){
+    var topPart=tok.slice(0,slash),botPart=tok.slice(slash+1);
+    toks[idx]=topPart+'/'+wrapUnwrapCueToken(botPart);
+  }else{
+    toks[idx]=wrapUnwrapCueToken(tok);
+  }
+  setToks(toks);
+  renderEditor(curSi,curLi);
+  reactivate();
+  updateInputState();
 }
 function insertInlineDualToken(si,li,gi,topRaw,botRaw,pt){
   var tok=buildInlineDualToken(topRaw,botRaw);
@@ -4741,7 +5080,7 @@ function scheduleFreeLabelsRefresh(){
     var inner=document.querySelector('#previewWrap .prev-inner');
     if(!inner){renderPreview();return;}
     renderFreeLabelsPreview(inner);
-    layoutFreeSectionLabelsMT(inner);
+    layoutFreeSectionLabels(inner);
   });
 }
 function renderFreeLabelsPanel(){
@@ -5067,10 +5406,15 @@ function buildSegTable(segs,si,li,pt){
     var slash=document.createElement('span');slash.className='slash';slash.textContent='/';
     var dinBot=document.createElement('input');dinBot.className='in';dinBot.placeholder='下';dinBot.value=inlineDualBot;
     dinBot.readOnly=true;
+    var dParenBtn=document.createElement('button');dParenBtn.className='tok-dual-paren';dParenBtn.type='button';dParenBtn.textContent='( )';
+    dParenBtn.title='给当前上行或下行音加/去括号提示 (5)（如把 0/5 切换为 0/(5)）';
     var dqbtn=document.createElement('button');dqbtn.className='btn';dqbtn.textContent='+双行';
-    [dinTop,dinBot].forEach(function(el){
-      el.addEventListener('click',function(e){e.stopPropagation();if(!isActive)focusSeg(si,li,gi,true,pt);});
+    [dinTop,dinBot].forEach(function(el,idx){
+      var side=idx===0?'top':'bot';
+      el.addEventListener('focus',function(){lastInlineDualSide=side;});
+      el.addEventListener('click',function(e){e.stopPropagation();lastInlineDualSide=side;if(!isActive)focusSeg(si,li,gi,true,pt);});
       el.addEventListener('keydown',function(e){
+        lastInlineDualSide=side;
         var k=e.key;
         if(k==='Enter'){
           e.preventDefault();e.stopPropagation();
@@ -5104,11 +5448,20 @@ function buildSegTable(segs,si,li,pt){
         }
       });
     });
+    dParenBtn.onclick=(function(dinTop,dinBot){return function(e){
+      e.preventDefault();e.stopPropagation();
+      var tgt=lastInlineDualSide==='top'?dinTop:dinBot;
+      var nxt=wrapUnwrapCueToken(tgt.value);
+      if(nxt){
+        tgt.value=nxt;
+        inlineDualTop=dinTop.value;inlineDualBot=dinBot.value;
+      }
+    };})(dinTop,dinBot);
     dqbtn.onclick=(function(si,li,pt,gi){return function(e){
       e.preventDefault();e.stopPropagation();
       insertInlineDualToken(si,li,gi,dinTop.value,dinBot.value,pt);
     };})(si,li,pt,gi);
-    dq.appendChild(dinTop);dq.appendChild(slash);dq.appendChild(dinBot);dq.appendChild(dqbtn);
+    dq.appendChild(dinTop);dq.appendChild(slash);dq.appendChild(dinBot);dq.appendChild(dParenBtn);dq.appendChild(dqbtn);
     tdN.appendChild(dq);
     var tsWrap=document.createElement('div');
     tsWrap.className='tok-meta-inline';
@@ -5206,15 +5559,23 @@ function renderEditor(onlySi,onlyLi,skipPreview){
         (hasSegs?'':'<span class="row-empty-tag">空行</span>')+
         '<label class="bold-toggle"><input type="checkbox" '+(line.bold?'checked':'')+' onchange="data['+si+'].lines['+li+'].bold=this.checked;schedulePreview('+si+','+li+')"> 副歌</label>'+
         '<input class="row-barno-inp" type="number" min="1" placeholder="小节号" title="可选：行首显示起始小节号 (barNo)" value="'+esc(barVal)+'" oninput="updateLineBarNo('+si+','+li+',this.value)">'+
+        '<button class="sec-btn btn-affix-tog'+(hasLyricAffixes(line)?' has-val':'')+'" type="button" data-affix-btn="'+si+'-'+li+'" onclick="toggleLineAffixBox('+si+','+li+')" title="编辑各段行首前缀 (如 (齐)1.) 与行尾提示 (如 (接唱第3段))">词前/词尾</button>'+
         (isMp
           ? ('<span class="part-parity-pill" data-parity="'+si+'-'+li+'"></span>'+
              '<button class="sec-btn" type="button" onclick="addPartTrack('+si+','+li+')">+ 声部</button>'+
+             '<button class="sec-btn" type="button" onclick="addPianoTracks('+si+','+li+')" title="一键添加钢琴右手 RH + 左手 LH（简谱隐藏、五线谱底部大谱表显示）">+ 钢琴</button>'+
              '<button class="sec-btn" type="button" onclick="convertToSingleVoice('+si+','+li+')" title="仅保留第一个声部还原为单声部">转单声部</button>')
           : ('<button class="sec-btn" type="button" onclick="convertToMultiPart('+si+','+li+')" title="升级为多声部合唱行">转多声部</button>'))+
         '<button class="sec-btn" onclick="moveLine('+si+','+li+',-1)" title="上移"'+(li===0?' disabled':'')+'>↑</button>'+
         '<button class="sec-btn" onclick="moveLine('+si+','+li+',1)" title="下移"'+(li===sec.lines.length-1?' disabled':'')+'>↓</button>'+
         '<button class="row-del" onclick="delLine('+si+','+li+')">✕</button>';
       rb.appendChild(rm);
+      var lineAffixKey=si+'-'+li;
+      var showLineAffix=(!isMp&&(hasLyricAffixes(line)||affixOpenMap[lineAffixKey]))||(isMp&&(hasLyricAffixes(line)||affixOpenMap[lineAffixKey]));
+      if(showLineAffix){
+        var segsRef=isMp?(line.parts[0]&&line.parts[0].segs||[]):line.segs;
+        rb.appendChild(buildLyricAffixBox(line,segsRef,si,li,lineAffixKey));
+      }
       if(isMp){
         updateParityBadgeEl(rm.querySelector('.part-parity-pill'),line);
         line.parts.forEach(function(part,pi){
@@ -5245,6 +5606,13 @@ function renderEditor(onlySi,onlyLi,skipPreview){
             pr.group=(this.value==='solo'||this.value==='piano')?this.value:'choir';
             schedulePreview(si,li);
           };})(si,li,pi);
+          var partAffixKey=si+'-'+li+'-p'+pi;
+          var bPartAff=document.createElement('button');
+          bPartAff.className='sec-btn btn-affix-tog'+(hasLyricAffixes(part)?' has-val':'');
+          bPartAff.type='button';bPartAff.textContent='词前/词尾';
+          bPartAff.setAttribute('data-affix-btn',partAffixKey);
+          bPartAff.title='编辑本声部各段词前 / 词尾（JSON 导出保留）';
+          bPartAff.onclick=(function(k,si,li){return function(){toggleAffixBox(k,si,li);};})(partAffixKey,si,li);
           var spacer=document.createElement('span');spacer.style.flex='1';
           var bUp=document.createElement('button');bUp.className='sec-btn';bUp.type='button';bUp.textContent='↑';bUp.title='声部上移';
           if(pi===0)bUp.disabled=true;
@@ -5255,8 +5623,11 @@ function renderEditor(onlySi,onlyLi,skipPreview){
           var bDel=document.createElement('button');bDel.className='sec-btn del';bDel.type='button';bDel.textContent='✕';bDel.title='删除声部';
           if(line.parts.length<=1)bDel.disabled=true;
           bDel.onclick=(function(si,li,pi){return function(){delPartTrack(si,li,pi);};})(si,li,pi);
-          th.appendChild(pinp);th.appendChild(grpSel);th.appendChild(spacer);th.appendChild(bUp);th.appendChild(bDn);th.appendChild(bDel);
+          th.appendChild(pinp);th.appendChild(grpSel);th.appendChild(bPartAff);th.appendChild(spacer);th.appendChild(bUp);th.appendChild(bDn);th.appendChild(bDel);
           trk.appendChild(th);
+          if(hasLyricAffixes(part)||affixOpenMap[partAffixKey]){
+            trk.appendChild(buildLyricAffixBox(part,part.segs,si,li,partAffixKey));
+          }
           trk.appendChild(buildSegTable(part.segs,si,li,pi));
           rb.appendChild(trk);
         });
@@ -5348,6 +5719,81 @@ function delLine(si,li){
   sectionLabels.forEach(function(lb){if(lb.sec===si&&lb.line>li)lb.line--;});
   if(curSi===si&&curLi===li){curSi=-1;curLi=-1;curPt=-1;curGi=-1;}
   renderEditor();
+}
+function hasLyricAffixes(obj){
+  if(!obj)return false;
+  return (Array.isArray(obj.lyricPrefix)&&obj.lyricPrefix.some(Boolean))||
+    (Array.isArray(obj.lyricSuffix)&&obj.lyricSuffix.some(Boolean));
+}
+function maxSegLyricCount(segs){
+  var m=0;
+  (segs||[]).forEach(function(sg){m=Math.max(m,songLyricKeys(sg).length);});
+  return m;
+}
+function pruneAffixArray(arr){
+  if(!Array.isArray(arr))return null;
+  var out=arr.map(function(v){return String(v||'');});
+  while(out.length&&!out[out.length-1].trim())out.pop();
+  return out.some(function(v){return !!v.trim();})?out:null;
+}
+function toggleAffixBox(key,si,li){
+  affixOpenMap[key]=!affixOpenMap[key];
+  renderEditor(si,li,true);
+}
+function toggleLineAffixBox(si,li){
+  toggleAffixBox(si+'-'+li,si,li);
+}
+function buildLyricAffixBox(targetObj,segsArr,si,li,mapKey){
+  var box=document.createElement('div');box.className='lyric-affix-box';
+  var count=Math.max(
+    1,
+    maxSegLyricCount(segsArr),
+    Array.isArray(targetObj.lyricPrefix)?targetObj.lyricPrefix.length:0,
+    Array.isArray(targetObj.lyricSuffix)?targetObj.lyricSuffix.length:0
+  );
+  var rowsWrap=document.createElement('div');rowsWrap.style.cssText='display:flex;flex-direction:column;gap:4px;';
+  box.appendChild(rowsWrap);
+  function syncBtn(){
+    var btn=document.querySelector('[data-affix-btn="'+mapKey+'"]');
+    if(btn)btn.classList.toggle('has-val',hasLyricAffixes(targetObj));
+  }
+  function updateAffix(field,idx,val){
+    var arr=Array.isArray(targetObj[field])?targetObj[field].slice():[];
+    while(arr.length<=idx)arr.push('');
+    arr[idx]=val;
+    var pruned=pruneAffixArray(arr);
+    if(pruned)targetObj[field]=pruned;
+    else delete targetObj[field];
+    syncBtn();
+    schedulePreview(si,li);
+  }
+  function addRow(idx){
+    var r=document.createElement('div');r.className='affix-row';
+    var tag=document.createElement('span');tag.className='affix-idx';tag.textContent='第'+(idx+1)+'段';
+    var pre=document.createElement('input');pre.className='affix-inp';pre.placeholder='词前 如 (齐)1.';
+    pre.value=(Array.isArray(targetObj.lyricPrefix)&&targetObj.lyricPrefix[idx])||'';
+    pre.oninput=function(){updateAffix('lyricPrefix',idx,this.value);};
+    var suf=document.createElement('input');suf.className='affix-inp';suf.placeholder='词尾 如 (接唱第3段)';
+    suf.value=(Array.isArray(targetObj.lyricSuffix)&&targetObj.lyricSuffix[idx])||'';
+    suf.oninput=function(){updateAffix('lyricSuffix',idx,this.value);};
+    r.appendChild(tag);r.appendChild(pre);r.appendChild(suf);
+    rowsWrap.appendChild(r);
+  }
+  for(var i=0;i<count;i++)addRow(i);
+  var foot=document.createElement('div');
+  var addBtn=document.createElement('button');addBtn.className='btn-add-seg';addBtn.type='button';
+  addBtn.textContent='+ 加一段';addBtn.style.marginTop='0';
+  addBtn.onclick=function(){addRow(count);count++;};
+  foot.appendChild(addBtn);box.appendChild(foot);
+  return box;
+}
+function addPianoTracks(si,li){
+  var ln=data[si]&&data[si].lines[li];
+  if(!ln||!choralIsMultiPartLine(ln))return;
+  saveUndo();
+  ln.parts.push({part:'RH',group:'piano',segs:[{chord:'',n:'',lyric:''}]});
+  ln.parts.push({part:'LH',group:'piano',segs:[{chord:'',n:'',lyric:''}]});
+  renderEditor(si,li);
 }
 function updateLineBarNo(si,li,val){
   var ln=data[si]&&data[si].lines[li];if(!ln)return;
@@ -5523,20 +5969,30 @@ function startLabelDrag(ev,si,li,gi,tag){
     var ir=inner.getBoundingClientRect();
     if(ir.width)scale=ir.width/inner.offsetWidth;
   }
-  var baseTop=(parseFloat(tag.style.top)||0)-baseDy;   // 当前 top 已含 dy，取出基线
+  var visLeft=parseFloat(tag.style.left)||0;
+  var visTop=parseFloat(tag.style.top)||0;
+  var baseTop=visTop-baseDy;   // 非严格模式：当前 top 已含 dy，取出基线
+  var lineEl=tag.closest?tag.closest('.sw-lline'):null;
+  var rowEl=lineEl?lineEl.querySelector('.sw-lrow'):null;
+  var invStretch=(rowEl&&rowEl.dataset&&Number(rowEl.dataset.mtInvStretch))||1;
+  if(!isFinite(invStretch)||invStretch<=0)invStretch=1;
   var moved=false;
   function delta(e2){return (e2.clientX-startX)/scale;}
   function deltaY(e2){return (e2.clientY-startY)/scale;}
   function onMove(e2){
     var d=delta(e2),dy2=deltaY(e2);
     if(Math.abs(d)>3||Math.abs(dy2)>3)moved=true;
-    if(moved){tag.style.left=(baseDx+d)+'px';tag.style.top=(baseTop+baseDy+dy2)+'px';}
+    if(moved){
+      tag.style.left=(visLeft+d).toFixed(1)+'px';
+      tag.style.top=(visTop+dy2).toFixed(1)+'px';
+    }
   }
   function onUp(e2){
     document.removeEventListener('pointermove',onMove);
     document.removeEventListener('pointerup',onUp);
     if(!moved){previewSegClick(si,li,gi);return;}
-    var nv=Math.round(baseDx+delta(e2)), nvy=Math.round(baseDy+deltaY(e2));
+    var nv=Math.round(baseDx+delta(e2)*invStretch);
+    var nvy=STRICT_MODE?Math.round(visTop+deltaY(e2)):Math.round(baseDy+deltaY(e2));
     saveUndo();
     if(nv===0)delete seg.dx;else seg.dx=nv;
     if(nvy===0)delete seg.dy;else seg.dy=nvy;
@@ -5582,14 +6038,15 @@ function startFreeLabelDrag(ev,idx,tag){
       if(rowEl){rowEl.scrollIntoView({block:'nearest',behavior:'smooth'});flashEl(rowEl);}
       return;
     }
-    var finalLeft=baseLeft+(e2.clientX-startX)/scale;
-    var finalTop=baseTop+(e2.clientY-startY)/scale;
-    var tagH=tag.offsetHeight||19;
     var ir=inner?inner.getBoundingClientRect():null;
-    var rows=inner?inner.querySelectorAll('.prev-row[data-preview-line]'):[];
+    var tr=tag.getBoundingClientRect();
+    var finalLeftInInner=ir?((tr.left-ir.left)/scale):0;
+    var finalTopInInner=ir?((tr.top-ir.top)/scale):0;
+    var tagH=tag.offsetHeight||19;
+    var rows=inner?inner.querySelectorAll('.sw-lrow[data-sec-idx][data-line-idx]'):[];
     var bestRow=null,bestDist=Infinity,i;
     var preferLower=item.style!=='jump';
-    var tagAnchorY=preferLower?(finalTop+tagH):finalTop;
+    var tagAnchorY=preferLower?(finalTopInInner+tagH):finalTopInInner;
     for(i=0;i<rows.length;i++){
       var r=rows[i],rr=r.getBoundingClientRect();
       var rTop=ir?((rr.top-ir.top)/scale):0;
@@ -5601,22 +6058,18 @@ function startFreeLabelDrag(ev,idx,tag){
     }
     var newSec=item.sec||0,newLine=item.line||0,newX=item.x||0,newDy=item.dy||0;
     if(bestRow&&ir){
-      var parts=(bestRow.getAttribute('data-preview-line')||'0-0').split('-');
-      newSec=Math.max(0,parseInt(parts[0],10)||0);
-      newLine=Math.max(0,parseInt(parts[1],10)||0);
+      newSec=Math.max(0,parseInt(bestRow.getAttribute('data-sec-idx'),10)||0);
+      newLine=Math.max(0,parseInt(bestRow.getAttribute('data-line-idx'),10)||0);
       var span=measureRowContentSpan(bestRow);
       var rowLeftInInner=(span.rect.left-ir.left)/scale;
       var rowTopInInner=(span.rect.top-ir.top)/scale;
-      newX=Math.round(((finalLeft-rowLeftInInner-span.originX)/span.spanW)*10000)/10000;
-      newDy=Math.round(finalTop-rowTopInInner);
+      newX=Math.round(((finalLeftInInner-rowLeftInInner-span.originX)/span.spanW)*10000)/10000;
+      newDy=Math.round(finalTopInInner-rowTopInInner);
     }
     saveUndo();
     item.sec=newSec;item.line=newLine;item.x=newX;item.dy=newDy;
-    tag.setAttribute('data-fl-sec',String(newSec));
-    tag.setAttribute('data-fl-line',String(newLine));
-    tag.setAttribute('data-fl-x',String(newX));
-    tag.setAttribute('data-fl-dy',String(newDy));
-    layoutFreeSectionLabelsMT(inner);
+    renderFreeLabelsPreview(inner);
+    layoutFreeSectionLabels(inner);
     renderFreeLabelsPanel();
     scheduleCode();
     mtDraftSaveSoon();
@@ -5627,71 +6080,54 @@ function startFreeLabelDrag(ev,idx,tag){
 }
 function renderFreeLabelsPreview(inner){
   if(!inner)return;
-  var old=inner.querySelector('.sec-free-layer');
-  if(old)old.remove();
+  inner.querySelectorAll('.sec-free-host,.sec-free-layer').forEach(function(el){el.remove();});
   if(!sectionLabels.length)return;
-  var layer=document.createElement('div');
-  layer.className='sec-free-layer';
-  layer.setAttribute('aria-hidden','true');
+  var lines=inner.querySelectorAll('.sw-lline');
+  if(!lines.length)return;
+  var byKey={},bySec={},i,lineEl,si,li;
+  for(i=0;i<lines.length;i++){
+    lineEl=lines[i];
+    si=parseInt(lineEl.getAttribute('data-sec-idx'),10);
+    li=parseInt(lineEl.getAttribute('data-line-idx'),10);
+    if(!isNaN(si)&&!isNaN(li)){
+      byKey[si+'-'+li]=lineEl;
+      if(!bySec[si])bySec[si]=[];
+      bySec[si].push({li:li,el:lineEl});
+    }
+  }
   sectionLabels.forEach(function(item,idx){
-    var tag=createFreeSectionLabelEl(item);
+    var norm=normalizeSectionLabelItem(item);
+    if(!norm)return;
+    var target=byKey[norm.sec+'-'+norm.line];
+    if(!target){
+      var secList=bySec[norm.sec];
+      if(secList&&secList.length){
+        var best=secList[0],bestD=Math.abs(secList[0].li-norm.line),k,d;
+        for(k=1;k<secList.length;k++){
+          d=Math.abs(secList[k].li-norm.line);
+          if(d<bestD){best=secList[k];bestD=d;}
+        }
+        target=best.el;
+      }else{
+        target=lines[Math.min(lines.length-1,Math.max(0,norm.line))];
+      }
+    }
+    if(!target)return;
+    target.style.position='relative';
+    var host=target.querySelector('.sec-free-host');
+    if(!host){
+      host=document.createElement('div');
+      host.className='sec-free-host';
+      host.setAttribute('aria-hidden','true');
+      host.style.cssText='position:absolute;left:0;top:0;width:0;height:0;overflow:visible;pointer-events:none;z-index:6;';
+      target.appendChild(host);
+    }
+    var tag=createFreeSectionLabelEl(norm);
     if(!tag)return;
     tag.title='按住自由拖动到任意位置 · 点击定位编辑栏';
     tag.addEventListener('pointerdown',function(ev){startFreeLabelDrag(ev,idx,tag);});
-    layer.appendChild(tag);
+    host.appendChild(tag);
   });
-  if(layer.childNodes.length)inner.appendChild(layer);
-}
-function layoutFreeSectionLabelsMT(inner){
-  if(!inner)return;
-  var layer=inner.querySelector('.sec-free-layer');
-  if(!layer)return;
-  var tags=layer.querySelectorAll('.sec-label-free');
-  if(!tags.length)return;
-  var ir=inner.getBoundingClientRect();
-  var scale=(inner.offsetWidth&&ir.width)?(ir.width/inner.offsetWidth):1;
-  if(!scale||!isFinite(scale))scale=1;
-  var rows=inner.querySelectorAll('.prev-row[data-preview-line]');
-  var byKey={},bySec={},i,row,pl,parts,si,li;
-  for(i=0;i<rows.length;i++){
-    row=rows[i];
-    pl=row.getAttribute('data-preview-line')||'';
-    byKey[pl]=row;
-    parts=pl.split('-');
-    si=parseInt(parts[0],10);li=parseInt(parts[1],10);
-    if(!isNaN(si)&&!isNaN(li)){
-      if(!bySec[si])bySec[si]=[];
-      bySec[si].push({li:li,el:row});
-    }
-  }
-  for(i=0;i<tags.length;i++){
-    var tag=tags[i];
-    var secIdx=Math.max(0,parseInt(tag.getAttribute('data-fl-sec'),10)||0);
-    var lineIdx=Math.max(0,parseInt(tag.getAttribute('data-fl-line'),10)||0);
-    var target=byKey[secIdx+'-'+lineIdx];
-    if(!target){
-      var list=bySec[secIdx];
-      if(list&&list.length){
-        var best=list[0],bestD=Math.abs(list[0].li-lineIdx),k,d;
-        for(k=1;k<list.length;k++){
-          d=Math.abs(list[k].li-lineIdx);
-          if(d<bestD){best=list[k];bestD=d;}
-        }
-        target=best.el;
-      }else if(rows.length){
-        target=rows[Math.min(rows.length-1,Math.max(0,lineIdx))];
-      }
-    }
-    if(!target)continue;
-    var span=measureRowContentSpan(target);
-    if(!span.rect)continue;
-    var rowOffL=(span.rect.left-ir.left)/scale;
-    var rowOffT=(span.rect.top-ir.top)/scale;
-    var x=Number(tag.getAttribute('data-fl-x'));if(!isFinite(x))x=0;
-    var dy=Number(tag.getAttribute('data-fl-dy'));if(!isFinite(dy))dy=0;
-    tag.style.left=(rowOffL+span.originX+x*span.spanW).toFixed(1)+'px';
-    tag.style.top=(rowOffT+dy).toFixed(1)+'px';
-  }
 }
 /* 预览点击 → 编辑区定位 */
 function previewSegClick(si,li,gi){
@@ -6714,6 +7150,206 @@ function renderNStr(nStr,opts){
   }
   return div;
 }
+var MT_A4_RATIO=297/210;
+var MT_SPREAD_MAX=0.9;
+var MT_STRETCH_MAX=1.6;
+var MT_STRETCH_RATIO=0.45;
+var MT_SHORT_MAX_SCALE=3.25;
+function mtCollectHeaderSong(){
+  function val(id){return (document.getElementById('meta-'+id)||{}).value||'';}
+  var bpmRaw=parseInt(val('bpm'),10);
+  return {
+    title:val('title'),
+    titleEn:val('titleEn'),
+    artist:val('artist'),
+    sub:val('sub'),
+    lyricist:val('lyricist'),
+    composer:val('composer'),
+    origKey:val('key')||'C',
+    timeSign:(typeof normalizeTimeSignValue==='function'?normalizeTimeSignValue(val('timesign')):val('timesign'))||'4/4',
+    bpm:isFinite(bpmRaw)&&bpmRaw>0?bpmRaw:0
+  };
+}
+function songCreditLines(song){
+  var lyricist=String((song&&song.lyricist)||'').trim(),composer=String((song&&song.composer)||'').trim();
+  if(lyricist&&lyricist===composer)return ['词曲：'+lyricist];
+  return [lyricist?'作词：'+lyricist:'',composer?'作曲：'+composer:''].filter(Boolean);
+}
+function exportTextLines(ctx,text,width){
+  var lines=[],line='',chars=Array.from(String(text||'')),LF=String.fromCharCode(10);
+  for(var i=0;i<chars.length;i++){
+    var ch=chars[i];
+    if(ch===LF||ctx.measureText(line+ch).width>width){if(line)lines.push(line);line=ch===LF?'':ch;}
+    else line+=ch;
+  }
+  if(line)lines.push(line);
+  return lines;
+}
+function computeA4HeaderMetrics(song,titleFallback,isOriginalImage,measureCtx){
+  song=song||{};
+  var ctx=measureCtx;
+  if(!ctx){
+    if(!computeA4HeaderMetrics._ctx){
+      var c=document.createElement('canvas');
+      computeA4HeaderMetrics._ctx=c.getContext('2d');
+    }
+    ctx=computeA4HeaderMetrics._ctx;
+  }
+  var center=[],centerY=60;
+  var headingRows=isOriginalImage?[]:[
+    [song.title||titleFallback||'','700 58px "Noto Serif SC","Songti SC",serif',70,'title'],
+    [song.titleEn,'500 30px "Noto Sans SC",sans-serif',40,'en'],
+    [song.artist,'500 27px "Noto Sans SC","PingFang SC",sans-serif',38,'artist'],
+    [song.sub,'400 24px "Noto Sans SC","PingFang SC",sans-serif',32,'sub']
+  ];
+  for(var r=0;r<headingRows.length;r++){
+    var text=headingRows[r][0],font=headingRows[r][1],height=headingRows[r][2],kind=headingRows[r][3];
+    if(!text)continue;
+    if(ctx)ctx.font=font;
+    var lines=ctx?exportTextLines(ctx,text,2000-240):[String(text)];
+    for(var j=0;j<lines.length;j++){center.push({text:lines[j],font:font,y:centerY,kind:kind});centerY+=height;}
+  }
+  if(ctx)ctx.font='500 24px "Noto Sans SC","PingFang SC",sans-serif';
+  var authors=[];
+  songCreditLines(song).forEach(function(line){
+    var wrapped=ctx?exportTextLines(ctx,line,650):[line];
+    for(var k=0;k<wrapped.length;k++)authors.push(wrapped[k]);
+  });
+  var sideGap=36,lastCenterY=center.length?center[center.length-1].y:60;
+  var leftRows=song.bpm?2:1,sideRows=Math.max(leftRows,authors.length,1);
+  var metadataY=Math.max(66,lastCenterY-(sideRows-1)*sideGap);
+  var sideBottomY=metadataY+(sideRows-1)*sideGap;
+  var headerHeight=isOriginalImage?40:Math.max(lastCenterY,sideBottomY)+48;
+  return {center:center,authors:authors,sideGap:sideGap,lastCenterY:lastCenterY,metadataY:metadataY,headerHeight:headerHeight,footerHeight:112};
+}
+function ensureScorePageCss(){
+  if(typeof document==='undefined'||!document.head)return;
+  if(document.getElementById('mt-a4-page-css'))return;
+  var st=document.createElement('style');
+  st.id='mt-a4-page-css';
+  var chip='',i,h;
+  for(i=0;i<12;i++){
+    h=chordStyleHue(i);
+    chip+='.sw-page .p-chord .chord-chip.chord-pc'+i+'{color:hsl('+h+',90%,20%);}';
+  }
+  st.textContent=[
+    '.sw-page{position:relative;box-sizing:border-box;margin:0 0 14px;overflow:hidden;font-family:Inter,"Noto Sans SC",-apple-system,BlinkMacSystemFont,"PingFang SC",system-ui,sans-serif;',
+    'background:#f7f4ee;color:#241C17;border:1px solid #E9E0D8;border-radius:8px;',
+    '--bg:#f7f4ee;--ink:#241C17;--ink2:#6F655D;--ink3:#9A8F85;--border:#E1D8CE;--accent2:#934A1B;',
+    '--ly2:#123577;--ly3:#0c442d;--ly4:#4e1d68;--lyric-extra-lightness:29%;}',
+    'html[data-resolved-theme="dark"] .sw-page{background:#f4efe7;box-shadow:0 12px 32px rgba(0,0,0,.24);}',
+    '@media (prefers-color-scheme:dark){html:not([data-resolved-theme="light"]) .sw-page{background:#f4efe7;box-shadow:0 12px 32px rgba(0,0,0,.24);}}',
+    '.sw-page>.sw-lb{background:transparent !important;position:relative;z-index:1;padding:4px 12px 12px 12px;box-sizing:border-box;}',
+    '.sw-page *,.sw-page *::before,.sw-page *::after{letter-spacing:0 !important;}',
+    '.sw-page .p-lyric{font-weight:500;text-shadow:none;}',
+    '.sw-page .p-lyric.bold{font-weight:600;}',
+    '.sw-page .prev-volta::before{border-top-color:var(--ink);border-left-color:var(--ink);opacity:0.5;}',
+    '.sw-page .prev-volta.closed::before{border-right-color:var(--ink);}',
+    '.sw-page .prev-volta::after{color:var(--ink);opacity:0.65;font-family:"DM Mono",monospace;line-height:1;}',
+    '.sw-page .jp-volta::before{border-top-color:var(--ink);border-left-color:var(--ink);opacity:0.5;}',
+    '.sw-page .jp-volta.v-close::before{border-right-color:var(--ink);}',
+    '.sw-page .jp-volta::after{color:var(--ink);opacity:0.65;font-family:"DM Mono",monospace;}',
+    '.sw-page :is(.prev-volta,.jp-volta)[data-verse]::before{opacity:.85;}',
+    '.sw-page :is(.prev-volta,.jp-volta)[data-verse]::after{opacity:1;}',
+    '.sw-page-head{position:absolute;top:0;left:0;width:2000px;transform-origin:left top;pointer-events:none;z-index:1;color:#241C17;}',
+    '.sw-page-head-line{position:absolute;left:50%;transform:translate(-50%,-50%);max-width:1760px;white-space:nowrap;text-align:center;line-height:1;}',
+    '.sw-page-head-line.is-title{font-family:"Noto Serif SC","Songti SC",serif;font-weight:700;font-size:58px;}',
+    '.sw-page-head-line.is-en{font-family:"Noto Sans SC",sans-serif;font-weight:500;font-size:30px;}',
+    '.sw-page-head-line.is-artist{font-family:"Noto Sans SC","PingFang SC",sans-serif;font-weight:500;font-size:27px;}',
+    '.sw-page-head-line.is-sub{font-family:"Noto Sans SC","PingFang SC",sans-serif;font-weight:400;font-size:24px;}',
+    '.sw-page-head-left,.sw-page-head-right{position:absolute;transform:translateY(-50%);font-family:"Noto Sans SC","PingFang SC",sans-serif;font-weight:500;font-size:24px;line-height:1;white-space:nowrap;}',
+    '.sw-page-head-left{text-align:left;}',
+    '.sw-page-head-right{text-align:right;}',
+    '.sw-page-foot{position:absolute;left:0;bottom:0;width:2000px;height:112px;transform-origin:left bottom;pointer-events:none;z-index:1;color:#51483f;font-family:"Noto Sans SC","PingFang SC",sans-serif;font-weight:400;}',
+    '.sw-page-foot-1,.sw-page-foot-2{position:absolute;left:50%;transform:translate(-50%,-50%);white-space:nowrap;line-height:1;text-align:center;}',
+    '.sw-page-foot-1{top:34px;font-size:24px;}',
+    '.sw-page-foot-2{top:68px;font-size:22px;}',
+    '.sw-page .sw-lb.sw-a4-tight .p-lyric{line-height:1.12;}',
+    '.sw-page .sw-lb.sw-a4-tight .p-lyric2,.sw-page .sw-lb.sw-a4-tight .p-lyric3,.sw-page .sw-lb.sw-a4-tight .p-lyric4,.sw-page .sw-lb.sw-a4-tight .p-lyric-extra{margin-top:0;}',
+    '.sw-page .sw-lb.sw-a4-tight .p-chord{line-height:1.05;}',
+    '.sw-page .sw-lb.sw-a4-tight .sw-lline{margin-bottom:4px;}',
+    '.sw-page .sw-lb.sw-a4-tight .sw-lsec{margin-bottom:10px;}',
+    '.sw-page .sw-lb.sw-a4-tight .sw-lsec-name{margin-bottom:4px;}',
+    '.sw-page .sw-lb.sw-a4-tight .prev-row.has-volta{--volta-rail:6px;}',
+    '.sw-page .sw-lb.sw-a4-tight .prev-row{margin-bottom:3px;padding-bottom:0;}',
+    '.sw-page .sw-lb.sw-a4-tight .strict-label-row{height:0;margin:0;overflow:visible;}',
+    '.sw-page .sw-lb.sw-a4-tight .strict-label-row:has(.sec-label-jump){height:16px;margin-bottom:2px;}',
+    '.sw-page .sw-lb.sw-a4-tight .jp-plain-top,.sw-page .sw-lb.sw-a4-tight .jp-bar-top{height:8px !important;}',
+    '.sw-page .sw-lb.sw-a4-tight .sw-choral-row{margin-bottom:8px;}',
+    '.sw-page .sw-lb.sw-a4-tight .ch-part-gap{padding-bottom:3px;}',
+    '.sw-page .sw-lb.sw-a4-tight .ch-part-gap-solo{padding-bottom:5px;}'
+  ].join('')+chip;
+  document.head.appendChild(st);
+}
+function spreadScoreLines(lbDiv,slack){
+  var lines=lbDiv.querySelectorAll('.sw-lline');
+  var n=lines.length,i;
+  for(i=0;i<n;i++)lines[i].style.paddingBottom='';
+  if(n<2||!(slack>1))return 0;
+  var sum=0;
+  for(i=0;i<n;i++)sum+=lines[i].offsetHeight||0;
+  var avg=sum/n;
+  if(!(avg>0))return 0;
+  var gaps=n-1;
+  var per=Math.min(slack/gaps,avg*MT_SPREAD_MAX);
+  if(!(per>0.5))return 0;
+  for(i=0;i<gaps;i++)lines[i].style.paddingBottom=per.toFixed(2)+'px';
+  return per*gaps;
+}
+function fillScoreHeight(lbDiv,base,target){
+  if(!(target-base>1))return base;
+  spreadScoreLines(lbDiv,target-base);
+  var got=lbDiv.scrollHeight||base;
+  var over=got-target;
+  if(over>0.5){
+    spreadScoreLines(lbDiv,target-base-over);
+    got=lbDiv.scrollHeight||base;
+  }
+  return got;
+}
+function measureNaturalScore(lbDiv){
+  var maxW=0;
+  lbDiv.querySelectorAll('.sw-lrow').forEach(function(row){
+    var prevDisp=row.style.display,prevW=row.style.width;
+    row.style.display='inline-flex';row.style.width='max-content';
+    var rw=Math.max(row.scrollWidth,row.offsetWidth);
+    if(rw>maxW)maxW=rw;
+    row.style.display=prevDisp;row.style.width=prevW;
+  });
+  if(!maxW)return null;
+  var naturalWidth=maxW+24;
+  lbDiv.style.width=naturalWidth+'px';
+  var naturalHeight=lbDiv.scrollHeight;
+  if(!naturalHeight)return null;
+  return {width:naturalWidth,height:naturalHeight};
+}
+function relayoutRowExtras(lbDiv){
+  if(STRICT_MODE){
+    lbDiv.querySelectorAll('.sw-lrow').forEach(connectStrictBeams);
+  }else{
+    var sl=lbDiv.querySelectorAll('.sec-label-holder');
+    Array.prototype.forEach.call(sl,function(h){if(h.cecpPlaceSecLabel)h.cecpPlaceSecLabel();});
+  }
+  layoutStrictArcsAll(lbDiv);
+  positionVoltaRails(lbDiv);
+  choralLayoutExtras(lbDiv);
+  return lbDiv.scrollHeight||0;
+}
+function resetScoreFit(lbDiv,pageEl){
+  choralResetLayout(lbDiv);
+  lbDiv.style.transform='';
+  lbDiv.style.transformOrigin='';
+  lbDiv.style.width='';
+  lbDiv.style.marginBottom='';
+  lbDiv.style.padding='4px 12px 12px 12px';
+  lbDiv.style.boxSizing='border-box';
+  lbDiv.classList.remove('sw-a4-tight','sw-a4-short-x');
+  secLabelsReset(lbDiv);
+  resetFreeSectionLabels(lbDiv);
+  lbDiv.querySelectorAll('.sw-lline').forEach(function(l){l.style.paddingBottom='';});
+  if(pageEl){pageEl.style.width='';pageEl.style.height='';pageEl.style.overflow='hidden';}
+  justifyScoreRowsClear(lbDiv);
+}
 var mtFitFrame=0;
 function fitPreview(){
   if(mtFitFrame)return;
@@ -6721,58 +7357,232 @@ function fitPreview(){
 }
 /* Row replacement and its final geometry must finish before the browser paints. */
 function fitPreviewNow(){
-    if(mtFitFrame)cancelAnimationFrame(mtFitFrame);
-    mtFitFrame=0;
-    var wrap=document.getElementById('previewWrap');
-    var inner=wrap.querySelector('.prev-inner');
-    if(!inner)return;
-    inner.style.transform='';inner.style.transformOrigin='';inner.style.width='';inner.style.marginBottom='';
-    choralResetLayout(inner);
-    /* CECP-CHORD-FIT：和弦避让要排在 justify 与量宽之前 —— 它给个别列加 padding，
-       两者都得把这些 padding 算进行宽。它内部逐行临时 inline-flex 量自然宽，不怕容器挤压。 */
-    if(!justifyRowsOn)justifyScoreRowsClear(inner);
-    if(STRICT_MODE)layoutStrictChordsAll(inner,{skipTight:justifyRowsOn});
-    var chMinW=choralMeasureNaturalMaxWidth(inner);
-    if(justifyRowsOn)justifyScoreRows(inner.querySelectorAll('.prev-row'),chMinW?{targetWidth:chMinW}:undefined);
-    // 版面居中：内容最大宽度 SCORE_MAXW，窄屏两侧留 SCORE_PAD；内容缩到 ≤ 此宽度并水平居中。
-    // 编辑预览只缩小、不放大真实尺寸。导出在 musiclib，与本预览无关。
-    var rawAvail=wrap.clientWidth;
-    if(!rawAvail)return;
-    var SCORE_MAXW=1000,SCORE_PAD=16;   // ← 平板实测后可调这个数
-    var avail=Math.max(1,Math.min(rawAvail-SCORE_PAD*2,SCORE_MAXW));
-    var maxW=chMinW||0;
-    var measuredRows=inner.querySelectorAll('.prev-row');
-    measuredRows.forEach(function(row){
-      var prevDisp=row.style.display,prevW=row.style.width;
-      row.style.display='inline-flex';row.style.width='max-content';
-      var rw=Math.max(row.scrollWidth,row.offsetWidth);
-      if(rw>maxW)maxW=rw;
-      row.style.display=prevDisp;row.style.width=prevW;
-    });
-    if(!maxW)return;
-    inner.style.width=maxW+'px';
-    /* ⚠️ 梁/弧必须排在 inner.style.width 定死之后：之前行还被容器挤着
-       (.prev-row 是 flex，窄屏上音位列会被 flex-shrink 压扁)，那时量到的坐标是压缩过的，
-       撑开后弧线会整体左移——屏幕越窄偏得越多，宽屏因为容器≈自然宽所以看不出来。 */
-    if(STRICT_MODE){
-      inner.querySelectorAll('.prev-row').forEach(connectStrictBeams);
+  if(mtFitFrame)cancelAnimationFrame(mtFitFrame);
+  mtFitFrame=0;
+  var wrap=document.getElementById('previewWrap');
+  if(!wrap)return;
+  var inner=wrap.querySelector('.prev-inner');
+  if(!inner)return;
+  var pageEl=inner.parentElement;
+  if(!pageEl||!pageEl.classList||!pageEl.classList.contains('sw-page'))pageEl=null;
+  ensureScorePageCss();
+  resetScoreFit(inner,pageEl);
+  normalizePreviewRowHeights(inner);
+  if(STRICT_MODE)layoutStrictChordsAll(inner,{skipTight:justifyRowsOn});
+  var natWidths=[];
+  inner.querySelectorAll('.sw-lrow').forEach(function(row){
+    var pd=row.style.display,pw=row.style.width;
+    row.style.display='inline-flex';row.style.width='max-content';
+    natWidths.push(Math.max(row.scrollWidth,row.offsetWidth));
+    row.style.display=pd;row.style.width=pw;
+  });
+  var chMinW=choralMeasureNaturalMaxWidth(inner);
+  if(justifyRowsOn)justifyScoreRows(inner.querySelectorAll('.prev-row'),chMinW?{targetWidth:chMinW}:undefined);
+  var natural=measureNaturalScore(inner);
+  if(!natural)return;
+  natural.height=relayoutRowExtras(inner)||natural.height;
+
+  var pageW=Math.max(1,wrap.clientWidth||natural.width);
+  if(!wrap.clientWidth)return;
+  var pageH=pageW*MT_A4_RATIO;
+  var pScale=pageW/2000;
+  var metaSong=mtCollectHeaderSong();
+  var hdr=computeA4HeaderMetrics(metaSong,metaSong.title,false);
+  var headerH2000=hdr.headerHeight;
+  var footerH2000=hdr.footerHeight;
+  var availH2000=Math.max(1,2000*MT_A4_RATIO-headerH2000-footerH2000);
+  var rowCount=inner.querySelectorAll('.sw-lrow').length;
+  var looseInnerW=Math.max(1,natural.width-24);
+  var sidePad2000=64;
+  var targetContentW=(2000-sidePad2000*2)*pScale;
+  var ch=Math.max(1,availH2000*pScale);
+  var unspreadFill=(natural.height*((2000-sidePad2000*2)/looseInnerW))/availH2000;
+  var isShort=rowCount>0&&unspreadFill<0.74;
+
+  if(isShort){
+    if(targetContentW/looseInnerW>MT_SHORT_MAX_SCALE*pScale){
+      var labelMarksShort=secLabelsSnapshot(inner);
+      var shortTargetW=Math.min((2000-sidePad2000*2)/MT_SHORT_MAX_SCALE,looseInnerW*1.35);
+      if(justifyRowsOn&&shortTargetW>looseInnerW+1){
+        justifyScoreRowsClear(inner);
+        if(STRICT_MODE)layoutStrictChordsAll(inner,{skipTight:justifyRowsOn});
+        var chMinWShort=Math.max(shortTargetW,choralMeasureNaturalMaxWidth(inner));
+        justifyScoreRows(inner.querySelectorAll('.sw-lrow'),{targetWidth:chMinWShort,ratio:MT_STRETCH_RATIO});
+        var shortNat=measureNaturalScore(inner);
+        if(shortNat)natural=shortNat;
+        natural.height=relayoutRowExtras(inner)||natural.height;
+      }
+      secLabelsRestore(labelMarksShort);
+      natural.height=inner.scrollHeight||natural.height;
+    }else{
+      resolveStrictLabelCollisions(inner);
+      natural.height=inner.scrollHeight||natural.height;
     }
-    layoutStrictArcsAll(inner);
-    positionVoltaRails(inner);
-    choralLayoutExtras(inner,{targetWidth:maxW});
-    layoutFreeSectionLabelsMT(inner);
-    var scale=maxW>avail?avail/maxW:1;
-    var visualW=maxW*scale;
-    var centerX=Math.max(0,(rawAvail-visualW)/2);
-    inner.style.transform='translateX('+centerX.toFixed(1)+'px)'+(scale<1?(' scale('+scale+')'):'');
-    inner.style.transformOrigin='left top';
-    if(scale<1){var h=inner.offsetHeight;inner.style.marginBottom=(h*(scale-1))+'px';}
+  }else if(looseInnerW*ch<natural.height*targetContentW){
+    var labelMarks=secLabelsSnapshot(inner);
+    inner.classList.add('sw-a4-tight');
+    normalizePreviewRowHeights(inner);
+    choralResetLayout(inner);
+    var tightNat=measureNaturalScore(inner);
+    if(tightNat)natural=tightNat;
+    natural.height=relayoutRowExtras(inner)||natural.height;
+    var tightInnerW=Math.max(1,natural.width-24);
+    var targetW=Math.min((natural.height*targetContentW)/ch,tightInnerW*MT_STRETCH_MAX);
+    if(justifyRowsOn&&targetW>tightInnerW+1){
+      justifyScoreRowsClear(inner);
+      if(STRICT_MODE)layoutStrictChordsAll(inner,{skipTight:justifyRowsOn});
+      var chTightW=Math.max(targetW,choralMeasureNaturalMaxWidth(inner));
+      justifyScoreRows(inner.querySelectorAll('.sw-lrow'),{targetWidth:chTightW,ratio:MT_STRETCH_RATIO});
+      var wideNat=measureNaturalScore(inner);
+      if(wideNat)natural=wideNat;
+      natural.height=relayoutRowExtras(inner)||natural.height;
+    }
+    secLabelsRestore(labelMarks);
+    natural.height=inner.scrollHeight||natural.height;
+    var curInnerW=Math.max(1,natural.width-24);
+    var postTargetW=Math.min((natural.height*targetContentW)/ch,tightInnerW*MT_STRETCH_MAX);
+    if(justifyRowsOn&&postTargetW>curInnerW+2){
+      inner.querySelectorAll('[data-sl-pad]').forEach(function(el){
+        el.style.paddingTop='';
+        el.style.paddingBottom='';
+        el.removeAttribute('data-sl-pad');
+      });
+      justifyScoreRowsClear(inner);
+      if(STRICT_MODE)layoutStrictChordsAll(inner,{skipTight:justifyRowsOn});
+      var chPostW=Math.max(postTargetW,choralMeasureNaturalMaxWidth(inner));
+      justifyScoreRows(inner.querySelectorAll('.sw-lrow'),{targetWidth:chPostW,ratio:MT_STRETCH_RATIO});
+      var postNat=measureNaturalScore(inner);
+      if(postNat)natural=postNat;
+      natural.height=relayoutRowExtras(inner)||natural.height;
+      secLabelsRestore(labelMarks);
+      natural.height=inner.scrollHeight||natural.height;
+    }
+  }else{
+    resolveStrictLabelCollisions(inner);
+    natural.height=inner.scrollHeight||natural.height;
+  }
+
+  inner.querySelectorAll('.sw-lrow').forEach(function(row,idx){
+    var nw=natWidths[idx]||0;
+    var pd=row.style.display,pw=row.style.width;
+    row.style.display='inline-flex';row.style.width='max-content';
+    var fw=Math.max(row.scrollWidth,row.offsetWidth)||nw||1;
+    row.style.display=pd;row.style.width=pw;
+    row.dataset.mtInvStretch=String(nw>0&&fw>0?(nw/fw):1);
+  });
+
+  var innerW=Math.max(1,natural.width-24);
+  var scale=Math.min(targetContentW/innerW,ch/natural.height,isShort?MT_SHORT_MAX_SCALE*pScale:Infinity);
+  if(!isFinite(scale)||scale<=0)scale=1;
+
+  var offY=headerH2000*pScale;
+  if(isShort){
+    var unspreadH2000=natural.height*(scale/pScale);
+    var slack2000=Math.max(0,availH2000-unspreadH2000);
+    var topGap2000=Math.min(54,slack2000*0.06);
+    var botGap2000=Math.max(120,Math.min(240,slack2000*0.22));
+    var gapBudget2000=Math.max(0,slack2000-topGap2000-botGap2000);
+    var maxExtraTotal2000=Math.max(0,rowCount-1)*185;
+    var targetH2000=unspreadH2000+Math.min(gapBudget2000,maxExtraTotal2000);
+    natural.height=fillScoreHeight(inner,natural.height,targetH2000*pScale/scale);
+    offY=(headerH2000+topGap2000)*pScale;
+  }else{
+    var targetH2000Full=Math.max(0,availH2000-24);
+    if(natural.height*(scale/pScale)<targetH2000Full){
+      natural.height=fillScoreHeight(inner,natural.height,targetH2000Full*pScale/scale);
+    }
+  }
+  layoutFreeSectionLabels(inner);
+
+  if(pageEl){
+    pageEl.style.width=pageW.toFixed(1)+'px';
+    pageEl.style.height=pageH.toFixed(1)+'px';
+    pageEl.dataset.scoreMode=isShort?'short':'full';
+  }
+  var offX=(pageW-natural.width*scale)/2;
+  inner.style.transformOrigin='left top';
+  inner.style.transform='translate('+offX.toFixed(1)+'px,'+offY.toFixed(1)+'px) scale('+scale+')';
+  inner.style.width=natural.width+'px';
+
+  if(pageEl){
+    var headEl=pageEl.querySelector('.sw-page-head');
+    if(!headEl){
+      headEl=document.createElement('div');
+      headEl.className='sw-page-head score-meta-preview';
+      pageEl.insertBefore(headEl,inner);
+    }
+    var pgRect=pageEl.getBoundingClientRect();
+    var rowRects=Array.prototype.slice.call(inner.querySelectorAll('.sw-lrow')).map(function(r){return r.getBoundingClientRect();}).filter(function(b){return b.width>0;});
+    var minL=Infinity,maxR=-Infinity;
+    rowRects.forEach(function(b){if(b.left<minL)minL=b.left;if(b.right>maxR)maxR=b.right;});
+    var scoreLeft2000=rowRects.length?Math.min(220,Math.max(40,(minL-pgRect.left)/pScale)):sidePad2000;
+    var scoreRight2000=rowRects.length?Math.min(220,Math.max(40,(pgRect.right-maxR)/pScale)):sidePad2000;
+    headEl.style.cssText='';
+    headEl.innerHTML='';
+    headEl.style.height=headerH2000+'px';
+    headEl.style.transform='scale('+pScale+')';
+    for(var hIdx=0;hIdx<hdr.center.length;hIdx++){
+      var hLine=hdr.center[hIdx];
+      var hEl=document.createElement('div');
+      hEl.className='sw-page-head-line is-'+hLine.kind+' score-meta-'+(hLine.kind==='en'?'titleEn':hLine.kind);
+      hEl.textContent=hLine.text;
+      hEl.style.top=hLine.y+'px';
+      headEl.appendChild(hEl);
+    }
+    var keyEl=document.createElement('div');
+    keyEl.className='sw-page-head-left sw-page-head-key';
+    keyEl.textContent=['1='+metaSong.origKey,metaSong.timeSign||''].filter(Boolean).join('   ');
+    keyEl.style.left=scoreLeft2000.toFixed(1)+'px';
+    keyEl.style.top=hdr.metadataY+'px';
+    headEl.appendChild(keyEl);
+    if(metaSong.bpm){
+      var bpmEl=document.createElement('div');
+      bpmEl.className='sw-page-head-left sw-page-head-bpm';
+      bpmEl.textContent='♩ = '+metaSong.bpm;
+      bpmEl.style.left=scoreLeft2000.toFixed(1)+'px';
+      bpmEl.style.top=(hdr.metadataY+hdr.sideGap)+'px';
+      headEl.appendChild(bpmEl);
+    }
+    if(hdr.authors.length){
+      var rWrap=document.createElement('div');
+      rWrap.className='sw-page-head-right score-meta-credits';
+      rWrap.style.right=scoreRight2000.toFixed(1)+'px';
+      rWrap.style.top=(hdr.metadataY-12).toFixed(1)+'px';
+      rWrap.style.transform='none';
+      rWrap.style.display='flex';
+      rWrap.style.flexDirection='column';
+      rWrap.style.gap=Math.max(0,hdr.sideGap-24)+'px';
+      rWrap.style.textAlign='right';
+      hdr.authors.forEach(function(line){
+        var rEl=document.createElement('div');
+        rEl.textContent=line;
+        rEl.style.lineHeight='1';
+        rWrap.appendChild(rEl);
+      });
+      headEl.appendChild(rWrap);
+    }
+    var footEl=pageEl.querySelector('.sw-page-foot');
+    if(footEl){
+      footEl.style.transform='scale('+pScale+')';
+    }
+  }
 }
-/* 网页字体(Space Mono / Noto Serif SC)是异步加载的：justify 与量宽若在字体到位前跑，
-   量到的是回退字体的宽度，字体一到行宽就变、两端对齐就散了（实测各行差十几 px）。
-   youth 与 musiclib 都有这个兜底(fonts.ready 后重跑 fitRows)，musictool 一直漏了。 */
+/* 网页字体(Space Mono / Noto Serif SC / DM Mono / Noto Sans SC)是异步加载的：
+   justify 与量宽若在字体到位前跑，量到的是回退字体的宽度，字体一到行宽就变。 */
 if(document.fonts&&document.fonts.ready){
   document.fonts.ready.then(function(){ try{fitPreview();}catch(e){} });
+}
+if(document.fonts&&typeof document.fonts.addEventListener==='function'){
+  document.fonts.addEventListener('loadingdone',function(){ try{fitPreview();}catch(e){} });
+}
+if(typeof ResizeObserver==='function'){
+  var _mtPrevW=0,_mtPrevWrap=document.getElementById('previewWrap');
+  if(_mtPrevWrap){
+    new ResizeObserver(function(){
+      var w=_mtPrevWrap.clientWidth||0;
+      if(w&&w!==_mtPrevW){_mtPrevW=w;fitPreview();}
+    }).observe(_mtPrevWrap);
+  }
 }
 
   /* Keep the ending rail between chords and notes, in unscaled layout coordinates. */
@@ -6783,7 +7593,10 @@ function normalizePreviewRowHeights(scope,rowList){
   rows.forEach(function(row){normalizeLyricLanes(row);row.style.setProperty('--row-note-height','0px');});
   var heights=rows.map(function(row){
     var maxH=0;
-    row.querySelectorAll('.p-n').forEach(function(noteLane){maxH=Math.max(maxH,noteLane.offsetHeight||0);});
+    row.querySelectorAll('.p-n').forEach(function(noteLane){
+      var nh=noteLane.getBoundingClientRect?Math.ceil(noteLane.getBoundingClientRect().height||0):(noteLane.offsetHeight||0);
+      maxH=Math.max(maxH,nh);
+    });
     return maxH;
   });
   rows.forEach(function(row,i){if(heights[i])row.style.setProperty('--row-note-height',heights[i]+'px');});
@@ -6886,8 +7699,10 @@ function buildStrictSegColumnsMT(seg, container, psi, pli, pgi, bold){
       for(var j2=0;j2<nLy;j2++){b.appendChild(lyRow(NB,j2));}
       container.appendChild(b);
     } else if(extractInlineTimeSignToken(tok)){
-      var t2=document.createElement('div');t2.className='prev-seg p-slot p-barslot';
+      var t2=document.createElement('div');t2.className='prev-seg p-slot p-barslot';t2.setAttribute('data-loc',psi+'-'+pli+'-'+pgi);t2.addEventListener('click',onClick);
+      var tc=document.createElement('div');tc.className='p-chord empty';setChordContentEx(tc,NB,mtSetPlainText);t2.appendChild(tc);
       var tn=document.createElement('div');tn.className='p-n';tn.appendChild(makeTimeSignature(extractInlineTimeSignToken(tok)));t2.appendChild(tn);
+      for(var j3=0;j3<nLy;j3++){t2.appendChild(lyRow(NB,j3));}
       container.appendChild(t2);
     } else if(tok==='('||tok==='(['){ pendingSlurOpen++; }
     else if(tok===')'||tok==='])'){ if(lastSlotCol)lastSlotCol.setAttribute('data-slur-close',((+lastSlotCol.getAttribute('data-slur-close'))||0)+1); }
@@ -7102,23 +7917,35 @@ function flushPreview(){
   cancelScheduledPreview();
   var inner=document.querySelector('#previewWrap .prev-inner');
   if(full||!inner){renderPreview();return;}
+  var metaTitle=((document.getElementById('meta-title')||{}).value||'').trim();
   var changed=[];
   var keys=Object.keys(rows);
   for(var i=0;i<keys.length;i++){
     var si=rows[keys[i]][0],li=rows[keys[i]][1],sec=data[si];
     var section=inner.querySelector('[data-preview-section="'+si+'"]');
     if(!sec||!section){renderPreview();return;}
-    section.querySelector('.prev-sec-name').textContent=sec.name;
+    var pn=section.querySelector('.prev-sec-name');
+    if(pn){
+      pn.textContent=sec.name||'';
+      if((sec.name||'').trim()===metaTitle)pn.style.display='none';
+      else if(pn.style.display)pn.style.display='';
+    }
     if(li<0)continue;
     var old=section.querySelectorAll('[data-preview-line="'+si+'-'+li+'"]');
     if(!old.length||!sec.lines[li]){renderPreview();return;}
     var fragment=buildPreviewLine(sec.lines[li],si,li);
     Array.prototype.forEach.call(fragment.childNodes,function(node){
-      if(node.classList&&(node.classList.contains('prev-row')||node.classList.contains('sw-choral-row')))changed.push(node);
+      if(!node.classList)return;
+      if(node.classList.contains('prev-row')||node.classList.contains('sw-choral-row'))changed.push(node);
+      if(node.querySelectorAll){
+        node.querySelectorAll('.prev-row').forEach(function(r){changed.push(r);});
+        node.querySelectorAll('.sw-choral-row').forEach(function(r){changed.push(r);});
+      }
     });
     section.insertBefore(fragment,old[0]);
     Array.prototype.forEach.call(old,function(node){node.remove();});
   }
+  renderFreeLabelsPreview(inner);
   normalizePreviewRowHeights(null,changed.filter(function(n){return n.classList.contains('prev-row');}));
   if(changed.length)fitPreviewNow();
   scheduleCode();
@@ -7126,7 +7953,12 @@ function flushPreview(){
 }
 function buildPreviewLine(line,psi,pli){
   var fragment=document.createDocumentFragment();
-  if(choralIsMultiPartLine(line)){
+  var le=document.createElement('div');
+  le.className='sw-lline';
+  le.setAttribute('data-sec-idx',String(psi));
+  le.setAttribute('data-line-idx',String(pli));
+  le.setAttribute('data-preview-line',psi+'-'+pli);
+  if(typeof choralIsMultiPartLine==='function'&&choralIsMultiPartLine(line)){
     var chRow=choralBuildLineRow(line,{
       show:{chord:true,jianpu:true,lyric:true,pinyin:false},
       bold:!!(line.bold||line.b),st:0,useFlat:false,
@@ -7140,11 +7972,15 @@ function buildPreviewLine(line,psi,pli){
       splitChordStack:saSplitChordStack,splitTrailingPunct:saSplitTrailingPunct,
       onSlotClick:function(partIdx){if(typeof previewPartClick==='function')previewPartClick(psi,pli,partIdx);}
     });
-    chRow.setAttribute('data-preview-line',psi+'-'+pli);
-    fragment.appendChild(chRow);
+    chRow.setAttribute('data-sec-idx',String(psi));
+    chRow.setAttribute('data-line-idx',String(pli));
+    le.appendChild(chRow);
+    fragment.appendChild(le);
     return fragment;
   }
-      var row=document.createElement('div');row.className='prev-row'+(line.bold?' bold':'');
+      var row=document.createElement('div');row.className='sw-lrow prev-row'+(line.bold?' bold':'');
+      row.setAttribute('data-sec-idx',String(psi));
+      row.setAttribute('data-line-idx',String(pli));
       var voltaWrap=null,voltaWaitEnd=false;
       line.segs.forEach(function(seg,pgi){
         if(!segIsRenderableBlock(seg))return;
@@ -7159,7 +7995,7 @@ function buildPreviewLine(line,psi,pli){
             var lwRow=document.createElement('div');lwRow.className='strict-label-row';
             if(lbTag){lbTag.style.position='relative';lbTag.style.top=((Number(seg.dy)||0))+'px';lbTag.style.fontSize='13px';lwRow.appendChild(lbTag);}
             else lwRow.appendChild(lb);
-            fragment.appendChild(lwRow);
+            le.appendChild(lwRow);
             return;
           }
           (voltaWrap||row).appendChild(lb);
@@ -7222,14 +8058,14 @@ function buildPreviewLine(line,psi,pli){
       choralAttachBarNo(row,line.barNo);
     }
   }
-  fragment.appendChild(row);
-  Array.prototype.forEach.call(fragment.childNodes,function(node){node.setAttribute('data-preview-line',psi+'-'+pli);});
+  le.appendChild(row);
+  fragment.appendChild(le);
   return fragment;
 }
 function buildMetadataPreview(){
   function value(id){return (document.getElementById('meta-'+id)||{}).value||'';}
   if(!value('title')&&!value('artist')&&!value('sub')&&!value('lyricist')&&!value('composer'))return null;
-  var header=document.createElement('div');header.className='score-meta-preview';header.style.cssText='padding:12px 8px 18px;margin-bottom:12px;line-height:1.5;';
+  var header=document.createElement('div');header.className='sw-page-head score-meta-preview';header.style.cssText='padding:12px 8px 18px;margin-bottom:12px;line-height:1.5;';
   [['title','700 28px serif'],['titleEn','500 16px sans-serif'],['artist','500 14px sans-serif'],['sub','400 12px sans-serif']].forEach(function(row){
     if(!value(row[0]))return;
     var line=document.createElement('div');line.className='score-meta-'+row[0];line.textContent=value(row[0]);line.style.cssText='text-align:center;margin:3px 0;overflow-wrap:anywhere;font:'+row[1]+';';header.appendChild(line);
@@ -7244,30 +8080,42 @@ function buildMetadataPreview(){
 }
 function renderPreview(){
   cancelScheduledPreview();
+  if(typeof ensureScorePageCss==='function')ensureScorePageCss();
   var wrap=document.getElementById('previewWrap');wrap.innerHTML='';
-  var inner=document.createElement('div');inner.className='prev-inner';
-  var metadata=buildMetadataPreview();if(metadata)inner.appendChild(metadata);
-
-  // scoreImg 预览
-  var scoreUrl=resolveMediaUrl((document.getElementById('meta-scoreimg')&&document.getElementById('meta-scoreimg').value)||'','https://cecpadua.github.io/resouces/scoreIMG/');
-  if(scoreUrl){
-    var si=document.createElement('div');si.style.cssText='margin-bottom:12px;';
-    var img=document.createElement('img');img.src=scoreUrl;
-    img.style.cssText='max-width:100%;border-radius:6px;border:1px solid var(--border);display:block;';
-    img.onerror=function(){si.style.display='none';};
-    si.appendChild(img);inner.appendChild(si);
-  }
+  var page=document.createElement('div');page.className='sw-page';
+  var metadata=buildMetadataPreview();if(metadata)page.appendChild(metadata);
+  var inner=document.createElement('div');inner.className='sw-lb prev-inner';
+  var metaTitle=((document.getElementById('meta-title')||{}).value||'').trim();
 
   data.forEach(function(sec,psi){
-    var ps=document.createElement('div');ps.className='prev-sec';ps.setAttribute('data-preview-section',psi);
-    var pn=document.createElement('div');pn.className='prev-sec-name';pn.textContent=sec.name;ps.appendChild(pn);
+    var ps=document.createElement('div');ps.className='sw-lsec prev-sec';ps.setAttribute('data-preview-section',psi);
+    var pn=document.createElement('div');pn.className='sw-lsec-name prev-sec-name';pn.textContent=sec.name||'';
+    if((sec.name||'').trim()===metaTitle)pn.style.display='none';
+    ps.appendChild(pn);
     sec.lines.forEach(function(line,pli){
       ps.appendChild(buildPreviewLine(line,psi,pli));
     });
     inner.appendChild(ps);
   });
   renderFreeLabelsPreview(inner);
-  wrap.appendChild(inner);
+  page.appendChild(inner);
+  var foot=document.createElement('div');foot.className='sw-page-foot';foot.setAttribute('aria-hidden','true');
+  var f1=document.createElement('div');f1.className='sw-page-foot-1';f1.textContent='YuEn 制谱｜依据原版音频及歌谱整理';
+  var f2=document.createElement('div');f2.className='sw-page-foot-2';f2.textContent='仅供非商业使用 · 请勿转载或翻印';
+  foot.appendChild(f1);foot.appendChild(f2);
+  page.appendChild(foot);
+  wrap.appendChild(page);
+
+  // scoreImg 预览放在 A4 纸下方，不进入 .sw-lb
+  var scoreUrl=resolveMediaUrl((document.getElementById('meta-scoreimg')&&document.getElementById('meta-scoreimg').value)||'','https://cecpadua.github.io/resouces/scoreIMG/');
+  if(scoreUrl){
+    var si=document.createElement('div');si.style.cssText='margin-top:12px;';
+    var img=document.createElement('img');img.src=scoreUrl;
+    img.style.cssText='max-width:100%;border-radius:6px;border:1px solid var(--border);display:block;';
+    img.onerror=function(){si.style.display='none';};
+    si.appendChild(img);wrap.appendChild(si);
+  }
+
   normalizePreviewRowHeights(inner);
   fitPreviewNow();
   renderCode();
@@ -7295,6 +8143,8 @@ function serializePartObj(part){
   if(part.group==='solo'||part.group==='piano')out.group=part.group;
   if(part.clef)out.clef=part.clef;
   if(typeof part.octaveShift==='number')out.octaveShift=part.octaveShift;
+  if(Array.isArray(part.lyricPrefix)&&part.lyricPrefix.length)out.lyricPrefix=part.lyricPrefix.slice();
+  if(Array.isArray(part.lyricSuffix)&&part.lyricSuffix.length)out.lyricSuffix=part.lyricSuffix.slice();
   var segs=Array.isArray(part.segs)?part.segs:[flatPartToSeg(part)];
   if(segs.length===1&&!segIsLabelBlock(segs[0])&&segIsRenderableBlock(segs[0])){
     var s=segs[0];
@@ -7459,6 +8309,10 @@ function switchTop(name,btn){
   if(targetBtn)targetBtn.classList.add('on');
   var panel=document.getElementById('top-'+name);
   if(panel)panel.classList.add('on');
+  if(name==='preview'){
+    if(mtPreviewFrame)flushPreview();
+    else fitPreviewNow();
+  }
   if(name==='code')renderCode();
   if(name==='tools')runToolCheck();
 }
@@ -7533,6 +8387,7 @@ document.addEventListener('keydown',function(e){
   }
   if(k==='/' || k==='／'){
     e.preventDefault();
+    if(typeof setRibbonTab==='function')setRibbonTab('dual',true);
     var dualTop=document.getElementById('dual-top');
     if(dualTop){dualTop.focus();dualTop.select();}
     else appendCustomToken();
@@ -7611,6 +8466,8 @@ function doImport(){
             var mp={part:p.part||'',group:ng,segs:Array.isArray(p.segs)?p.segs.filter(keepSeg):[flatPartToSeg(p)]};
             if(p.clef)mp.clef=p.clef;
             if(typeof p.octaveShift==='number')mp.octaveShift=p.octaveShift;
+            if(Array.isArray(p.lyricPrefix)&&p.lyricPrefix.length)mp.lyricPrefix=p.lyricPrefix.slice();
+            if(Array.isArray(p.lyricSuffix)&&p.lyricSuffix.length)mp.lyricSuffix=p.lyricSuffix.slice();
             return mp;
           })};
         }else{
@@ -8233,6 +9090,52 @@ mtDraftRestoreOnBoot();
     grip.addEventListener('pointerup',up);
     grip.addEventListener('pointercancel',up);
   });
+})();
+
+function setRibbonTab(name,ensureExpanded){
+  var shell=document.getElementById('ribbonShell');
+  if(!shell)return;
+  if(ensureExpanded&&shell.classList.contains('collapsed')){
+    shell.classList.remove('collapsed');
+    var cbtn=document.getElementById('ribbonCollapseBtn');
+    if(cbtn)cbtn.textContent='收起功能栏 ▴';
+    try{localStorage.setItem('mt-ribbon-collapsed','0');}catch(e){}
+  }
+  shell.querySelectorAll('.rb-tab').forEach(function(b){
+    b.classList.toggle('on',b.getAttribute('data-ribbon')===name);
+  });
+  shell.querySelectorAll('.ribbon-panel').forEach(function(p){
+    p.classList.toggle('on',p.id==='rb-panel-'+name);
+  });
+  try{localStorage.setItem('mt-ribbon-tab',name);}catch(e){}
+}
+function toggleRibbonCollapse(){
+  var shell=document.getElementById('ribbonShell');
+  if(!shell)return;
+  var col=shell.classList.toggle('collapsed');
+  var cbtn=document.getElementById('ribbonCollapseBtn');
+  if(cbtn)cbtn.textContent=col?'展开功能栏 ▾':'收起功能栏 ▴';
+  try{localStorage.setItem('mt-ribbon-collapsed',col?'1':'0');}catch(e){}
+  if(typeof fitPreview==='function')requestAnimationFrame(fitPreview);
+}
+function toggleRibbonHints(){
+  var el=document.getElementById('ribbonHints');
+  var btn=document.getElementById('ribbonHintBtn');
+  if(!el)return;
+  var on=el.classList.toggle('on');
+  if(btn)btn.classList.toggle('on',on);
+}
+(function initRibbonState(){
+  try{
+    var tab=localStorage.getItem('mt-ribbon-tab');
+    if(tab&&(tab==='basic'||tab==='expr'||tab==='dual'))setRibbonTab(tab,false);
+    if(localStorage.getItem('mt-ribbon-collapsed')==='1'){
+      var shell=document.getElementById('ribbonShell');
+      if(shell)shell.classList.add('collapsed');
+      var cbtn=document.getElementById('ribbonCollapseBtn');
+      if(cbtn)cbtn.textContent='展开功能栏 ▾';
+    }
+  }catch(e){}
 })();
 </script>
 <!-- ── 批量填歌词 modal ── -->

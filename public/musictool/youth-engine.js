@@ -247,15 +247,108 @@ window.YouthEngine = {};
   // 模块级变量，由 _run() 赋值
   var C, ROOT;
 
+  var LEGACY_NO_GAME_TEXT = '本周没有游戏活动哦👀';
+
+  function trimStr(v) {
+    return typeof v === 'string' ? v.trim() : '';
+  }
+
+  function isMeaningfulGameText(txt) {
+    var t = trimStr(txt);
+    return !!t && t !== LEGACY_NO_GAME_TEXT;
+  }
+
+  function isActivityMode(cfg) {
+    if (!cfg) return false;
+    var t = trimStr(cfg.type).toLowerCase();
+    if (t === 'activity' || t === 'game') return true;
+    if (t === 'bible' || t === 'message') return false;
+
+    if (cfg.activity) {
+      if (typeof cfg.activity === 'string' && trimStr(cfg.activity)) return true;
+      if (typeof cfg.activity === 'object' && !Array.isArray(cfg.activity)) {
+        var keys = ['title', 'name', 'desc', 'description', 'text', 'bibleRef', 'rulesUrl', 'pptUrl', 'videoUrl', 'tutorialUrl'];
+        for (var i = 0; i < keys.length; i++) {
+          if (trimStr(cfg.activity[keys[i]])) return true;
+        }
+      }
+    }
+
+    if (!trimStr(cfg.speaker) && !trimStr(cfg.topic)) {
+      if (trimStr(cfg.gameTitle)) return true;
+      if (Array.isArray(cfg.sectionOrder)) {
+        var norm = cfg.sectionOrder.map(function (s) {
+          var k = trimStr(s).toLowerCase();
+          if (k === 'schedule') return 'flow';
+          if (k === 'activity') return 'game';
+          return k;
+        });
+        var gi = norm.indexOf('game');
+        var mi = norm.indexOf('message');
+        if (gi !== -1 && (mi === -1 || gi < mi)) return true;
+      }
+    }
+    return false;
+  }
+
+  function getActivityInfo(cfg) {
+    var actMode = isActivityMode(cfg);
+    var raw = cfg && cfg.activity;
+    var obj = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : null;
+    var rawStr = typeof raw === 'string' ? trimStr(raw) : '';
+    var title = trimStr(obj && (obj.title || obj.name)) || rawStr || trimStr(cfg && cfg.gameTitle) || (actMode ? trimStr(cfg && cfg.pptLabel) : '');
+    var desc = trimStr(obj && (obj.desc || obj.description || obj.text)) || (isMeaningfulGameText(cfg && cfg.gameText) ? trimStr(cfg && cfg.gameText) : '');
+    var bibleRef = trimStr(obj && obj.bibleRef) || (actMode ? trimStr(cfg && cfg.bibleRef) : '');
+    var rulesUrl = trimStr(obj && (obj.rulesUrl || obj.pptUrl)) || (actMode ? trimStr(cfg && cfg.pptUrl) : '');
+    var rulesLabel = trimStr(obj && (obj.rulesLabel || obj.pptLabel)) || (rulesUrl ? (trimStr(cfg && cfg.pptLabel) || (title ? title + ' · 活动规则' : '活动规则')) : '');
+    var rulesPreviewUrl = trimStr(obj && (obj.rulesPreviewUrl || obj.pptPreviewUrl)) || (actMode ? trimStr(cfg && cfg.pptPreviewUrl) : '');
+    var videoUrl = trimStr(obj && (obj.videoUrl || obj.tutorialUrl)) || (actMode ? trimStr(cfg && cfg.tutorialUrl) : '');
+    var videoTitle = trimStr(obj && (obj.videoTitle || obj.tutorialTitle)) || (videoUrl ? (trimStr(cfg && cfg.tutorialTitle) || '游戏规则视频') : '');
+    return {
+      title: title,
+      desc: desc,
+      bibleRef: bibleRef,
+      rulesUrl: rulesUrl,
+      rulesLabel: rulesLabel,
+      rulesPreviewUrl: rulesPreviewUrl,
+      videoUrl: videoUrl,
+      videoTitle: videoTitle
+    };
+  }
+
+  function isDefaultBibleSchedule(sched) {
+    if (!Array.isArray(sched) || sched.length !== 3) return false;
+    var e0 = trimStr(sched[0] && sched[0].event);
+    var e1 = trimStr(sched[1] && sched[1].event);
+    var e2 = trimStr(sched[2] && sched[2].event);
+    return /诗歌|敬拜/.test(e0) && e1 === '圣经分享' && /祷告|结束/.test(e2);
+  }
+
   function _applyDefaults(C) {
-    C.time       = C.time       || '每周日 12:00 – 13:30';
-    C.gameText   = C.gameText   || '本周没有游戏活动哦👀';
-    C.schedule   = C.schedule   || [
-      { time:'12:00 – 12:30', event:'诗歌敬拜',   emoji:'🎶' },
-      { time:'12:30 – 13:30', event:'圣经分享',   emoji:'📖' },
-      { time:'13:30',          event:'祷告 & 结束', emoji:'🙏' },
-    ];
-    C.songs  = C.songs  || [];
+    C.time = C.time || '每周日 12:00 – 13:30';
+    C.gameText = trimStr(C.gameText);
+    var actMode = isActivityMode(C);
+    if (C.schedule === false) {
+      C.schedule = [];
+    } else if (!Array.isArray(C.schedule) || !C.schedule.length) {
+      C.schedule = actMode
+        ? [
+            { time:'12:00 – 12:30', event:'诗歌敬拜', emoji:'🎶' },
+            { time:'12:30 – 13:30', event:'游戏活动', emoji:'🎮' },
+            { time:'13:30',         event:'祷告 & 结束', emoji:'🙏' },
+          ]
+        : [
+            { time:'12:00 – 12:30', event:'诗歌敬拜', emoji:'🎶' },
+            { time:'12:30 – 13:30', event:'圣经分享', emoji:'📖' },
+            { time:'13:30',         event:'祷告 & 结束', emoji:'🙏' },
+          ];
+    } else if (actMode && !trimStr(C.speaker) && !trimStr(C.topic) && isDefaultBibleSchedule(C.schedule)) {
+      C.schedule = C.schedule.map(function (row, idx) {
+        if (idx !== 1) return row;
+        return { time: row.time, event: '游戏活动', emoji: '🎮' };
+      });
+    }
+    C.songs = C.songs || [];
     C.apiBase = C.apiBase || 'https://script.google.com/macros/s/AKfycbxihf7j08Pkus9rWBqectkmJ7PbJNVdhPTrbNL8v3wm1vTbJ76xE6ksNKytTe4SUii3_Q/exec';
   }
 
@@ -504,7 +597,7 @@ window.YouthEngine = {};
 .sw-capo-n{font-family:'DM Mono',monospace;font-size:21px;font-weight:500;color:var(--ym-capo);margin-left:auto;flex-shrink:0}
 .sw-capo.plain .sw-capo-n{color:var(--ym-ink2);font-size:11px}
 .sw-lb{padding:14px 16px 18px}
-.sw-lsec{margin-bottom:20px}.sw-lsec:last-child{margin-bottom:0}
+.sw-lsec{margin-bottom:20px}.sw-lsec:last-child,.sw-lsec:not(:has(~ .sw-lsec)){margin-bottom:0}
 .sw-lsec-name{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:1.8px;text-transform:uppercase;color:var(--ym-ink3);margin-bottom:10px;display:flex;align-items:center;gap:8px}
 .sw-lsec-name::after{content:'';flex:1;height:1px;background:var(--ym-border)}
 .sw-lline{position:relative;margin-bottom:12px}.sw-lline:last-child{margin-bottom:0}
@@ -655,6 +748,9 @@ hr.ym-hr{border:none;margin:1.2rem 0;background:none}
 .ym-meta-row:last-child{padding-bottom:0;border-bottom:0}
 .ym-meta-label{font-family:'DM Mono','SF Mono',ui-monospace,monospace;font-size:12px;font-weight:500;letter-spacing:.14em;text-transform:none;color:var(--ym-ink3);flex:0 0 auto}
 .ym-meta-value{font-family:var(--ym-serif);font-size:clamp(17px,4.4vw,20px);font-weight:400;color:var(--ym-ink);line-height:1.4}
+.ym-meta-desc{font-size:15.5px;line-height:1.85;white-space:pre-line}
+.ym-sub-h{font-family:'DM Mono','SF Mono',ui-monospace,monospace;font-size:12px;font-weight:500;letter-spacing:.12em;color:var(--ym-ink3);margin:22px 0 10px;display:flex;align-items:center;gap:10px}
+.ym-sub-h::after{content:'';height:1px;flex:1;background:var(--ym-line-soft)}
 .ppt-card{display:block;width:100%;box-sizing:border-box;margin:6px 0;border:1px solid var(--ym-line);border-radius:10px;overflow:hidden;background:var(--ym-bg-elevated);color:var(--ym-ink);text-decoration:none;transition:border-color var(--ym-dur) var(--ym-ease),background var(--ym-dur) var(--ym-ease),box-shadow var(--ym-dur) var(--ym-ease)}
 .ppt-card:hover,.ppt-card:focus-visible{border-color:var(--ym-border-md);background:var(--ym-accent-subtle)}
 .ppt-card:focus-visible{outline:2px solid var(--ym-accent);outline-offset:3px}
@@ -1822,14 +1918,22 @@ hr.ym-hr{border:none;margin:1.2rem 0;background:none}
       });
       navDiv.appendChild(a);
     });
+    var actMode = isActivityMode(C);
+    var heroTitle = trimStr(C.heroTitle);
+    var h1El = heroTitle
+      ? el('h1', {class:'ym-mast-title', text: heroTitle})
+      : el('h1', {class:'ym-mast-title', html: actMode ? '青年聚会<br>敬拜与游戏活动' : '青年聚会<br>敬拜与信息分享'});
+    var heroLede = trimStr(C.heroLede) || (actMode
+      ? '欢迎一起敬拜、参与活动，也欢迎敬拜团在这里预备本周的诗歌。'
+      : '欢迎一起敬拜、分享，也欢迎敬拜团在这里预备本周的诗歌。');
     return el('header', {class:'ym-mast ym-reveal'}, [
       el('div',{class:'ym-eyebrow'},[
         el('span',{text:'本周聚会'}),
         el('span',{class:'ym-eyebrow-dot'}),
         el('span',{text: C.week || '主日敬拜'}),
       ]),
-      el('h1', {class:'ym-mast-title', html:'青年聚会<br>敬拜与信息分享'}),
-      el('p',  {class:'ym-mast-lede', text:'欢迎一起敬拜、分享，也欢迎敬拜团在这里预备本周的诗歌。'}),
+      h1El,
+      el('p',  {class:'ym-mast-lede', text: heroLede}),
       el('div',{class:'ym-mast-meta', text: C.time || ''}),
       navDiv,
     ]);
@@ -1839,6 +1943,7 @@ hr.ym-hr{border:none;margin:1.2rem 0;background:none}
   var YM_ROMAN = ['Ⅰ','Ⅱ','Ⅲ','Ⅳ','Ⅴ','Ⅵ','Ⅶ','Ⅷ','Ⅸ','Ⅹ'];
   function buildSchedule() {
     var sched = C.schedule || [];
+    var act = getActivityInfo(C);
     var rows = sched.map(function(s, i){
       // split "12:00 – 12:30" -> big start + small end line
       var t = String(s.time || '');
@@ -1855,8 +1960,13 @@ hr.ym-hr{border:none;margin:1.2rem 0;background:none}
       var name = el('div',{class:'ym-ord-name'});
       name.appendChild(el('span',{class:'ym-ord-live', text:'正在进行'}));
       name.appendChild(document.createTextNode(ev));
-      if (C.speaker && /分享|讲道|信息/.test(ev)) {
-        name.appendChild(el('span',{class:'sub', text:'讲员 · ' + C.speaker}));
+      var customSub = trimStr(s.sub || s.subtitle || s.note);
+      if (customSub) {
+        name.appendChild(el('span',{class:'sub', text: customSub}));
+      } else if (trimStr(C.speaker) && /分享|讲道|信息/.test(ev)) {
+        name.appendChild(el('span',{class:'sub', text:'讲员 · ' + trimStr(C.speaker)}));
+      } else if (/游戏|活动/.test(ev)) {
+        if (act.title) name.appendChild(el('span',{class:'sub', text:'主题 · ' + act.title}));
       } else if (/诗歌|敬拜/.test(ev)) {
         // 主领名字在服侍分工表里（异步）；buildRoster 拿到数据后回填这个占位
         name.appendChild(el('span',{class:'sub','data-ym-lead-slot':'1',style:'display:none'}));
@@ -3536,12 +3646,19 @@ function secLabelsSnapshot(scope){
 function secLabelHorizOverlap(a,b,pad){
   return a.left<b.right+pad&&a.right>b.left-pad;
 }
+function secLabelHasVisibleText(s){
+  var str=String(s||'');
+  for(var i=0;i<str.length;i++){
+    var c=str.charCodeAt(i);
+    if(c>32&&c!==160&&c!==0x3164&&c!==0x3000)return true;
+  }
+  return false;
+}
 function secLabelCollectTextRects(container,sel){
   if(!container)return [];
   var out=[];
   container.querySelectorAll(sel).forEach(function(el){
-    var txt=(el.textContent||'').replace(/[\s\u00a0\u3164\u3000]/g,'');
-    if(!txt)return;
+    if(!secLabelHasVisibleText(el.textContent))return;
     var rg=document.createRange();rg.selectNodeContents(el);
     var r=rg.getBoundingClientRect();
     if(r.width>0.5&&r.height>0.5)out.push(r);
@@ -3590,7 +3707,8 @@ function secLabelAddPadTop(el,px){
   el.style.paddingTop=(cur+px).toFixed(1)+'px';
   el.setAttribute('data-sl-pad','1');
 }
-/* 严格模式段落/跳转标记避让：保证标记永不压到本行音符/弧/房子/和弦/歌词或相邻行元素。 */
+/* 严格模式段落/跳转标记避让：保证标记永不压到本行音符/弧/房子/和弦/歌词或相邻行元素。
+   在 fitRows 最终测量之前调用，添加在行上的 paddingTop/Bottom 会计入 natural.height 并受 A4 缩放保护。 */
 function resolveStrictLabelCollisions(scope){
   if(!scope||!scope.querySelectorAll)return;
   var allLines=Array.prototype.slice.call(scope.querySelectorAll('.sw-lline'));
@@ -5282,6 +5400,7 @@ function choralComputeArcLifts(groups, tups) {
 
 function choralResetLayout(scope) {
   if (!scope || !scope.querySelectorAll) return;
+  choralEnsureCss();
   var choralRows = scope.querySelectorAll('.sw-choral-row');
   for (var i = 0; i < choralRows.length; i++) {
     var grid = choralRows[i].querySelector('.choral-grid');
@@ -8051,6 +8170,10 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
         '@media (prefers-color-scheme:dark){html:not([data-resolved-theme="light"]) .sw-page{',
         'background:#f4efe7;box-shadow:0 12px 32px rgba(0,0,0,.24);}}',
         '.sw-page>.sw-lb{background:transparent !important;}',
+        '.sw-page *,.sw-page *::before,.sw-page *::after{letter-spacing:0 !important;}',
+        '.sw-page .p-lyric{font-weight:500;text-shadow:none;}',
+        '.sw-page .p-lyric.bold{font-weight:600;}',
+        '.sw-page .sec-label{font-family:Inter,"Noto Sans SC",-apple-system,BlinkMacSystemFont,"PingFang SC",system-ui,sans-serif;}',
         /* CECP-A4-PAGE v2：长歌压紧纵向留白(只在纸里、只在高瘦歌上加 .sw-a4-tight)。
            一律 (0,4,0) 特异度 —— 要压得过严格模式那套 .prev-seg.p-slot .p-lyric (0,3,0)。
            只动留白不动字号：字号在这里改是白改，fitRows 随后会按比例缩放，改了等于没改。
@@ -8065,7 +8188,10 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
         '.sw-page .sw-lb.sw-a4-tight .prev-row{margin-bottom:3px;padding-bottom:0;}',
         '.sw-page .sw-lb.sw-a4-tight .strict-label-row{height:0;margin:0;overflow:visible;}',
         '.sw-page .sw-lb.sw-a4-tight .strict-label-row:has(.sec-label-jump){height:16px;margin-bottom:2px;}',
-        '.sw-page .sw-lb.sw-a4-tight .jp-plain-top,.sw-page .sw-lb.sw-a4-tight .jp-bar-top{height:8px !important;}'
+        '.sw-page .sw-lb.sw-a4-tight .jp-plain-top,.sw-page .sw-lb.sw-a4-tight .jp-bar-top{height:8px !important;}',
+        '.sw-page .sw-lb.sw-a4-tight .sw-choral-row{margin-bottom:8px;}',
+        '.sw-page .sw-lb.sw-a4-tight .ch-part-gap{padding-bottom:3px;}',
+        '.sw-page .sw-lb.sw-a4-tight .ch-part-gap-solo{padding-bottom:5px;}'
       ].join('')+chip;
       document.head.appendChild(st);
     }
@@ -8417,7 +8543,7 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
       lbDiv.innerHTML = '';
       (song.sections||[]).forEach(function(sec,secIdx){
         var se=div('sw-lsec');
-        var sn=div('sw-lsec-name');sn.textContent=sec.name;se.appendChild(sn);
+        var sn=div('sw-lsec-name');sn.textContent=sec.name||'';if((sec.name||'').trim()===(song.title||'').trim())sn.style.display='none';se.appendChild(sn);
         (sec.lines||[]).forEach(function(line,lineIdx){
           var le=div('sw-lline');
           le.setAttribute('data-sec-idx',String(secIdx));
@@ -9124,11 +9250,13 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
   }
 
   /* ══════════════ Bible widget ══════════════ */
-  function buildBible() {
+  function buildBible(refOverride) {
+    var ref = trimStr(refOverride !== undefined ? refOverride : C.bibleRef);
+    if (!ref) return null;
     var w = div('');
     var bw = el('div',{class:'hb-bible'});
     bw.setAttribute('data-id','ym-bible-widget');
-    bw.setAttribute('data-default', C.bibleRef||'？');
+    bw.setAttribute('data-default', ref);
     bw.setAttribute('data-t2','NR06');
     bw.setAttribute('data-dual','1');
     w.appendChild(bw);
@@ -9207,7 +9335,7 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
     var icon = ymIcon('present');
     var preview = el('span',{class:'ppt-card-preview' + (available ? '' : ' is-unavailable'),'aria-busy':String(available)},[
       el('span',{class:'ppt-preview-fallback'},[
-        el('span',{class:'ppt-preview-eyebrow'},[icon,el('span',{text:'YOUTH · 信息分享'})]),
+        el('span',{class:'ppt-preview-eyebrow'},[icon,el('span',{text:ppt.eyebrow || 'YOUTH · 信息分享'})]),
         el('span',{class:'ppt-preview-title',text:ppt.label}),
         status
       ])
@@ -9239,13 +9367,16 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
     return preview;
   }
 
-  function buildPPT() {
-    if(C.pptUrl){
-      var label = C.pptLabel || '讲员 PPT';
+  function buildPPT(opts) {
+    var url = trimStr(opts ? opts.url : C.pptUrl);
+    var previewUrl = trimStr(opts ? opts.previewUrl : C.pptPreviewUrl);
+    var label = trimStr(opts ? opts.label : C.pptLabel) || '讲员 PPT';
+    var eyebrow = (opts && opts.eyebrow) || 'YOUTH · 信息分享';
+    if(url){
       var ic = el('span',{class:'ppt-card-ic'});
       var svgIc = ymIcon('present'); if(svgIc) ic.appendChild(svgIc); else ic.textContent = '📑';
-      return el('a',{class:'ppt-card',href:C.pptUrl,target:'_blank',rel:'noopener noreferrer'},[
-        buildPptPreview({url:C.pptUrl,previewUrl:C.pptPreviewUrl,label:label}),
+      return el('a',{class:'ppt-card',href:url,target:'_blank',rel:'noopener noreferrer'},[
+        buildPptPreview({url:url,previewUrl:previewUrl,label:label,eyebrow:eyebrow}),
         el('span',{class:'ppt-card-details'},[
           ic,
           el('span',{class:'ppt-card-main'},[
@@ -9256,6 +9387,7 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
         ])
       ]);
     }
+    if (opts && opts.omitEmpty) return null;
     return el('p',{class:'ppt-empty',text:'本周暂未提供讲员 PPT 🙏'});
   }
 
@@ -9300,9 +9432,28 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
     return wrap;
   }
 
+  function isSectionVisible(key) {
+    var actMode = isActivityMode(C);
+    var act = getActivityInfo(C);
+    switch (key) {
+      case 'flow': return Array.isArray(C.schedule) && C.schedule.length > 0;
+      case 'songs': return true;
+      case 'game': return actMode || !!(act.title || act.desc);
+      case 'message': return actMode ? !!(trimStr(C.speaker) || trimStr(C.topic)) : true;
+      case 'ppt': return !actMode;
+      case 'tutorial': return !actMode && !!trimStr(C.tutorialUrl);
+      case 'replay': return true;
+      case 'action': return true;
+      default: return true;
+    }
+  }
+
   function getSectionOrder() {
-    var defaults = ['flow', 'songs', 'message', 'ppt', 'replay', 'game', 'action'];
-    var valid = defaults.concat(['tutorial']);
+    var actMode = isActivityMode(C);
+    var defaults = actMode
+      ? ['flow', 'songs', 'game', 'message', 'replay', 'action']
+      : ['flow', 'songs', 'message', 'ppt', 'replay', 'game', 'action'];
+    var valid = ['flow', 'songs', 'message', 'ppt', 'replay', 'game', 'tutorial', 'action'];
     var raw = Array.isArray(C.sectionOrder) ? C.sectionOrder : [];
     var seen = {};
     var order = [];
@@ -9310,6 +9461,7 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
     raw.forEach(function(name){
       var key = String(name || '').toLowerCase();
       if (key === 'schedule') key = 'flow';
+      if (key === 'activity') key = 'game';
       if (!valid.includes(key) || seen[key]) return;
       seen[key] = true;
       order.push(key);
@@ -9324,7 +9476,7 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
       if (!seen[key]) order.push(key);
     });
 
-    return order;
+    return order.filter(isSectionVisible);
   }
 
   function buildFlowSection() {
@@ -9350,13 +9502,19 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
     frag.appendChild(anchor('ym-message'));
     frag.appendChild(secTitle('📖 圣经分享', 'is-featured'));
     var metaDiv = div('ym-block is-featured ym-message-soft ym-tilt ym-reveal');
-    metaDiv.innerHTML =
-      '<div class="ym-meta is-featured">' +
-        '<div class="ym-meta-row"><span class="ym-meta-label">讲员</span><span class="ym-meta-value">' + (C.speaker||'—') + '</span></div>' +
-        '<div class="ym-meta-row"><span class="ym-meta-label">主题</span><span class="ym-meta-value">' + (C.topic||'—') + '</span></div>' +
-      '</div>';
+    var metaInner = div('ym-meta is-featured');
+    metaInner.appendChild(div('ym-meta-row', [
+      el('span', {class:'ym-meta-label', text:'讲员'}),
+      el('span', {class:'ym-meta-value', text: trimStr(C.speaker) || '—'})
+    ]));
+    metaInner.appendChild(div('ym-meta-row', [
+      el('span', {class:'ym-meta-label', text:'主题'}),
+      el('span', {class:'ym-meta-value', text: trimStr(C.topic) || '—'})
+    ]));
+    metaDiv.appendChild(metaInner);
     frag.appendChild(metaDiv);
-    frag.appendChild(buildBible());
+    var bible = buildBible();
+    if (bible) frag.appendChild(bible);
     return frag;
   }
 
@@ -9393,11 +9551,62 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
 
   function buildGameSection() {
     var frag = document.createDocumentFragment();
+    var act = getActivityInfo(C);
+    var actMode = isActivityMode(C);
     frag.appendChild(anchor('ym-game'));
     frag.appendChild(secTitle('🎮 游戏活动', 'is-featured'));
     var gameDiv = div('ym-block is-featured ym-game-soft ym-tilt ym-reveal');
-    gameDiv.appendChild(el('p',{class:'ym-feature-copy',text:C.gameText}));
+    if (act.title) {
+      var meta = div('ym-meta is-featured');
+      meta.appendChild(div('ym-meta-row', [
+        el('span', {class:'ym-meta-label', text:'活动'}),
+        el('span', {class:'ym-meta-value', text: act.title})
+      ]));
+      if (act.desc) {
+        meta.appendChild(div('ym-meta-row', [
+          el('span', {class:'ym-meta-label', text:'简介'}),
+          el('span', {class:'ym-meta-value ym-meta-desc', text: act.desc})
+        ]));
+      }
+      gameDiv.appendChild(meta);
+    } else if (act.desc) {
+      gameDiv.appendChild(el('p',{class:'ym-feature-copy',text:act.desc}));
+    } else {
+      gameDiv.appendChild(el('p',{class:'ym-feature-copy',text:'本周为青年团契游戏活动，欢迎大家一起来参与！'}));
+    }
     frag.appendChild(gameDiv);
+
+    if (actMode && act.bibleRef) {
+      var bibleNode = buildBible(act.bibleRef);
+      if (bibleNode) {
+        frag.appendChild(el('div', {class:'ym-sub-h', text:'活动经文'}));
+        frag.appendChild(bibleNode);
+      }
+    }
+
+    if (actMode && act.rulesUrl) {
+      var pptNode = buildPPT({
+        url: act.rulesUrl,
+        previewUrl: act.rulesPreviewUrl,
+        label: act.rulesLabel,
+        eyebrow: 'YOUTH · 游戏活动',
+        omitEmpty: true
+      });
+      if (pptNode) {
+        frag.appendChild(el('div', {class:'ym-sub-h', text:'活动规则'}));
+        frag.appendChild(pptNode);
+      }
+    }
+
+    if (actMode && act.videoUrl) {
+      var videoHeading = ymSplitLabel(act.videoTitle).text || '游戏规则视频';
+      frag.appendChild(el('div', {class:'ym-sub-h', text: videoHeading}));
+      var wrap = div('ym-iframe-wrap');
+      var iframe = el('iframe',{src:normalizeVideoUrl(act.videoUrl),allowfullscreen:'true',allow:'accelerometer;clipboard-write;encrypted-media;gyroscope;picture-in-picture'});
+      wrap.appendChild(iframe);
+      frag.appendChild(wrap);
+    }
+
     return frag;
   }
 
