@@ -15,7 +15,6 @@ import crypto from "node:crypto";
    漏掉它们不会报错，只会在"断网 + 用户点了变调/投影"时静默失败 —— 最难查的那种。 */
 
 const SCAN_INVISIBLE = [
-  "./fonts/MaShanZheng-Regular.ttf",
   "./soundtouch-processor.js",
   "./projection.html",
   "./olive-fellowship-logo.png",
@@ -87,7 +86,7 @@ function precacheManifest() {
          用户不会卡在旧壳上。忘记手动 bump 版本号这个坑从此消失。 */
       const stamp = crypto.createHash("sha256")
         .update(list.join("\n"))
-        .update(all.map((f) => `${f}:${fs.statSync(path.join(dist, f)).size}`).sort().join("\n"))
+        .update(all.map((f) => `${f}:${crypto.createHash("sha256").update(fs.readFileSync(path.join(dist, f))).digest("hex").slice(0, 12)}`).sort().join("\n"))
         .digest("hex").slice(0, 10);
 
       let sw = fs.readFileSync(swPath, "utf8");

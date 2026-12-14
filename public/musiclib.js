@@ -463,7 +463,7 @@
   let toneFilter=[];
   let speedFilter='全部';
   let eraFilter='全部';
-  let songs=[],query='',sourceFilter='全部',intentFilter='全部',albumFilter='全部',_activeDetailSongId='',_detailReturnScroll=0;
+  let songs=[],query='',sourceFilter='全部',intentFilter='全部',albumFilter='全部',_activeDetailSongId='',_activeDetailKey='',_detailReturnScroll=0;
   let searchHistory=loadSearchHistory(),_searchHistoryTimer=null;
   let _filterItemQuery='';
   let _apLoaded=false,_ap=null;
@@ -822,15 +822,28 @@
         </div>
         <button class="ml-audio-panel-head-btn ml-motion-close-btn" id="ml-audio-panel-close" type="button" aria-label="关闭 CECP Transpose">${icon('close',22)}</button>
       </div>
-      <button id="ml-audio-panel-play" type="button">
+      <button id="ml-audio-panel-play" type="button" hidden>
         <span>开始播放</span>
         <span id="ml-audio-panel-play-icon">${icon('circlePlay',21)}</span>
       </button>
+      <div id="ml-audio-panel-scrub">
+        <div class="ml-audio-panel-scrub-head">
+          <strong id="ml-audio-panel-song-title">未加载音频</strong>
+          <span id="ml-audio-panel-scrub-time">0:00 / 0:00</span>
+        </div>
+        <div class="ml-audio-panel-seek-wrap">
+          <div id="ml-audio-panel-ab-range" hidden></div>
+          <input id="ml-audio-panel-seek" type="range" min="0" max="1000" step="1" value="0" aria-label="音频播放进度">
+        </div>
+      </div>
       <div class="ml-audio-panel-row" data-control="transpose">
         <div class="ml-audio-panel-rowtop">
           <span>半音变调</span>
           <strong id="ml-audio-transpose-value">0</strong>
-          <button id="ml-audio-transpose-reset" class="ml-ap-icon-btn ml-ap-motion-reset" type="button" aria-label="重置半音">${icon('rotateCcw',20)}</button>
+          <div class="ml-audio-row-actions">
+            <button id="ml-audio-transpose-sync" class="ml-audio-sync-btn" type="button" hidden title="同步当前歌谱调性">同步谱调</button>
+            <button id="ml-audio-transpose-reset" class="ml-ap-icon-btn ml-ap-motion-reset" type="button" aria-label="重置半音">${icon('rotateCcw',20)}</button>
+          </div>
         </div>
         <div class="ml-audio-panel-control">
           <button id="ml-audio-transpose-down" class="ml-ap-icon-btn ml-ap-motion-minus" type="button" aria-label="降半音">${icon('minus',22)}</button>
@@ -858,16 +871,15 @@
         </div>
         <div class="ml-audio-panel-control">
           <button id="ml-audio-speed-down" class="ml-ap-icon-btn ml-ap-motion-minus" type="button" aria-label="降低速度">${icon('minus',22)}</button>
-          <input id="ml-audio-speed-range" type="range" min="25" max="400" step="5" value="100">
+          <input id="ml-audio-speed-range" type="range" min="50" max="150" step="5" value="100">
           <button id="ml-audio-speed-up" class="ml-ap-icon-btn ml-ap-motion-plus" type="button" aria-label="提高速度">${icon('plus',22)}</button>
         </div>
         <div class="ml-audio-speed-presets" aria-label="常用速度">
-          <button type="button" data-speed="0.5">50%</button>
           <button type="button" data-speed="0.75">75%</button>
+          <button type="button" data-speed="0.85">85%</button>
           <button type="button" data-speed="1">100%</button>
+          <button type="button" data-speed="1.15">115%</button>
           <button type="button" data-speed="1.25">125%</button>
-          <button type="button" data-speed="1.5">150%</button>
-          <button type="button" data-speed="2">200%</button>
         </div>
       </div>
       <div class="ml-audio-panel-row" data-control="loop">
@@ -884,8 +896,11 @@
             <button id="ml-audio-loop-swap" class="ml-ap-icon-btn ml-ap-motion-swap ml-loop-action-btn" type="button" aria-label="交换 A/B 点">
               ${icon('arrowLeftRight',19)}<span class="ml-loop-action-label">交换</span>
             </button>
-            <button id="ml-audio-reset-all" class="ml-ap-icon-btn ml-ap-motion-reset ml-loop-action-btn" type="button" aria-label="恢复全部练习设置">
-              ${icon('rotateCcw',19)}<span class="ml-loop-action-label">恢复</span>
+            <button id="ml-audio-loop-reset" class="ml-ap-icon-btn ml-ap-motion-reset ml-loop-action-btn" type="button" aria-label="清空 A/B 循环点">
+              ${icon('close',19)}<span class="ml-loop-action-label">清空</span>
+            </button>
+            <button id="ml-audio-reset-all" class="ml-ap-icon-btn ml-ap-motion-reset ml-loop-action-btn" type="button" aria-label="重置全部变调、速度与循环设置">
+              ${icon('rotateCcw',19)}<span class="ml-loop-action-label">全部重置</span>
             </button>
           </div>
         </div>
@@ -910,10 +925,11 @@
         <button id="ml-audio-panel-back" class="ml-ap-icon-btn ml-ap-motion-left" type="button" aria-label="后退">${icon('rewind',21)}</button>
         <button id="ml-audio-panel-main" class="ml-ap-icon-btn ml-ap-motion-main" type="button" aria-label="播放或暂停">${icon('play',21)}</button>
         <button id="ml-audio-panel-forward" class="ml-ap-icon-btn ml-ap-motion-right" type="button" aria-label="前进">${icon('fastForward',21)}</button>
-        <button id="ml-audio-panel-help" class="ml-ap-icon-btn ml-ap-motion-help" type="button" aria-label="帮助">${icon('circleHelp',21)}</button>
+        <button id="ml-audio-panel-next" class="ml-ap-icon-btn ml-ap-motion-right" type="button" data-i18n-label="player.next" aria-label="下一首">${icon('skipForward',21)}</button>
+        <button id="ml-audio-panel-help" class="ml-ap-icon-btn ml-ap-motion-help" type="button" aria-label="保存播放诊断报告" title="保存播放诊断报告">${icon('circleHelp',21)}</button>
       </div>
       <div id="ml-audio-panel-time">00:00 / 00:00</div>
-      <div id="ml-audio-panel-status">Start media...</div>
+      <div id="ml-audio-panel-status">未加载音频</div>
     </section>
     <div id="ml-bottom-chrome">
     <div id="ml-nowbar" aria-label="正在播放">
@@ -1225,8 +1241,10 @@
       close:()=>setFilterPanelOpen(false) },
     /* 移调面板：以前整个漏了。这里不去手改 class，而是点回那颗 .sw-tog——
        开关本来就是同一颗按钮，走它的 click 才能顺带同步按钮高亮和 fitRows 重排。 */
-    { name:'移调面板',       open:()=>!!root.querySelector('.sw-wrap > .sw-panel.open'),
-      close:()=>root.querySelector('.sw-wrap > .sw-panel.open')?.closest('.sw-wrap')?.querySelector('.sw-tog')?.click() },
+    { name:'移调面板',       open:()=>!!root.querySelector('.sw-wrap > .sw-panel.open:not(.ml-structured-only), .sw-wrap > .sw-panel.ml-structured-only.show-key-controls'),
+      close:()=>root.querySelector('.sw-wrap > .sw-panel.open:not(.ml-structured-only), .sw-wrap > .sw-panel.ml-structured-only.show-key-controls')?.closest('.sw-wrap')?.querySelector('.sw-tog')?.click() },
+    { name:'节拍器',         open:()=>{const p=detail?.querySelector('.ml-met-pop');return !!(p&&!p.hidden);},
+      close:()=>{detail?.querySelectorAll('.ml-met-pop').forEach(p=>{p.hidden=true;});detail?.querySelector('[data-act="metro"]')?.classList.remove('is-on');} },
     { name:'歌曲详情',       open:()=>detail?.classList.contains('open'), close:()=>closeDetail() },
   ];
 
@@ -1349,35 +1367,82 @@
       const raw=String(value||'');
       return (song.align==='strict'?CecpStrictAlign.strictLyricPlain(raw):spStripTokens(raw)).replace(/[ㅤ　]+/g,'').replace(/ {2,}/g,' ').trim();
     };
+    const voltaNums=cell=>{
+      const m=String(cell?.n||'').match(/\[v(\d+(?:[.,、-]\d+)*|:\s*[^\s\]]+)/);
+      if(!m)return null;
+      return (m[1].match(/\d+/g)||[]).map(Number).filter(n=>n>0);
+    };
+    const rowSegs=row=>(typeof choralPrimaryLyricSegs==='function')?choralPrimaryLyricSegs(row):(Array.isArray(row)?row:(Array.isArray(row?.line)?row.line:[]));
     const parts=[];
     for(const section of song.sections||[]){
       let part={name:labelName(section.name)||(section.name!==song.title?section.name:'')||'歌词',rows:[]};
       const change=name=>{if(part.rows.length)parts.push(part);part={name,rows:[]};};
       for(const row of section.lines||[]){
-        const cells=choralPrimaryLyricSegs(row);
-        const leading=cells.find(cell=>cell?.style!=='jump'&&Number.isFinite(cell?.dx)&&cell.dx<=32&&labelName(cell.label));
+        const cells=rowSegs(row);
+        const leading=cells.find(cell=>cell?.style!=='jump'&&Number.isFinite(cell?.dx)&&cell.dx<=100&&labelName(cell.label));
         if(leading)change(labelName(leading.label));
+        const trailingIdx=cells.findIndex(cell=>cell!==leading&&cell?.style!=='jump'&&typeof cell?.label==='string'&&labelName(cell.label));
+        const hasLyricAfterTrailing=trailingIdx>=0&&cells.slice(trailingIdx+1).some(c=>c&&typeof c==='object'&&typeof c.label!=='string');
+        let splitIdx=-1;
+        if(trailingIdx>0&&!hasLyricAfterTrailing){
+          for(let ci=trailingIdx-1;ci>=1;ci--){
+            const prev=cells[ci-1];
+            if(prev&&typeof prev==='object'&&/(\|\||:\||\]v)/.test(String(prev.n||'')+' '+String(prev.b||''))){
+              splitIdx=ci;
+              break;
+            }
+          }
+        }
         let buffer=[];
         const flush=()=>{if(buffer.length){part.rows.push(buffer);buffer=[];}};
-        for(const cell of cells){
-          if(!cell||typeof cell!=='object')continue;
+        cells.forEach((cell,idx)=>{
+          if(!cell||typeof cell!=='object')return;
+          if(idx===splitIdx){
+            flush();
+            change(labelName(cells[trailingIdx].label));
+          }
           if(typeof cell.label==='string'){
             const name=cell.style==='jump'?'':labelName(cell.label);
-            if(name&&cell!==leading){flush();change(name);}
+            if(name&&cell!==leading&&idx!==trailingIdx){flush();change(name);}
           }else buffer.push(cell);
-        }
+        });
         flush();
       }
       if(part.rows.length)parts.push(part);
     }
     const result=[];
     for(const part of parts){
-      const keys=songLyricKeys(Object.assign({},...part.rows.flat()));
+      const allCells=part.rows.flat();
+      const keys=songLyricKeys(Object.assign({},...allCells));
       const lanes=keys.filter(key=>part.rows.some(row=>row.some(cell=>clean(cell[key]))));
+      const hasV1=allCells.some(c=>{const v=voltaNums(c);return v&&v.includes(1)&&clean(c.lyric);});
+      const hasV2=allCells.some(c=>{const v=voltaNums(c);return v&&v.some(n=>n>=2)&&(clean(c.lyric2)||clean(c.lyric));});
+      const pairedVolta=lanes.length>1&&hasV1&&hasV2;
       for(const key of lanes){
-        const lines=part.rows.map(row=>row.map(cell=>clean(cell[key]??cell.lyric)).reduce((text,next)=>text+(/[a-z0-9]$/i.test(text)&&/^[a-z0-9]/i.test(next)?' ':'')+next,'').trim()).filter(Boolean);
-        if(!lines.length)continue;
         const stanza=keys.indexOf(key)+1;
+        const rawLines=part.rows.map(row=>{
+          const rowHasLaneKey=row.some(c=>clean(c[key]));
+          const rowIsIntroPickup=row.some(c=>{const cv=voltaNums(c);return cv&&cv.includes(1)&&!clean(c.lyric);})&&!row.some(c=>clean(c.lyric2));
+          return row.map(cell=>{
+            let v=pairedVolta?voltaNums(cell):null;
+            if(rowIsIntroPickup&&v&&v.includes(2)&&!v.includes(1))v=[1];
+            if(v&&v.length&&!v.includes(stanza))return '';
+            const primary=clean(cell[key]);
+            let text=(v&&v.length&&v.includes(stanza))?(primary||clean(cell.lyric)):(primary||(!rowHasLaneKey?clean(cell.lyric):''));
+            if(v&&v.includes(1)&&stanza===1&&/:[\|]/.test(String(cell.n||''))){
+              text=text.replace(/([。！？!?\.]+)[\s\u3000]*[\u4e00-\u9fa5]{1,3}$/,'$1');
+            }
+            return text;
+          }).reduce((text,next)=>text+(/[a-z0-9]$/i.test(text)&&/^[a-z0-9]/i.test(next)?' ':'')+next,'').trim();
+        }).filter(Boolean);
+        const lines=[];
+        for(let i=0;i<rawLines.length;i++){
+          const cur=rawLines[i];
+          if(/^[\u4e00-\u9fa5]{1,2}$/.test(cur)&&i+1<rawLines.length){
+            rawLines[i+1]=cur+rawLines[i+1];
+          }else lines.push(cur);
+        }
+        if(!lines.length)continue;
         result.push({name:part.name+(lanes.length>1?' · 第'+stanza+'段':''),lines});
       }
     }
@@ -5030,6 +5095,7 @@
     // 关详情页时把节拍器弹窗一并收起：详情体虽然每首歌重建，
     // 但同一首歌再打开时不该还停在上次开着的状态。
     detail.querySelectorAll('.ml-met-pop').forEach((p)=>{p.hidden=true;});
+    detail.querySelectorAll('[data-act="metro"].is-on').forEach((c)=>{c.classList.remove('is-on');});
     _mpSetExpanded(false);
     detail.classList.remove('open');
     root.classList.remove('ml-has-detail-open');
@@ -5040,6 +5106,7 @@
     if(overlay) overlay.style.opacity='';
     _detailStatePushed=false;
     _activeDetailSongId='';
+    _activeDetailKey='';
     _detailReturnPlayer=false;
     if(returnToPlayer){
       _mpExpanded=true;
@@ -5269,14 +5336,37 @@
         const cached=await readSongCatalog();
         if(cached.length)publishSongCatalog(cached,true);
       }
-      const res=await fetch(GITHUB_API+'?t='+Date.now(),{cache:'no-store'});
-      if(!res.ok)throw new Error('Song list request failed');
-      const files=await res.json();
+      let files=null,workerCommitSha='';
+      if(GITHUB_API.includes('api.github.com/repos/CYE04/songs')&&typeof location!=='undefined'&&/^https?:$/.test(location.protocol)){
+        try{
+          const ac=typeof AbortController!=='undefined'?new AbortController():null;
+          const t=ac?setTimeout(()=>ac.abort(),2500):0;
+          const mRes=await fetch('./api/catalog-meta'+(opts.refresh?'?refresh=1':''),{cache:opts.refresh?'no-store':'default',signal:ac?.signal});
+          if(t)clearTimeout(t);
+          if(mRes.ok){
+            const ct=mRes.headers.get('content-type')||'';
+            if(ct.includes('application/json')){
+              const meta=await mRes.json();
+              if(meta&&Array.isArray(meta.files)&&meta.files.length){
+                files=meta.files;
+                if(typeof meta.commitSha==='string'&&/^[0-9a-f]{40}$/i.test(meta.commitSha))workerCommitSha=meta.commitSha;
+              }
+            }
+          }
+        }catch(_){}
+      }
+      if(!files){
+        const res=await fetch(GITHUB_API+'?t='+Date.now(),{cache:'no-store'});
+        if(!res.ok)throw new Error('Song list request failed');
+        files=await res.json();
+      }
       const jsons=files.filter(f=>f.name.endsWith('.json')&&f.name!=='test.json');
       const prevMap=new Map(songCatalogEntries.map(e=>[e.name,e]));
       const hasRealChanges=GITHUB_API.includes('api.github.com/repos/CYE04/songs')&&jsons.some(f=>f.sha&&/^[0-9a-f]{40}$/i.test(f.sha)&&(!prevMap.get(f.name)||prevMap.get(f.name).sha!==f.sha));
       let rawBase=RAW_BASE;
-      if(hasRealChanges){
+      if(hasRealChanges&&workerCommitSha){
+        rawBase='https://raw.githubusercontent.com/CYE04/songs/'+workerCommitSha+'/';
+      }else if(hasRealChanges){
         try{
           const cRes=await fetch('https://api.github.com/repos/CYE04/songs/commits/main?t='+Date.now(),{cache:'no-store'});
           if(cRes.ok){
@@ -5330,7 +5420,7 @@
       for(const sec of s.sections||[]){
         const lanes=[];
         for(const line of sec.lines||[]){
-          const arr=choralLineLyricSegs(line);
+          const arr=(typeof choralLineLyricSegs==='function')?choralLineLyricSegs(line):(Array.isArray(line)?line:(Array.isArray(line?.line)?line.line:[]));
           arr.forEach(seg=>songLyricKeys(seg).forEach((key,i)=>{
             const value=s.align==='strict'?CecpStrictAlign.strictLyricPlain(seg[key]):seg[key];
             lanes[i]=(lanes[i]||'')+norm(value);
@@ -6348,6 +6438,48 @@
       if(img.complete&&img.naturalWidth===0) applyFallback();
     });
 
+    box.querySelectorAll('.ml-shelf-art img:not([data-art-initial])').forEach(img=>{
+      img.addEventListener('error',()=>{
+        if(!img.parentElement) return;
+        const span=document.createElement('span');
+        span.className='ml-art-fallback';
+        span.textContent='♪';
+        img.replaceWith(span);
+      },{once:true});
+    });
+
+    box.querySelectorAll('.ml-shelf').forEach(shelf=>{
+      const head=shelf.querySelector('.ml-shelf-head');
+      const row=shelf.querySelector('.ml-shelf-row');
+      const more=head?.querySelector('.ml-shelf-more');
+      if(!head||!row||!more||head.querySelector('.ml-shelf-head-actions')) return;
+      const actions=document.createElement('div');
+      actions.className='ml-shelf-head-actions';
+      const nav=document.createElement('div');
+      nav.className='ml-shelf-nav';
+      nav.innerHTML=`<button class="ml-shelf-scroll-btn" type="button" data-shelf-dir="-1" aria-label="向左浏览">${icon('chevronLeft',15)}</button><button class="ml-shelf-scroll-btn" type="button" data-shelf-dir="1" aria-label="向右浏览">${icon('chevronRight',15)}</button>`;
+      const prevBtn=nav.children[0],nextBtn=nav.children[1];
+      const syncScrollBtns=()=>{
+        const max=Math.max(0,row.scrollWidth-row.clientWidth);
+        nav.hidden=max<=8;
+        if(nav.hidden) return;
+        prevBtn.disabled=row.scrollLeft<=4;
+        nextBtn.disabled=row.scrollLeft>=max-4;
+      };
+      nav.addEventListener('click',e=>{
+        const btn=e.target.closest('.ml-shelf-scroll-btn');
+        if(!btn||btn.disabled) return;
+        const dir=Number(btn.dataset.shelfDir)||1;
+        const step=Math.max(240,Math.round(row.clientWidth*0.78));
+        row.scrollBy({left:dir*step,behavior:'smooth'});
+      });
+      row.addEventListener('scroll',syncScrollBtns,{passive:true});
+      window.addEventListener('resize',syncScrollBtns,{passive:true});
+      requestAnimationFrame(syncScrollBtns);
+      more.replaceWith(actions);
+      actions.append(nav,more);
+    });
+
     box.querySelectorAll('[data-shelf-filter]').forEach(btn=>{
       btn.addEventListener('click',()=>{
         setView('library');
@@ -6724,8 +6856,8 @@
     const toLibrary=mode==='library';
     syncNavActive(toLibrary?'library':'home');
     setView(toLibrary?'library':'home');
-    if(!toLibrary) mlScroller().scrollTo({top:0,behavior:'smooth'});
-    setIntentFilter('全部',{clearQuery:!toLibrary,resetSource:!toLibrary,scrollList:toLibrary});
+    mlScroller().scrollTo({top:0,behavior:toLibrary?'auto':'smooth'});
+    setIntentFilter('全部',{clearQuery:!toLibrary,resetSource:!toLibrary,scrollList:false});
   }
   function hi(t,q){
     if(!q||!t)return t||'';
@@ -13322,7 +13454,7 @@ var ChordEngine=(function(){
           self._stopBass();self._bassScale=this.value;self._renderBass(self._store.getState().entry.def);
         });
         this._shadow.querySelector('.bass-stop').addEventListener('click',function(){self._stopBass();});
-        this._onKey=function(e){if(e.key==='Escape')self.close();};
+        this._onKey=function(e){if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();self.close();}};
         this._els.pianoPlay.addEventListener('click',function(){
           var st=self._store.getState();
           if(!st.entry)return;
@@ -13356,7 +13488,7 @@ var ChordEngine=(function(){
         this._stopBass();
         syncThemeVars(this);
         this._store.setState({entry:entry,visible:true});
-        document.addEventListener('keydown',this._onKey);
+        window.addEventListener('keydown',this._onKey,true);
         this.dispatchEvent(new CustomEvent('chord-open',{detail:entry.def.symbol}));
         return true;
       }
@@ -13366,7 +13498,7 @@ var ChordEngine=(function(){
         this._stopBass();
         AudioEngine.stopAll();
         this._store.setState({visible:false});
-        document.removeEventListener('keydown',this._onKey);
+        window.removeEventListener('keydown',this._onKey,true);
         this.dispatchEvent(new CustomEvent('chord-close',{detail:null}));
       }
       _stopBass(){
@@ -13946,6 +14078,7 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
 
   let _mpAudioCtx=null,_mpPitchGraph=null,_mpPitchGraphPromise=null,_mpPitchGraphFailed=false,_mpPitchSemi=0,_mpFinePitch=0,_mpSpeed=1,_mpPitchMode='off',_mpPitchStore=null,_mpPitchWarned=false;
   let _mpAbLoop=false,_mpLoopA=0,_mpLoopB=30,_mpPanelOpen=false;
+  let _mpLastUserSpeedAt=0,_mpLastUserSpeedVal=1,_mpLastRateWarnAt=0;
   const MP_PITCH_KEY='cecp:musiclib:audio-pitch:v1';
   const MP_PITCH_MIN=-12;
   const MP_PITCH_MAX=12;
@@ -14041,13 +14174,25 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
     });
     const set=(id,val)=>{ const el=$(id); if(el) el.textContent=val; };
     const setVal=(id,val)=>{ const el=$(id); if(el) el.value=String(val); };
-    set('ml-audio-transpose-value',_mpPitchText(trans));
+    const song=_mpSongs[_mpIdx]||{};
+    const origKey=song.origKey?String(song.origKey).trim():'';
+    const targetAudioKey=origKey?trKeyName(origKey,trans):'';
+    const transLabel=targetAudioKey?(trans===0?`0 · 原调 ${origKey}`:`${_mpPitchText(trans)} · ${targetAudioKey}`):_mpPitchText(trans);
+    set('ml-audio-transpose-value',transLabel);
     set('ml-audio-pitch-value',_mpFinePitchText(fine));
     set('ml-audio-speed-value',_mpSpeedText(speed));
     setVal('ml-audio-transpose-range',trans);
     setVal('ml-audio-pitch-range',fine);
-    setVal('ml-audio-speed-range',Math.round(speed*100));
-    const song=_mpSongs[_mpIdx]||{};
+    setVal('ml-audio-speed-range',Math.max(50,Math.min(150,Math.round(speed*100))));
+    const syncBtn=$('ml-audio-transpose-sync');
+    if(syncBtn){
+      const canSync=!!(_activeDetailSongId&&song.id===_activeDetailSongId&&_activeDetailKey&&origKey&&targetAudioKey&&_activeDetailKey!==targetAudioKey);
+      syncBtn.hidden=!canSync;
+      if(canSync){
+        syncBtn.textContent='同步 '+_activeDetailKey+'调';
+        syncBtn.title=`将音频变调同步为当前歌谱调性（${_activeDetailKey}）`;
+      }
+    }
     const bpm=parseInt(song.bpm,10);
     set('ml-audio-tempo-value',bpm?`${Math.round(bpm*speed)} bpm`:'— bpm');
     const transRow=document.querySelector('#ml-audio-panel .ml-audio-panel-row[data-control="transpose"]');
@@ -14237,6 +14382,8 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
   }
   function _mpSetSpeed(value,save=true){
     _mpSpeed=_mpClampSpeed(value);
+    _mpLastUserSpeedAt=Date.now();
+    _mpLastUserSpeedVal=_mpSpeed;
     if(save){
       const song=_mpSongs[_mpIdx];
       _mpSaveSongPitch(song&&song.id,_mpPitchSemi);
@@ -15077,10 +15224,29 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
   }
   function _mpSyncPanelTime(){
     const time=$('ml-audio-panel-time');
-    if(!time) return;
     const cur=_mpAudio?(_mpAudio.currentTime||0):0;
     const dur=_mpAudio?(_mpAudio.duration||0):0;
-    time.textContent=`${_mpFmt(cur)} / ${_mpFmt(dur)}`;
+    const text=`${_mpFmt(cur)} / ${_mpFmt(dur)}`;
+    if(time) time.textContent=text;
+    const scrubTime=$('ml-audio-panel-scrub-time');
+    if(scrubTime) scrubTime.textContent=text;
+    const seek=$('ml-audio-panel-seek');
+    if(seek){
+      const hasDur=isFinite(dur)&&dur>0;
+      seek.disabled=!hasDur;
+      if(!seek.matches(':active')) seek.value=hasDur?String(Math.round((Math.max(0,Math.min(dur,cur))/dur)*1000)):'0';
+    }
+    const ab=$('ml-audio-panel-ab-range');
+    if(ab){
+      const hasAb=_mpAbLoop&&_mpLoopIsValid()&&isFinite(dur)&&dur>0;
+      ab.hidden=!hasAb;
+      if(hasAb){
+        const a=Math.max(0,Math.min(100,(_mpLoopA/dur)*100));
+        const b=Math.max(a,Math.min(100,(_mpLoopB/dur)*100));
+        ab.style.left=a.toFixed(2)+'%';
+        ab.style.width=Math.max(1,b-a).toFixed(2)+'%';
+      }
+    }
   }
   function _mpLoopIsValid(){
     return Number.isFinite(_mpLoopA)&&Number.isFinite(_mpLoopB)&&_mpLoopB>_mpLoopA;
@@ -15108,9 +15274,14 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
       main.innerHTML=playing?icon('pause',21):icon('play',21);
       main.classList.toggle('is-playing',playing);
     }
+    const titleEl=$('ml-audio-panel-song-title');
+    if(titleEl){
+      const curSong=_mpSongs[_mpIdx]||_mpCurrentSong;
+      titleEl.textContent=has&&curSong?(curSong.title||'未命名诗歌'):'未加载音频';
+    }
     if(status){
-      const mode=_mpPitchMode==='pro'?'SoundTouch active':(_mpPitchMode==='loading'?'Starting processor...':(_mpPitchMode==='limited'?'Processor unavailable':'Start media...'));
-      status.textContent=has ? mode : 'Start media...';
+      const mode=_mpPitchMode==='pro'?'SoundTouch 独立变调已启用':(_mpPitchMode==='loading'?'正在启动变调引擎…':(_mpPitchMode==='limited'?'独立变调不可用（原生播放）':(playing?'原声播放中':'已暂停')));
+      status.textContent=has ? mode : '未加载音频';
     }
     const loopBtn=$('ml-audio-loop-toggle');
     if(loopBtn){
@@ -15341,6 +15512,10 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
   function _mpSyncPlaybackRate(){
     if(!_mpAudio)return;
     const rate=_mpClampSpeed(_mpAudio.playbackRate);
+    if(typeof _mpLastUserSpeedAt==='number'&&_mpLastUserSpeedAt&&Date.now()-_mpLastUserSpeedAt<600&&Math.abs(rate-_mpLastUserSpeedVal)>0.01&&(typeof _mpLastRateWarnAt!=='number'||Date.now()-_mpLastRateWarnAt>30000)){
+      _mpLastRateWarnAt=Date.now();
+      showToast('检测到浏览器倍速扩展正在覆盖播放速度，请将本站加入插件排除列表');
+    }
     if(Math.abs(rate-_mpSpeed)>.001){_mpSpeed=rate;_mpApplyPitch();}
     _mpSyncMediaSession();
   }
@@ -15569,6 +15744,21 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
     $('ml-audio-panel-prev')?.addEventListener('click',()=>_mpPlayIdx(_mpIdx-1,true));
     $('ml-audio-panel-back')?.addEventListener('click',()=>{ if(_mpAudio?.src) _mpAudio.currentTime=Math.max(0,(_mpAudio.currentTime||0)-5); });
     $('ml-audio-panel-forward')?.addEventListener('click',()=>{ if(_mpAudio?.src) _mpAudio.currentTime=Math.min(_mpAudio.duration||1e9,(_mpAudio.currentTime||0)+5); });
+    $('ml-audio-panel-next')?.addEventListener('click',()=>_mpPlayIdx(_mpNextIdxFrom(_mpIdx),true));
+    $('ml-audio-panel-seek')?.addEventListener('input',e=>{
+      const dur=_mpAudio?.duration;
+      if(!_mpAudio?.src||!isFinite(dur)||dur<=0) return;
+      _mpAudio.currentTime=(Math.max(0,Math.min(1000,Number(e.target.value)||0))/1000)*dur;
+      _mpSyncPanelTime();
+    });
+    $('ml-audio-transpose-sync')?.addEventListener('click',()=>{
+      const song=_mpSongs[_mpIdx];
+      if(!song||!song.origKey||!_activeDetailKey) return;
+      const o=NOTE_MAP[parseKeyName(song.origKey).root], t=NOTE_MAP[parseKeyName(_activeDetailKey).root];
+      if(o===undefined||t===undefined) return;
+      const st=(t-o+18)%12-6;
+      _mpSetPitch(st,true);
+    });
     $('ml-audio-panel-help')?.addEventListener('click',()=>showToastAction('熄屏中断后请保存诊断','保存播放诊断',_mpSavePlaybackReport,12000));
     $('ml-audio-transpose-down')?.addEventListener('click',()=>_mpNudgePitch(-1));
     $('ml-audio-transpose-up')?.addEventListener('click',()=>_mpNudgePitch(1));
@@ -16207,6 +16397,8 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
     const scoreImages=normalizeScoreImages(s);
     const hasImageScore=scoreImages.length>0;
     let curKey=songState.lastKey||s.origKey||'C';
+    _activeDetailKey=curKey;
+    if(_mpPanelOpen&&_mpCurrentSong&&_mpCurrentSong.id===s.id)_mpSetPitchUi(_mpPitchSemi,_mpPitchMode);
     let preferFlat=needFlat(parseKeyName(curKey).root,parseKeyName(curKey).suf);
 
     const wrap=document.createElement('div');wrap.className='sw-wrap';
@@ -16265,7 +16457,7 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
     const practiceRow=document.createElement('div');
     practiceRow.className='ml-practice-row';
     practiceRow.innerHTML=`
-      <button type="button" class="ml-practice-chip is-primary" data-act="key" aria-label="移调面板">
+      <button type="button" class="ml-practice-chip" data-act="key" ${hasRenderedScore?'':'disabled'} aria-label="移调面板">
         ${icon('arrowLeftRight',15)}<span>移调</span>
       </button>
       <button type="button" class="ml-practice-chip" data-act="tempo" ${hasSongAudio(s)?'':'disabled'} aria-label="音频变调与变速">
@@ -16278,14 +16470,22 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
       ${ML_EMBED?'':`<button type="button" class="ml-practice-chip" data-act="tools" aria-label="打开工具箱" aria-haspopup="dialog">
         ${icon('tools',15)}<span data-i18n="nav.tools">工具箱</span>
       </button>`}`;
+    function syncKeyChip(){
+      const chip=practiceRow.querySelector('[data-act="key"]');
+      if(!chip) return;
+      const expanded=panel.classList.contains('ml-structured-only')
+        ?panel.classList.contains('show-key-controls')
+        :togBtn.classList.contains('on');
+      chip.classList.toggle('is-on',expanded);
+      chip.classList.toggle('is-shifted',hasRenderedScore&&curKey!==(s.origKey||'C'));
+      chip.setAttribute('aria-expanded',String(expanded));
+    }
     practiceRow.querySelector('[data-act="tools"]')?.addEventListener('click',e=>{
       _toolsController?.open(e.currentTarget);
     });
-    practiceRow.querySelector('[data-act="key"]')?.addEventListener('click',e=>{
+    practiceRow.querySelector('[data-act="key"]')?.addEventListener('click',()=>{
       togBtn.click();
-      const expanded=togBtn.classList.contains('on');
-      e.currentTarget.classList.toggle('is-on',expanded);
-      e.currentTarget.setAttribute('aria-expanded',String(expanded));
+      syncKeyChip();
     });
     practiceRow.querySelector('[data-act="tempo"]')?.addEventListener('click',()=>{
       if(!_mpCurrentSong||!hasSongAudio(_mpCurrentSong)) return;
@@ -16333,12 +16533,13 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
     const panelInner=document.createElement('div');panelInner.className='sw-panel-inner';
     panelInner.appendChild(keyDrawer);panelInner.appendChild(lbDiv);
     const panel=document.createElement('div');panel.className='sw-panel';panel.appendChild(panelInner);wrap.appendChild(panel);
-    // 没有原图时直接显示交互谱；「移调」只开合调性设置，歌谱始终保留。
-    if(hasRenderedScore&&!hasImageScore){
+    // 没有原图时直接显示交互谱；带原图但已移调时也保持打开，折叠仅收起调性键盘。
+    if(hasRenderedScore&&(!hasImageScore||curKey!==(s.origKey||'C'))){
       panel.classList.add('open','ml-structured-only');
       try{keyDrawer.inert=true;}catch(_){}
       keyDrawer.setAttribute('aria-hidden','true');
     }
+    syncKeyChip();
 
     const canStaff=window.CECP_MUSICLIB_CONFIG?.canStaff!==false && Array.isArray(s.sections) && s.sections.some(section=>Array.isArray(section.lines)&&section.lines.length);
     let staffOn=false,staffController=null,staffToken=0,staffDisposed=false,staffRenderPending=null;
@@ -16482,6 +16683,13 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
         modeBtns[k].classList.toggle('on',k===m);
         modeBtns[k].setAttribute('aria-pressed',String(k===m));
       });
+      if(m==='side'&&hasRenderedScore&&!panel.classList.contains('open')){
+        panel.classList.add('open','ml-structured-only');
+        try{keyDrawer.inert=true;}catch(_){}
+        keyDrawer.setAttribute('aria-hidden','true');
+        if(!scoreBuilt){renderScore({skipFit:true});inkCtl.attach();}
+        syncKeyChip();
+      }
       if(persist){try{localStorage.setItem(VIEW_MODE_KEY,m);}catch(_){}}
       try{scheduleFitRows();}catch(_){}
     }
@@ -16759,13 +16967,19 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
         try{keyDrawer.inert=!nowOpen;}catch(_){}
         keyDrawer.setAttribute('aria-hidden',String(!nowOpen));
         togBtn.classList.toggle('on',nowOpen);
-        if(nowOpen&&!scoreBuilt){renderScore();inkCtl.attach();}
+        if(!nowOpen&&hasImageScore&&curKey===(s.origKey||'C')&&!staffOn&&!scoreModeShell.classList.contains('mode-side')){
+          panelAnimatingOpen=false;
+          panel.classList.remove('open','ml-structured-only','show-key-controls');
+        }else if(nowOpen&&!scoreBuilt){renderScore();inkCtl.attach();}
+        syncKeyChip();
         return;
       }
       const willOpen=!panel.classList.contains('open');
       clearTimeout(_fitAfterOpen);
       _fitAfterOpen=0;
       if(willOpen){
+        try{keyDrawer.inert=false;}catch(_){}
+        keyDrawer.setAttribute('aria-hidden','false');
         const reduced=prefersReducedMotion();
         if(!reduced&&!staffOn&&(!scoreBuilt||lastFitSignature!==panelInner.clientWidth+':'+scoreRevision)){
           primePendingScorePage();
@@ -16781,9 +16995,19 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
         }
       }else{
         panelAnimatingOpen=false;
-        panel.classList.remove('open');
-        togBtn.classList.remove('on');
+        if(curKey!==(s.origKey||'C')||staffOn||scoreModeShell.classList.contains('mode-side')){
+          panel.classList.add('open','ml-structured-only');
+          panel.classList.remove('show-key-controls');
+          try{keyDrawer.inert=true;}catch(_){}
+          keyDrawer.setAttribute('aria-hidden','true');
+          togBtn.classList.remove('on');
+          scheduleFitRows();
+        }else{
+          panel.classList.remove('open');
+          togBtn.classList.remove('on');
+        }
       }
+      syncKeyChip();
     });
 
     /* 移调后墨迹会按「歌+调」换到新桶，新调是空的。
@@ -16844,6 +17068,9 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
       if(nextKey===curKey)return;
       const prevInkKey=curKey;
       curKey=nextKey;
+      _activeDetailKey=curKey;
+      syncKeyChip();
+      if(_mpPanelOpen&&_mpCurrentSong&&_mpCurrentSong.id===s.id)_mpSetPitchUi(_mpPitchSemi,_mpPitchMode);
       const spelling=parseKeyName(curKey);
       preferFlat=needFlat(spelling.root,spelling.suf);
       setSongState(s.id,{lastKey:curKey});
@@ -17453,7 +17680,7 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
           document.querySelector('.ml-met-toggle') 找按钮，假设全页只有一份；
           且「开始」必须仍由用户直接点击触发，那是 iOS 解锁 AudioContext 的时机，
           改成「打开弹窗即自动起拍」会让 iOS 全程静音。 */
-    if(hasRenderedScore){
+    {
       const metPop=document.createElement('div');
       metPop.className='ml-met-pop';metPop.hidden=true;
       const metClose=document.createElement('button');
@@ -17866,7 +18093,7 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
         }
       }
     }
-    if(hasRenderedScore&&!hasImageScore){
+    if(hasRenderedScore&&(!hasImageScore||panel.classList.contains('open'))){
       renderScore();
       // 初次 renderScore 会重建 lbDiv 内容,把之前挂的墨迹画布抹掉 —— 这里重挂(幂等)。
       // 之前挂在 tools 插入之后是不够的:那时谱还没渲染。

@@ -13,8 +13,21 @@ export function registerServiceWorker() {
     try {
       const last = Number(sessionStorage.getItem("cecp:sw-reloaded-at") || "0");
       if (Date.now() - last < 15000) return;
-      sessionStorage.setItem("cecp:sw-reloaded-at", String(Date.now()));
     } catch (_) {}
+    const audio = document.getElementById("ml-mp-audio");
+    const busy =
+      (audio && !audio.paused && !audio.ended) ||
+      document.getElementById("ml-detail")?.classList.contains("open") ||
+      document.querySelector(".ml-ps-overlay.open");
+    if (busy && typeof window.showToastAction === "function") {
+      window.showToastAction("发现诗歌库新版本", "立即刷新", () => {
+        try { sessionStorage.setItem("cecp:sw-reloaded-at", String(Date.now())); } catch (_) {}
+        reloading = true;
+        window.location.reload();
+      });
+      return;
+    }
+    try { sessionStorage.setItem("cecp:sw-reloaded-at", String(Date.now())); } catch (_) {}
     reloading = true;
     window.location.reload();
   });

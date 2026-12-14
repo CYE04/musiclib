@@ -3,13 +3,12 @@
    桶名带内容指纹 —— 任何资源变化都会换桶，activate 里的清理逻辑随即删掉旧桶，
    老用户不会卡在旧壳上，也不用再记得手动 bump 版本号。 */
 /* CECP-PRECACHE-BEGIN */
-const CACHE_NAME = "cecp-musiclib-pwa-318777be4f";
+const CACHE_NAME = "cecp-musiclib-pwa-f5f573e48c";
 const APP_SHELL = [
   "./?key=cecp2026",
-  "./assets/index-CEiUlTaq.js",
+  "./assets/index-CX-Fq5fB.js",
   "./bible-service.js?v=20260711-justify-rows",
   "./cecp-olive-logo.svg",
-  "./fonts/MaShanZheng-Regular.ttf",
   "./gsap.min.js?v=20260711-justify-rows",
   "./icons/apple-touch-icon.png",
   "./icons/favicon.ico",
@@ -199,12 +198,43 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  const isImmutableAsset =
+    url.searchParams.has("v") ||
+    /^\/(?:assets|icons|fonts|instrument-samples)\//.test(url.pathname);
+
+  if (isImmutableAsset) {
+    event.respondWith(
+      caches.match(request, MATCH_OPTS).then((cached) => {
+        const netFetch = () =>
+          fetch(request).then((response) => {
+            if (response && response.ok && typeof caches.open === "function") {
+              const copy = response.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
+            }
+            return response;
+          });
+        if (cached) {
+          if (typeof event.waitUntil === "function") {
+            event.waitUntil(netFetch().catch(() => {}));
+          } else {
+            netFetch().catch(() => {});
+          }
+          return cached;
+        }
+        return netFetch().catch(() =>
+          caches.match(request, { ...MATCH_OPTS, ignoreSearch: url.pathname.endsWith('/musiclib.css') })
+        );
+      })
+    );
+    return;
+  }
+
   event.respondWith(
     fetch(request, { cache: "no-cache" })
       .then((response) => {
-        if (response && response.ok) {
+        if (response && response.ok && typeof caches.open === "function") {
           const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
         }
         return response;
       })

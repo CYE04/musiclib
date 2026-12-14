@@ -143,12 +143,43 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  const isImmutableAsset =
+    url.searchParams.has("v") ||
+    /^\/(?:assets|icons|fonts|instrument-samples)\//.test(url.pathname);
+
+  if (isImmutableAsset) {
+    event.respondWith(
+      caches.match(request, MATCH_OPTS).then((cached) => {
+        const netFetch = () =>
+          fetch(request).then((response) => {
+            if (response && response.ok && typeof caches.open === "function") {
+              const copy = response.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
+            }
+            return response;
+          });
+        if (cached) {
+          if (typeof event.waitUntil === "function") {
+            event.waitUntil(netFetch().catch(() => {}));
+          } else {
+            netFetch().catch(() => {});
+          }
+          return cached;
+        }
+        return netFetch().catch(() =>
+          caches.match(request, { ...MATCH_OPTS, ignoreSearch: url.pathname.endsWith('/musiclib.css') })
+        );
+      })
+    );
+    return;
+  }
+
   event.respondWith(
     fetch(request, { cache: "no-cache" })
       .then((response) => {
-        if (response && response.ok) {
+        if (response && response.ok && typeof caches.open === "function") {
           const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
         }
         return response;
       })

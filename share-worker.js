@@ -39,7 +39,7 @@ function renderShareHtml(html, song, id, origin) {
   const artist = String(song.artist || song.source || '').slice(0, 300);
   const heading = artist ? `${title} — ${artist}` : title;
   const songUrl = `${origin}/s/${id}/`;
-  let image = `${origin}/icons/icon-512.png`;
+  let image = `${origin}/icons/musiclib-olive-v1-512.png`;
   try {
     const cover = new URL(song.cover || image, origin);
     if (/^https?:$/.test(cover.protocol)) image = cover.href;
@@ -76,8 +76,59 @@ function errorResponse(status, method, id = '') {
   return new Response(method === 'HEAD' ? null : html, { status, headers });
 }
 
+const CATALOG_CONTENTS_URL = 'https://api.github.com/repos/CYE04/songs/contents';
+const CATALOG_COMMITS_URL = 'https://api.github.com/repos/CYE04/songs/commits/main';
+
+async function handleCatalogMetaRequest(request, fetcher = fetch) {
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    return new Response('Method not allowed', { status: 405, headers: { Allow: 'GET, HEAD', 'Cache-Control': 'no-store' } });
+  }
+  try {
+    const reqUrl = new URL(request.url);
+    const refresh = reqUrl.searchParams.has('refresh');
+    const fetchOpts = {
+      headers: { Accept: 'application/json', 'User-Agent': 'cecp-musiclib-worker' },
+      signal: AbortSignal.timeout(6000),
+      cf: { cacheEverything: true, cacheTtl: refresh ? 0 : 60, cacheTtlByStatus: { '200-299': refresh ? 0 : 60, '400-599': -1 } },
+    };
+    const [listRes, commitRes] = await Promise.all([
+      fetcher(CATALOG_CONTENTS_URL, fetchOpts),
+      fetcher(CATALOG_COMMITS_URL, fetchOpts).catch(() => null),
+    ]);
+    if (!listRes.ok) throw new Error('Catalog contents unavailable');
+    const rawList = JSON.parse(await readLimitedText(listRes, 2 * 1024 * 1024));
+    if (!Array.isArray(rawList)) throw new Error('Invalid catalog list');
+    const files = rawList
+      .filter(f => f && typeof f.name === 'string' && f.name.endsWith('.json'))
+      .map(f => ({ name: f.name, sha: f.sha || '' }));
+    let commitSha = '';
+    if (commitRes && commitRes.ok) {
+      try {
+        const cData = JSON.parse(await readLimitedText(commitRes, 256 * 1024));
+        if (cData && typeof cData.sha === 'string' && /^[0-9a-f]{40}$/i.test(cData.sha)) {
+          commitSha = cData.sha;
+        }
+      } catch (_) {}
+    }
+    return new Response(request.method === 'HEAD' ? null : JSON.stringify({ files, commitSha }), {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': refresh ? 'no-store' : 'public, max-age=60, stale-while-revalidate=300',
+        'X-Content-Type-Options': 'nosniff',
+      },
+    });
+  } catch (_) {
+    return new Response(request.method === 'HEAD' ? null : JSON.stringify({ error: 'Catalog metadata unavailable' }), {
+      status: 503,
+      headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': '30' },
+    });
+  }
+}
+
 export async function handleShareRequest(request, env, fetcher = fetch) {
   const url = new URL(request.url);
+  if (url.pathname === '/api/catalog-meta') return handleCatalogMetaRequest(request, fetcher);
   if (!url.pathname.startsWith('/s/')) return env.ASSETS.fetch(request);
   const match = url.pathname.match(SONG_PATH);
   if (!match) return errorResponse(404, request.method);
