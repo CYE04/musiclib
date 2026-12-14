@@ -1,7 +1,7 @@
 #music-library #ml-tools[hidden]{display:none!important;}
 #music-library #ml-tools{--ml-tools-action-bg:var(--accent-hover);--ml-tools-action-hover:var(--accent-hover);--ml-tools-action-text:#fff;--ml-tools-accent-text:var(--accent-hover);position:fixed;inset:0;z-index:2500;display:flex;justify-content:flex-end;color:var(--text-primary);font-family:inherit;}
 #music-library #ml-tools-backdrop{position:absolute;inset:0;border:0;background:rgba(18,13,9,.42);cursor:pointer;}
-#music-library #ml-tools-dialog{position:relative;display:flex;flex-direction:column;width:min(620px,calc(100vw - 48px));height:calc(100dvh - 32px);max-height:calc(100dvh - 32px);margin:16px;border:1px solid var(--divider);border-radius:14px;background:var(--surface);box-shadow:var(--shadow-lg,0 16px 48px rgba(0,0,0,.2));overflow:hidden;animation:ml-tools-enter .2s cubic-bezier(.22,.9,.28,1);}
+#music-library #ml-tools-dialog{position:relative;display:flex;flex-direction:column;width:min(620px,calc(100vw - 48px));height:calc(100dvh - 32px);max-height:calc(100dvh - 32px);margin:16px;border:1px solid var(--divider);border-radius:14px;background:var(--surface);box-shadow:var(--shadow-lg,0 16px 48px rgba(0,0,0,.2));overflow:hidden;animation:ml-tools-enter .22s cubic-bezier(.23,1,.32,1);}
 #music-library .ml-tools-header{display:flex;align-items:center;gap:12px;flex:0 0 auto;min-height:88px;padding:16px 20px;border-bottom:1px solid var(--divider);}
 #music-library .ml-tools-heading{flex:1;min-width:0;}
 #music-library .ml-tools-heading p{margin:0 0 4px;color:var(--text-secondary);font-size:11px;font-weight:600;}
@@ -53,7 +53,9 @@
 #music-library .ml-tools-field label{display:block;margin:0 0 8px;font-size:13px;font-weight:650;color:var(--text-primary);}
 #music-library .ml-tools-search-row{display:flex;gap:10px;}
 #music-library .ml-tools-field input,#music-library .ml-tools-field select{min-width:0;width:100%;min-height:46px;padding:11px 12px;border:1px solid var(--divider);border-radius:10px;background:var(--surface);color:var(--text-primary);font-family:inherit;font-size:15px;line-height:1.5;}
-#music-library .ml-tools-field select{-webkit-appearance:none;appearance:none;padding-right:44px;background-image:var(--ml-tools-select-arrow);background-repeat:no-repeat;background-position:right 16px center;background-size:16px 16px;}
+#music-library .ml-tools-field select{-webkit-appearance:none !important;appearance:none !important;padding-right:44px;background-color:var(--surface);background-image:var(--ml-tools-select-arrow);background-repeat:no-repeat;background-position:right 16px center;background-size:16px 16px;}
+#music-library .ml-tools-field select::picker-icon{display:none;}
+#music-library .ml-tools-field select::-ms-expand{display:none;}
 #music-library .ml-tools-field input{flex:1;}
 #music-library .ml-tools-field input::placeholder{color:var(--text-secondary);opacity:1;}
 #music-library .ml-tools-search-row .ml-tools-button{flex:0 0 auto;}
@@ -102,8 +104,8 @@ html[data-resolved-theme="dark"] #music-library #ml-tools{--ml-tools-action-bg:v
 @media(max-width:900px){
   #music-library #ml-tools-dialog{width:100%;height:100dvh;max-height:100dvh;margin:0;border:0;border-radius:0;}
   #music-library .ml-tools-header{padding:calc(12px + var(--ml-safe-top)) max(24px,var(--ml-safe-right)) 12px max(24px,var(--ml-safe-left));min-height:80px;}
-  #music-library #ml-tools-content{padding:24px max(24px,var(--ml-safe-right)) calc(28px + var(--ml-safe-bottom)) max(24px,var(--ml-safe-left));}
-  #music-library .ml-tools-card{gap:12px;padding:20px;}
+  #music-library #ml-tools-content{padding:24px max(24px,var(--ml-safe-right)) calc(56px + var(--ml-safe-bottom)) max(24px,var(--ml-safe-left));}
+  #music-library .ml-tools-card{gap:12px;padding:18px 20px;min-height:108px;}
 }
 @media(max-width:360px){
   #music-library #ml-tools-content{padding-left:16px;padding-right:16px;}
@@ -126,6 +128,36 @@ html[data-resolved-theme="dark"] #music-library #ml-tools{--ml-tools-action-bg:v
 @media(prefers-reduced-motion:reduce){
   #music-library #ml-tools-dialog{animation:none;}
   #music-library #ml-tools *{transition:none!important;}
+  #music-library #ml-tools :is(.ml-tools-button,.ml-tools-example,.ml-tools-icon-button,.ml-tools-card){scale:1 !important;}
+}
+
+/* Tactile press feedback for tools drawer controls */
+#music-library :is(.ml-tools-button,.ml-tools-example,.ml-tools-icon-button,.ml-tools-card){
+  touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+  scale:1;
+}
+#music-library .ml-tools-button,
+#music-library .ml-tools-example{
+  transition:scale .18s cubic-bezier(.23,1,.32,1),background-color .15s ease,border-color .15s ease,color .15s ease,opacity .15s ease;
+}
+#music-library .ml-tools-icon-button{
+  transition:scale .18s cubic-bezier(.23,1,.32,1),background-color .15s ease,border-color .15s ease,color .15s ease;
+}
+#music-library .ml-tools-card{
+  transition:scale .18s cubic-bezier(.23,1,.32,1),border-color .16s ease,background-color .16s ease;
+}
+#music-library :is(.ml-tools-button,.ml-tools-example):is(:active,.ml-pressing):not(:disabled){
+  scale:.96;
+  transition-duration:.08s;
+}
+#music-library .ml-tools-icon-button:is(:active,.ml-pressing):not(:disabled){
+  scale:.92;
+  transition-duration:.08s;
+}
+#music-library .ml-tools-card:is(:active,.ml-pressing):not(:disabled){
+  scale:.985;
+  transition-duration:.09s;
 }
 
 /* Console glyphs sit on the same 48px column as the text and entry arrow. */

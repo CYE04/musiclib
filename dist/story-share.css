@@ -48,7 +48,7 @@ body.ml-story-lock{overflow:hidden!important}
 #music-library .ml-story-range output{width:34px;text-align:right;font-variant-numeric:tabular-nums;color:var(--text-secondary,#aaa)}
 #music-library #ml-story-status{min-height:0;margin:0;font-size:12px;line-height:1.6;color:var(--text-secondary,#aaa)}
 #music-library #ml-story-status:empty{display:none}
-#music-library .ml-story-actions{display:grid;grid-template-columns:1.25fr 1fr;gap:10px}
+#music-library .ml-story-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 #music-library .ml-story-actions button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border-radius:10px;border:1px solid var(--divider,#444);background:var(--surface-secondary,#292929);color:inherit;font-weight:650;cursor:pointer}
 #music-library #ml-story-save{background:#ffa66b;border-color:#ffa66b;color:#25180e}
 #music-library .ml-story-actions button:disabled{opacity:.45;cursor:wait}
@@ -61,12 +61,12 @@ body.ml-story-lock{overflow:hidden!important}
 #music-library #ml-story-share-help:empty{display:none}
 #music-library #ml-story-image-link{color:var(--text-primary,#fff);font-size:12px;text-underline-offset:4px}
 @media(max-width:640px){
-  #music-library #ml-story-share{width:100%;max-width:none;max-height:96dvh;margin:auto auto 0;border-radius:22px 22px 0 0}
-  #music-library .ml-story-header{padding:20px 20px 14px;gap:8px}
+  #music-library #ml-story-share{width:100%;max-width:none;max-height:92dvh;margin:auto auto 0;border-radius:22px 22px 0 0}
+  #music-library .ml-story-header{padding:16px 18px 12px;gap:8px}
   #music-library #ml-story-title{font-size:18px}
-  #music-library .ml-story-layout{display:flex;flex-direction:column;gap:18px;padding:0 20px calc(24px + var(--ml-safe-bottom))}
-  #music-library .ml-story-preview{width:100%;padding:15px;gap:10px}
-  #music-library #ml-story-canvas{width:auto;height:min(36dvh,310px);max-width:100%}
-  #music-library .ml-story-editor{gap:18px}
-  #music-library #ml-story-backgrounds button{height:55px}
+  #music-library .ml-story-layout{display:flex;flex-direction:column;gap:14px;padding:0 18px calc(22px + var(--ml-safe-bottom))}
+  #music-library .ml-story-preview{width:100%;padding:12px;gap:8px}
+  #music-library #ml-story-canvas{width:auto;height:min(28dvh,240px);max-width:100%}
+  #music-library .ml-story-editor{gap:14px}
+  #music-library #ml-story-backgrounds button{height:52px}
 }

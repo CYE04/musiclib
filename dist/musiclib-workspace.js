@@ -88,6 +88,8 @@
     const dockLinks = sc('#ml-dock-links');
     if (dockLinks) {
       const entry = button(T('playlists.mine', '我的歌单'), () => { options.onCloseDock?.(); open(); }, { className: 'ml-dock-action', glyph: 'listMusic' });
+      const chevHolder = el('span'); chevHolder.innerHTML = icon('chevronRight', 14);
+      if (chevHolder.firstChild) entry.appendChild(chevHolder.firstChild);
       entry.id = 'ml-dock-personal'; dockLinks.insertBefore(entry, dockLinks.firstChild);
     }
     const page = el('section', 'ml-personal-page'); page.id = 'ml-user-playlists'; page.hidden = true;
