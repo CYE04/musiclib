@@ -850,6 +850,19 @@
           <input id="ml-audio-transpose-range" type="range" min="-12" max="12" step="1" value="0">
           <button id="ml-audio-transpose-up" class="ml-ap-icon-btn ml-ap-motion-plus" type="button" aria-label="升半音">${icon('plus',22)}</button>
         </div>
+        <div class="ml-audio-key-bar">
+          <label class="ml-audio-key-label" for="ml-audio-base-key">音频原调</label>
+          <select id="ml-audio-base-key" class="ml-audio-key-select" aria-label="音频原调">
+            <option value="">未标注</option>
+            <optgroup label="大调">
+              <option value="C">C</option><option value="Db">Db</option><option value="D">D</option><option value="Eb">Eb</option><option value="E">E</option><option value="F">F</option><option value="F#">F#</option><option value="G">G</option><option value="Ab">Ab</option><option value="A">A</option><option value="Bb">Bb</option><option value="B">B</option>
+            </optgroup>
+            <optgroup label="小调">
+              <option value="Am">Am</option><option value="Bbm">Bbm</option><option value="Bm">Bm</option><option value="Cm">Cm</option><option value="C#m">C#m</option><option value="Dm">Dm</option><option value="Ebm">Ebm</option><option value="Em">Em</option><option value="Fm">Fm</option><option value="F#m">F#m</option><option value="Gm">Gm</option><option value="G#m">G#m</option>
+            </optgroup>
+          </select>
+          <button id="ml-audio-detect-key" class="ml-audio-detect-btn" type="button" title="自动分析当前音频调性">测调</button>
+        </div>
       </div>
       <div class="ml-audio-panel-row" data-control="pitch">
         <div class="ml-audio-panel-rowtop">
@@ -14077,7 +14090,7 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
   document.addEventListener('visibilitychange',()=>{if(document.hidden)_mpSavePlayback(true);});
 
   let _mpAudioCtx=null,_mpPitchGraph=null,_mpPitchGraphPromise=null,_mpPitchGraphFailed=false,_mpPitchSemi=0,_mpFinePitch=0,_mpSpeed=1,_mpPitchMode='off',_mpPitchStore=null,_mpPitchWarned=false;
-  let _mpAbLoop=false,_mpLoopA=0,_mpLoopB=30,_mpPanelOpen=false;
+  let _mpAbLoop=false,_mpLoopA=0,_mpLoopB=30,_mpPanelOpen=false,_mpDetectingKeySongId='';
   let _mpLastUserSpeedAt=0,_mpLastUserSpeedVal=1,_mpLastRateWarnAt=0;
   const MP_PITCH_KEY='cecp:musiclib:audio-pitch:v1';
   const MP_PITCH_MIN=-12;
@@ -14111,6 +14124,31 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
   function _mpSpeedText(v){
     return Math.round(_mpClampSpeed(v)*100)+'%';
   }
+  function _mpNormalizeKeyName(raw){
+    const s=String(raw||'').trim();
+    if(!s) return '';
+    const m=s.match(/^([A-Ga-g])([#b]?)(?:(maj)|(min|m))?$/i);
+    if(!m) return '';
+    const letter=m[1].toUpperCase();
+    const acc=m[2]==='#'?'#':((m[2]==='b'||m[2]==='B')?'b':'');
+    const root=letter+acc;
+    if(NOTE_MAP[root]===undefined) return '';
+    return root+(m[4]?'m':'');
+  }
+  function _mpKeyMajorRootIdx(key){
+    const norm=_mpNormalizeKeyName(key);
+    if(!norm) return -1;
+    const {root,suf}=parseKeyName(norm);
+    const idx=NOTE_MAP[root];
+    if(idx===undefined) return -1;
+    return /^m(?!aj)/i.test(suf)?(idx+3)%12:idx;
+  }
+  function _mpCalcAudioSyncSemitones(audioBaseKey,detailKey){
+    const o=_mpKeyMajorRootIdx(audioBaseKey);
+    const t=_mpKeyMajorRootIdx(detailKey);
+    if(o<0||t<0) return null;
+    return ((t-o+18)%12)-6;
+  }
   function _mpLoadPitchStore(){
     if(_mpPitchStore) return _mpPitchStore;
     try{
@@ -14120,17 +14158,71 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
     }
     return _mpPitchStore;
   }
+  function _mpGetSongAudioKey(song){
+    const id=song&&song.id;
+    const raw=id?_mpLoadPitchStore()[id]:null;
+    if(raw&&typeof raw==='object'){
+      const stored=_mpNormalizeKeyName(raw.audioKey);
+      if(stored) return {key:stored,source:raw.audioKeySource||'manual'};
+    }
+    const meta=_mpNormalizeKeyName(song&&(song.audioKey||song.mp3Key));
+    if(meta) return {key:meta,source:'song'};
+    return {key:'',source:''};
+  }
   function _mpSaveSongPitch(songId,value){
     if(!songId) return;
     const store=_mpLoadPitchStore();
+    const prev=store[songId];
+    const prevKey=(prev&&typeof prev==='object')?_mpNormalizeKeyName(prev.audioKey):'';
+    const prevSource=(prevKey&&prev&&typeof prev==='object'&&prev.audioKeySource)?String(prev.audioKeySource):'';
     const next={
       transpose:_mpClampPitch(value),
       pitch:_mpClampFinePitch(_mpFinePitch),
       speed:Math.round(_mpClampSpeed(_mpSpeed)*100)
     };
-    if(next.transpose||next.pitch||next.speed!==100) store[songId]=next;
+    if(prevKey){
+      next.audioKey=prevKey;
+      if(prevSource) next.audioKeySource=prevSource;
+    }
+    if(next.transpose||next.pitch||next.speed!==100||next.audioKey) store[songId]=next;
     else delete store[songId];
     try{ localStorage.setItem(MP_PITCH_KEY,JSON.stringify(store)); }catch(_){}
+  }
+  function _mpSyncPlayerKeyBadge(song){
+    const xk=$('ml-player-key');
+    if(!xk) return;
+    const s=song||{};
+    const origKey=s.origKey?String(s.origKey).trim():'';
+    const audioBaseKey=_mpGetSongAudioKey(s).key;
+    if(audioBaseKey){
+      if(origKey&&_mpKeyMajorRootIdx(audioBaseKey)!==_mpKeyMajorRootIdx(origKey)){
+        xk.textContent='谱 '+origKey+' · 音 '+audioBaseKey;
+      }else{
+        xk.textContent='调: '+audioBaseKey;
+      }
+    }else{
+      xk.textContent='谱调: '+(origKey||'—');
+    }
+  }
+  function _mpSetSongAudioKey(songId,key,source='manual'){
+    if(!songId) return;
+    const norm=_mpNormalizeKeyName(key);
+    const store=_mpLoadPitchStore();
+    const prev=store[songId];
+    const next={
+      transpose:_mpClampPitch(typeof prev==='number'?prev:(prev&&prev.transpose)),
+      pitch:_mpClampFinePitch(prev&&typeof prev==='object'?prev.pitch:0),
+      speed:Math.round(_mpClampSpeed(((prev&&typeof prev==='object'?prev.speed:100)||100)/100)*100)
+    };
+    if(norm){
+      next.audioKey=norm;
+      next.audioKeySource=source||'manual';
+    }
+    if(next.transpose||next.pitch||next.speed!==100||next.audioKey) store[songId]=next;
+    else delete store[songId];
+    try{ localStorage.setItem(MP_PITCH_KEY,JSON.stringify(store)); }catch(_){}
+    _mpSetPitchUi(_mpPitchSemi,_mpPitchMode);
+    _mpSyncPlayerKeyBadge(_mpSongs[_mpIdx]||_mpCurrentSong);
   }
   function _mpSongPitchSettings(song){
     const id=song&&song.id;
@@ -14174,23 +14266,76 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
     });
     const set=(id,val)=>{ const el=$(id); if(el) el.textContent=val; };
     const setVal=(id,val)=>{ const el=$(id); if(el) el.value=String(val); };
-    const song=_mpSongs[_mpIdx]||{};
-    const origKey=song.origKey?String(song.origKey).trim():'';
-    const targetAudioKey=origKey?trKeyName(origKey,trans):'';
-    const transLabel=targetAudioKey?(trans===0?`0 · 原调 ${origKey}`:`${_mpPitchText(trans)} · ${targetAudioKey}`):_mpPitchText(trans);
+    const song=_mpSongs[_mpIdx]||_mpCurrentSong||{};
+    const origNorm=_mpNormalizeKeyName(song.origKey);
+    const audioKeyInfo=(typeof _mpGetSongAudioKey==='function')?_mpGetSongAudioKey(song):{key:'',source:''};
+    const audioBaseKey=audioKeyInfo.key||'';
+    const targetAudioKey=audioBaseKey?trKeyName(audioBaseKey,trans):'';
+    const transLabel=targetAudioKey?(trans===0?`0 · ${audioBaseKey}`:`${_mpPitchText(trans)} · ${targetAudioKey}`):_mpPitchText(trans);
     set('ml-audio-transpose-value',transLabel);
     set('ml-audio-pitch-value',_mpFinePitchText(fine));
     set('ml-audio-speed-value',_mpSpeedText(speed));
     setVal('ml-audio-transpose-range',trans);
     setVal('ml-audio-pitch-range',fine);
     setVal('ml-audio-speed-range',Math.max(50,Math.min(150,Math.round(speed*100))));
+    const baseSel=$('ml-audio-base-key');
+    if(baseSel){
+      baseSel.querySelectorAll('option[data-custom="1"]').forEach(opt=>opt.remove());
+      const origParts=origNorm?parseKeyName(origNorm):null;
+      const origRootIdx=origParts?NOTE_MAP[origParts.root]:undefined;
+      const origIsMinor=origParts?/^m(?!aj)/i.test(origParts.suf):false;
+      const audioParts=audioBaseKey?parseKeyName(audioBaseKey):null;
+      const audioRootIdx=audioParts?NOTE_MAP[audioParts.root]:undefined;
+      const audioIsMinor=audioParts?/^m(?!aj)/i.test(audioParts.suf):false;
+      let matchedVal='';
+      let enharmonicVal='';
+      baseSel.querySelectorAll('option').forEach(opt=>{
+        opt.textContent=opt.value||'未标注';
+        if(!opt.value) return;
+        const p=parseKeyName(opt.value);
+        const r=NOTE_MAP[p.root];
+        const minor=/^m(?!aj)/i.test(p.suf);
+        if(origRootIdx!==undefined&&r===origRootIdx&&minor===origIsMinor){
+          opt.textContent=opt.value+' (同谱)';
+        }
+        if(audioBaseKey){
+          if(opt.value===audioBaseKey) matchedVal=opt.value;
+          else if(!enharmonicVal&&audioRootIdx!==undefined&&r===audioRootIdx&&minor===audioIsMinor) enharmonicVal=opt.value;
+        }
+      });
+      if(audioBaseKey&&!matchedVal){
+        if(enharmonicVal){
+          matchedVal=enharmonicVal;
+        }else{
+          const custom=document.createElement('option');
+          custom.dataset.custom='1';
+          custom.value=audioBaseKey;
+          custom.textContent=audioBaseKey;
+          baseSel.appendChild(custom);
+          matchedVal=audioBaseKey;
+        }
+      }
+      baseSel.value=matchedVal;
+      baseSel.classList.toggle('has-key',!!audioBaseKey);
+      baseSel.disabled=!song.id;
+      const src=audioKeyInfo.source;
+      baseSel.title=src==='song'?'来自歌曲数据':(src==='detected'?'已自动测调，可手动微调':(src==='manual'?'已手动标注':'未标注时仅按相对半音变调'));
+    }
+    const detectBtn=$('ml-audio-detect-key');
+    if(detectBtn){
+      const detecting=!!(_mpDetectingKeySongId&&song.id&&_mpDetectingKeySongId===song.id);
+      detectBtn.disabled=!song.id||!_mpAudio?.src||detecting;
+      detectBtn.textContent=detecting?'测调中…':'测调';
+      detectBtn.classList.toggle('is-loading',detecting);
+    }
     const syncBtn=$('ml-audio-transpose-sync');
     if(syncBtn){
-      const canSync=!!(_activeDetailSongId&&song.id===_activeDetailSongId&&_activeDetailKey&&origKey&&targetAudioKey&&_activeDetailKey!==targetAudioKey);
+      const syncSemi=(audioBaseKey&&_activeDetailKey&&typeof _mpCalcAudioSyncSemitones==='function')?_mpCalcAudioSyncSemitones(audioBaseKey,_activeDetailKey):null;
+      const canSync=!!(_activeDetailSongId&&song.id===_activeDetailSongId&&_activeDetailKey&&audioBaseKey&&syncSemi!==null&&syncSemi!==trans);
       syncBtn.hidden=!canSync;
       if(canSync){
         syncBtn.textContent='同步 '+_activeDetailKey+'调';
-        syncBtn.title=`将音频变调同步为当前歌谱调性（${_activeDetailKey}）`;
+        syncBtn.title=`按音频原调 ${audioBaseKey} 同步至当前歌谱调性（${_activeDetailKey}，${_mpPitchText(syncSemi)} 半音）`;
       }
     }
     const bpm=parseInt(song.bpm,10);
@@ -14232,6 +14377,221 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
     }catch(err){
       try{ console.warn('[musiclib] CORS audio check failed',err); }catch(_){}
       return false;
+    }
+  }
+  function _mpFftRadix2(re,im){
+    const n=re.length;
+    for(let i=1,j=0;i<n;i++){
+      let bit=n>>1;
+      for(;j&bit;bit>>=1) j^=bit;
+      j^=bit;
+      if(i<j){
+        const tr=re[i];re[i]=re[j];re[j]=tr;
+        const ti=im[i];im[i]=im[j];im[j]=ti;
+      }
+    }
+    for(let len=2;len<=n;len<<=1){
+      const ang=(-2*Math.PI)/len;
+      const wlenRe=Math.cos(ang),wlenIm=Math.sin(ang);
+      const half=len>>1;
+      for(let i=0;i<n;i+=len){
+        let wRe=1,wIm=0;
+        for(let j=0;j<half;j++){
+          const uRe=re[i+j],uIm=im[i+j];
+          const vRe=re[i+j+half]*wRe-im[i+j+half]*wIm;
+          const vIm=re[i+j+half]*wIm+im[i+j+half]*wRe;
+          re[i+j]=uRe+vRe;im[i+j]=uIm+vIm;
+          re[i+j+half]=uRe-vRe;im[i+j+half]=uIm-vIm;
+          const nextRe=wRe*wlenRe-wIm*wlenIm;
+          wIm=wRe*wlenIm+wIm*wlenRe;
+          wRe=nextRe;
+        }
+      }
+    }
+  }
+  function _mpAnalyzeKeyFromSamples(samples,sampleRate,hintOrigKey){
+    if(!samples||!samples.length||!(sampleRate>0)) return null;
+    const total=samples.length;
+    const dur=total/sampleRate;
+    const startSec=dur>25?Math.min(15,dur*0.12):0;
+    const endSec=Math.min(dur,startSec+60);
+    const startIdx=Math.max(0,Math.floor(startSec*sampleRate));
+    const endIdx=Math.min(total,Math.floor(endSec*sampleRate));
+    const dec=Math.max(1,Math.floor(sampleRate/11025));
+    const effRate=sampleRate/dec;
+    const dsLen=Math.floor((endIdx-startIdx)/dec);
+    const N=4096;
+    if(dsLen<N) return null;
+    const ds=new Float32Array(dsLen);
+    for(let i=0;i<dsLen;i++){
+      let sum=0;
+      const base=startIdx+i*dec;
+      for(let j=0;j<dec;j++) sum+=samples[base+j];
+      ds[i]=sum/dec;
+    }
+    const hann=new Float32Array(N);
+    for(let i=0;i<N;i++) hann[i]=0.5*(1-Math.cos((2*Math.PI*i)/(N-1)));
+    const re=new Float32Array(N);
+    const im=new Float32Array(N);
+    const maxStart=dsLen-N;
+    const numFrames=Math.min(72,Math.max(1,Math.floor(dsLen/(N/2))));
+    const step=numFrames>1?maxStart/(numFrames-1):0;
+    const chroma=new Float64Array(12);
+    const minBin=Math.max(1,Math.ceil((65*N)/effRate));
+    const maxBin=Math.min((N>>1)-1,Math.floor((2093*N)/effRate));
+    const mags=new Float32Array(maxBin+1);
+    let activeFrames=0;
+    for(let f=0;f<numFrames;f++){
+      const offset=Math.min(maxStart,Math.floor(f*step));
+      let energy=0;
+      for(let i=0;i<N;i++){
+        const v=ds[offset+i];
+        energy+=v*v;
+        re[i]=v*hann[i];
+        im[i]=0;
+      }
+      if(Math.sqrt(energy/N)<0.008) continue;
+      activeFrames++;
+      _mpFftRadix2(re,im);
+      let peak=0;
+      for(let k=minBin;k<=maxBin;k++){
+        const mag=Math.hypot(re[k],im[k]);
+        mags[k]=mag;
+        if(mag>peak) peak=mag;
+      }
+      if(!(peak>0)) continue;
+      for(let k=minBin;k<=maxBin;k++){
+        const rel=mags[k]/peak;
+        if(rel<0.05) continue;
+        const freq=(k*effRate)/N;
+        const midi=69+12*Math.log2(freq/440);
+        const nearest=Math.round(midi);
+        const dist=Math.abs(midi-nearest);
+        const w=Math.exp(-12*dist*dist)*(freq<=500?1.3:1.0);
+        const pc=((nearest%12)+12)%12;
+        chroma[pc]+=rel*w;
+      }
+    }
+    if(activeFrames<2) return null;
+    let totalChroma=0;
+    for(let i=0;i<12;i++) totalChroma+=chroma[i];
+    if(!(totalChroma>0)) return null;
+    const KK_MAJ=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88];
+    const KK_MIN=[6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
+    const MAJOR_NAMES=['C','Db','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+    const MINOR_NAMES=['Cm','C#m','Dm','Ebm','Em','Fm','F#m','Gm','G#m','Am','Bbm','Bm'];
+    let cMean=0;
+    for(let i=0;i<12;i++) cMean+=chroma[i]/12;
+    let cDen=0;
+    for(let i=0;i<12;i++){ const d=chroma[i]-cMean; cDen+=d*d; }
+    if(!(cDen>0)) return null;
+    const corr=(profile,root)=>{
+      let pMean=0;
+      for(let i=0;i<12;i++) pMean+=profile[i]/12;
+      let num=0,pDen=0;
+      for(let i=0;i<12;i++){
+        const dc=chroma[i]-cMean;
+        const dp=profile[(i-root+12)%12]-pMean;
+        num+=dc*dp;
+        pDen+=dp*dp;
+      }
+      return pDen>0?num/Math.sqrt(cDen*pDen):0;
+    };
+    const candidates=[];
+    for(let r=0;r<12;r++){
+      candidates.push({root:r,minor:false,majorRoot:r,name:MAJOR_NAMES[r],score:corr(KK_MAJ,r)});
+      candidates.push({root:r,minor:true,majorRoot:(r+3)%12,name:MINOR_NAMES[r],score:corr(KK_MIN,r)});
+    }
+    candidates.sort((a,b)=>b.score-a.score);
+    const hintNorm=_mpNormalizeKeyName(hintOrigKey);
+    const hintParts=hintNorm?parseKeyName(hintNorm):null;
+    const hintRootIdx=hintParts?NOTE_MAP[hintParts.root]:undefined;
+    const hintMinor=hintParts?/^m(?!aj)/i.test(hintParts.suf):false;
+    if(candidates.length>=2&&candidates[0].majorRoot===candidates[1].majorRoot&&candidates[0].score-candidates[1].score<0.08){
+      if(hintNorm){
+        if(candidates[1].minor===hintMinor&&candidates[0].minor!==hintMinor){
+          const tmp=candidates[0];candidates[0]=candidates[1];candidates[1]=tmp;
+        }
+      }else if(candidates[0].score-candidates[1].score<0.04&&!candidates[1].minor&&candidates[0].minor){
+        const tmp=candidates[0];candidates[0]=candidates[1];candidates[1]=tmp;
+      }
+    }
+    let key=candidates[0].name;
+    if(hintNorm&&hintRootIdx===candidates[0].root&&hintMinor===candidates[0].minor){
+      key=hintNorm;
+    }
+    const altKey=candidates[1]?candidates[1].name:'';
+    const scoreGap=candidates[1]?(candidates[0].score-candidates[1].score):1;
+    return {
+      key,
+      altKey,
+      score:candidates[0].score,
+      scoreGap,
+      confidence:Math.max(0,Math.min(1,candidates[0].score))
+    };
+  }
+  async function _mpDetectCurrentSongKey(){
+    if(_mpDetectingKeySongId) return null;
+    const song=_mpSongs[_mpIdx]||_mpCurrentSong;
+    const src=_mpAudio?.currentSrc||_mpAudio?.src||'';
+    if(!song?.id||!src){
+      showToast('请先打开一首可播放的音频');
+      return null;
+    }
+    const readable=await _mpCanReadCurrentAudio();
+    if(!readable){
+      showToast('当前音频受跨域限制，请手动选择音频原调');
+      return null;
+    }
+    const targetSongId=song.id;
+    _mpDetectingKeySongId=targetSongId;
+    _mpSetPitchUi(_mpPitchSemi,_mpPitchMode);
+    let ctx=null;
+    try{
+      const srcUrl=new URL(src,location.href);
+      const isSameOrigin=srcUrl.origin===location.origin;
+      const resp=await fetch(srcUrl.href,{
+        mode:isSameOrigin?'same-origin':'cors',
+        credentials:isSameOrigin?'same-origin':'omit'
+      });
+      if(!resp.ok) throw new Error('HTTP '+resp.status);
+      const arrayBuf=await resp.arrayBuffer();
+      const AC=window.AudioContext||window.webkitAudioContext;
+      if(!AC){
+        showToast('当前浏览器不支持音频分析，请手动选择音频原调');
+        return null;
+      }
+      ctx=new AC();
+      const audioBuf=await ctx.decodeAudioData(arrayBuf.slice(0));
+      const chCount=audioBuf.numberOfChannels||1;
+      const len=audioBuf.length||0;
+      const mono=new Float32Array(len);
+      for(let c=0;c<chCount;c++){
+        const ch=audioBuf.getChannelData(c);
+        for(let i=0;i<len;i++) mono[i]+=ch[i]/chCount;
+      }
+      const res=_mpAnalyzeKeyFromSamples(mono,audioBuf.sampleRate,song.origKey);
+      if(!res||!res.key){
+        showToast('未能识别稳定调性，请手动选择音频原调');
+        return null;
+      }
+      _mpDetectingKeySongId='';
+      _mpSetSongAudioKey(targetSongId,res.key,'detected');
+      const altHint=(res.altKey&&res.scoreGap<0.08)?`（次选 ${res.altKey}，可手动微调）`:'';
+      showToast(`已识别音频原调：${res.key}${altHint}`);
+      return res;
+    }catch(err){
+      try{ console.warn('[musiclib] audio key detection failed',err); }catch(_){}
+      showToast('音频测调失败，请手动选择音频原调');
+      return null;
+    }finally{
+      if(ctx&&typeof ctx.close==='function'){
+        try{ await ctx.close(); }catch(_){}
+      }
+      if(_mpDetectingKeySongId===targetSongId){
+        _mpDetectingKeySongId='';
+        _mpSetPitchUi(_mpPitchSemi,_mpPitchMode);
+      }
     }
   }
   function _mpCreateSoundTouchNode(ctx){
@@ -14385,7 +14745,7 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
     _mpLastUserSpeedAt=Date.now();
     _mpLastUserSpeedVal=_mpSpeed;
     if(save){
-      const song=_mpSongs[_mpIdx];
+      const song=_mpSongs[_mpIdx]||_mpCurrentSong;
       _mpSaveSongPitch(song&&song.id,_mpPitchSemi);
     }
     _mpApplyPitch();
@@ -15298,6 +15658,14 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
     _mpSyncPanelTime();
     const loopRow=document.querySelector('#ml-audio-panel .ml-audio-panel-row[data-control="loop"]');
     if(loopRow) loopRow.classList.toggle('is-active',!!_mpAbLoop);
+    const detectBtn=$('ml-audio-detect-key');
+    if(detectBtn){
+      const curSong=_mpSongs[_mpIdx]||_mpCurrentSong;
+      const detecting=!!(typeof _mpDetectingKeySongId==='string'&&_mpDetectingKeySongId&&curSong?.id===_mpDetectingKeySongId);
+      detectBtn.disabled=!curSong?.id||!has||detecting;
+      detectBtn.textContent=detecting?'测调中…':'测调';
+      detectBtn.classList.toggle('is-loading',detecting);
+    }
   }
   function _mpSetPanelOpen(open){
     _mpPanelOpen=!!open;
@@ -15425,7 +15793,7 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
     _mpSpeed=1;
     _mpPitchMode='off';
     _mpClearAbLoop();
-    const song=_mpSongs[_mpIdx];
+    const song=_mpSongs[_mpIdx]||_mpCurrentSong;
     _mpSaveSongPitch(song&&song.id,0);
     _mpApplyPitch();
     showToast('练习设置已全部重置');
@@ -15752,13 +16120,19 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
       _mpSyncPanelTime();
     });
     $('ml-audio-transpose-sync')?.addEventListener('click',()=>{
-      const song=_mpSongs[_mpIdx];
-      if(!song||!song.origKey||!_activeDetailKey) return;
-      const o=NOTE_MAP[parseKeyName(song.origKey).root], t=NOTE_MAP[parseKeyName(_activeDetailKey).root];
-      if(o===undefined||t===undefined) return;
-      const st=(t-o+18)%12-6;
+      const song=_mpSongs[_mpIdx]||_mpCurrentSong;
+      const audioBaseKey=_mpGetSongAudioKey(song).key;
+      if(!song||!audioBaseKey||!_activeDetailKey) return;
+      const st=_mpCalcAudioSyncSemitones(audioBaseKey,_activeDetailKey);
+      if(st===null) return;
       _mpSetPitch(st,true);
     });
+    $('ml-audio-base-key')?.addEventListener('change',e=>{
+      const song=_mpSongs[_mpIdx]||_mpCurrentSong;
+      if(!song?.id) return;
+      _mpSetSongAudioKey(song.id,e.target.value,'manual');
+    });
+    $('ml-audio-detect-key')?.addEventListener('click',()=>{ void _mpDetectCurrentSongKey(); });
     $('ml-audio-panel-help')?.addEventListener('click',()=>showToastAction('熄屏中断后请保存诊断','保存播放诊断',_mpSavePlaybackReport,12000));
     $('ml-audio-transpose-down')?.addEventListener('click',()=>_mpNudgePitch(-1));
     $('ml-audio-transpose-up')?.addEventListener('click',()=>_mpNudgePitch(1));
@@ -16034,7 +16408,8 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
     const da=$('ml-player-dock-artist'); if(da) da.textContent=s.artist||'';
     const nt=$('ml-nowbar-title'); if(nt) nt.textContent=s.title||'';
     const na=$('ml-nowbar-artist'); if(na) na.textContent=s.artist||s.source||'诗歌';
-    const xk=$('ml-player-key'); if(xk) xk.textContent='调: '+(s.origKey||'—');
+    if(typeof _mpSyncPlayerKeyBadge==='function') _mpSyncPlayerKeyBadge(s);
+    else{ const xk=$('ml-player-key'); if(xk) xk.textContent='调: '+(s.origKey||'—'); }
     const xb=$('ml-player-bpm'); if(xb) xb.textContent='速度: '+(s.bpm||'—');
     const xnt=$('ml-player-now-title'); if(xnt) xnt.textContent=s.title||'正在播放';
     const xns=$('ml-player-now-sub'); if(xns) xns.textContent=s.artist||s.source||'诗歌';

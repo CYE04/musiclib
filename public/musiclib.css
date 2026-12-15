@@ -11532,6 +11532,12 @@ html[data-resolved-theme="dark"] #ml-audio-panel #ml-audio-panel-main{color:#171
   width:14px;height:14px;border:0;border-radius:50%;background:var(--ap-accent);cursor:pointer;
 }
 #ml-audio-panel .ml-audio-row-actions{display:flex;align-items:center;gap:6px;flex-shrink:0;}
+#ml-audio-panel .ml-audio-panel-row[data-control="transpose"] .ml-audio-panel-rowtop{gap:6px !important;}
+#ml-audio-panel .ml-audio-panel-row[data-control="transpose"] .ml-audio-panel-rowtop > span{white-space:nowrap;flex-shrink:1;}
+#ml-audio-transpose-value{
+  white-space:nowrap;font-size:14px !important;padding:4px 8px !important;
+  min-width:0 !important;flex-shrink:1;overflow:hidden;text-overflow:ellipsis;
+}
 #ml-audio-panel .ml-audio-panel-rowtop .ml-audio-sync-btn{
   width:auto !important;height:30px !important;min-height:30px !important;padding:0 9px !important;
   border:1px solid var(--ap-accent) !important;border-radius:999px !important;
@@ -11539,6 +11545,45 @@ html[data-resolved-theme="dark"] #ml-audio-panel #ml-audio-panel-main{color:#171
   color:var(--ap-accent) !important;font-size:11px !important;font-weight:600 !important;white-space:nowrap;
 }
 #ml-audio-panel .ml-audio-panel-rowtop .ml-audio-sync-btn[hidden]{display:none !important;}
+#ml-audio-panel .ml-audio-key-bar{
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px;margin-top:10px;
+}
+#ml-audio-panel .ml-audio-key-label{
+  font-size:11px;color:var(--ap-text2);white-space:nowrap;font-weight:500;margin:0;
+}
+#ml-audio-panel .ml-audio-key-select{
+  height:30px;min-height:30px;min-width:0;width:100%;padding:0 8px;
+  border:1px solid var(--ap-line);border-radius:8px;background:var(--ap-bg);color:var(--ap-text);
+  font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;outline:none;
+  transition:border-color .15s,color .15s,background .15s;
+}
+#ml-audio-panel .ml-audio-key-select:hover:not(:disabled),
+#ml-audio-panel .ml-audio-key-select:focus-visible{
+  border-color:var(--ap-accent);
+}
+#ml-audio-panel .ml-audio-key-select.has-key{
+  border-color:color-mix(in srgb,var(--ap-accent) 55%,var(--ap-line));
+}
+#ml-audio-panel .ml-audio-key-select:disabled{
+  opacity:.55;cursor:not-allowed;
+}
+#ml-audio-panel .ml-audio-detect-btn{
+  width:auto !important;height:30px !important;min-height:30px !important;padding:0 10px !important;
+  border:1px solid var(--ap-line) !important;border-radius:8px !important;
+  background:var(--ap-bg) !important;color:var(--ap-text) !important;
+  font-size:11px !important;font-weight:600 !important;white-space:nowrap;cursor:pointer;
+  transition:border-color .15s,color .15s,background .15s;
+}
+#ml-audio-panel .ml-audio-detect-btn:hover:not(:disabled),
+#ml-audio-panel .ml-audio-detect-btn:focus-visible{
+  border-color:var(--ap-accent) !important;color:var(--ap-accent) !important;
+}
+#ml-audio-panel .ml-audio-detect-btn:disabled{
+  opacity:.55;cursor:not-allowed;
+}
+#ml-audio-panel .ml-audio-detect-btn.is-loading{
+  cursor:wait;border-color:var(--ap-accent) !important;color:var(--ap-accent) !important;
+}
 #ml-audio-panel .ml-audio-speed-presets{
   display:grid !important;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:10px;
 }
