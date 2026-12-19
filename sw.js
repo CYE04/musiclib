@@ -3,13 +3,12 @@
    桶名带内容指纹 —— 任何资源变化都会换桶，activate 里的清理逻辑随即删掉旧桶，
    老用户不会卡在旧壳上，也不用再记得手动 bump 版本号。 */
 /* CECP-PRECACHE-BEGIN */
-const CACHE_NAME = "cecp-musiclib-pwa-d9ab8dee1a";
+const CACHE_NAME = "cecp-musiclib-pwa-71b5810732";
 const APP_SHELL = [
   "./?key=cecp2026",
-  "./assets/index-C__UfCBL.js",
+  "./assets/index-CX-Fq5fB.js",
   "./bible-service.js?v=20260711-justify-rows",
   "./cecp-olive-logo.svg",
-  "./fonts/MaShanZheng-Regular.ttf",
   "./gsap.min.js?v=20260711-justify-rows",
   "./icons/apple-touch-icon.png",
   "./icons/favicon.ico",
@@ -50,18 +49,18 @@ const APP_SHELL = [
   "./musiclib-i18n.js?v=20261031-final-review",
   "./musiclib-playback.js?v=20261031-final-review",
   "./musiclib-playlists.js?v=20261030-workspace",
-  "./musiclib-tools.css?v=20261031-pwa-system-safe",
+  "./musiclib-tools.css?v=20261214-visual-align",
   "./musiclib-tools.js?v=20261027-sampler",
   "./musiclib-workspace.js?v=20261031-final-review",
-  "./musiclib.css?v=20261031-lyric-colors",
-  "./musiclib.js?v=20261031-lyric-colors",
+  "./musiclib.css?v=20261214-visual-align",
+  "./musiclib.js?v=20261128-jianpu-labels",
   "./olive-fellowship-logo.png",
   "./pinyin-kai.woff2",
   "./pinyin-pro.js",
   "./projection.html",
   "./soundtouch-processor.js",
   "./story-card.js?v=20261015-story",
-  "./story-share.css?v=20261031-pwa-system-safe",
+  "./story-share.css?v=20261214-visual-align",
   "./story-share.js?v=20261015-story"
 ];
 /* CECP-PRECACHE-END */
@@ -76,7 +75,15 @@ const MATCH_OPTS = { ignoreVary: true };
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL))
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.all(
+        APP_SHELL.map((url) =>
+          fetch(url, { cache: "no-cache" })
+            .then((res) => (res && res.ok ? cache.put(url, res) : undefined))
+            .catch(() => undefined)
+        )
+      )
+    )
   );
   self.skipWaiting();
 });
@@ -105,11 +112,14 @@ self.addEventListener("fetch", (event) => {
   const isSongList =
     url.hostname === "api.github.com" &&
     /^\/repos\/CYE04\/songs\/contents\/?$/.test(url.pathname);
-  const isSongJson =
+  const songJsonMatch =
     url.hostname === "raw.githubusercontent.com" &&
-    /^\/CYE04\/songs\/main\/[^/]+\.json$/i.test(url.pathname);
+    url.pathname.match(/^\/CYE04\/songs\/(main|[0-9a-f]{40})\/([^/]+\.json)$/i);
+  const isSongJson = !!songJsonMatch;
   if (isSongList || isSongJson) {
-    const keyUrl = url.origin + url.pathname;
+    const keyUrl = isSongJson
+      ? url.origin + "/CYE04/songs/main/" + songJsonMatch[2]
+      : url.origin + url.pathname;
     event.respondWith(
       fetch(request)
         .then((response) => {
@@ -188,12 +198,43 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  const isImmutableAsset =
+    url.searchParams.has("v") ||
+    /^\/(?:assets|icons|fonts|instrument-samples)\//.test(url.pathname);
+
+  if (isImmutableAsset) {
+    event.respondWith(
+      caches.match(request, MATCH_OPTS).then((cached) => {
+        const netFetch = () =>
+          fetch(request).then((response) => {
+            if (response && response.ok && typeof caches.open === "function") {
+              const copy = response.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
+            }
+            return response;
+          });
+        if (cached) {
+          if (typeof event.waitUntil === "function") {
+            event.waitUntil(netFetch().catch(() => {}));
+          } else {
+            netFetch().catch(() => {});
+          }
+          return cached;
+        }
+        return netFetch().catch(() =>
+          caches.match(request, { ...MATCH_OPTS, ignoreSearch: url.pathname.endsWith('/musiclib.css') })
+        );
+      })
+    );
+    return;
+  }
+
   event.respondWith(
-    fetch(request)
+    fetch(request, { cache: "no-cache" })
       .then((response) => {
-        if (response && response.ok) {
+        if (response && response.ok && typeof caches.open === "function") {
           const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
         }
         return response;
       })
