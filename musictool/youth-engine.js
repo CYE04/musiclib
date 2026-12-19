@@ -227,17 +227,16 @@
  *   <script src="youth-engine.js"></script>  // 自动读取并渲染
  */
 
-/* ══════════ GitHub Pages 基础路径 ══════════ */
+/* ══════════ GitHub Pages / MusicLib 基础路径 ══════════ */
 var YM_BASE = 'https://cye04.github.io/Cecp';
 var SONGS_BASE = 'https://cye04.github.io/songs';
-var YM_LOGO_SRC = (function () {
+var YM_MUSICLIB_BASE = (function () {
   try {
-    var cur = document.currentScript && document.currentScript.src ? new URL(document.currentScript.src, location.href) : null;
-    return cur ? new URL('musiclib/olive-fellowship-logo.png', cur.href).href : 'musiclib/olive-fellowship-logo.png';
-  } catch (_) {
-    return 'musiclib/olive-fellowship-logo.png';
-  }
+    if (window.CECP_STAFF_BASE) return String(window.CECP_STAFF_BASE).replace(/\/?$/, '/');
+  } catch (_) {}
+  return 'https://musiclib.cecp.it/';
 })();
+var YM_LOGO_SRC = YM_MUSICLIB_BASE + 'olive-fellowship-logo.png';
 
 window.YouthEngine = {};
 
@@ -246,6 +245,24 @@ window.YouthEngine = {};
 
   // 模块级变量，由 _run() 赋值
   var C, ROOT;
+
+  var _staffViewPromise = null;
+  function loadStaffView() {
+    if (window.CecpStaffView) return Promise.resolve(window.CecpStaffView);
+    if (!_staffViewPromise) {
+      _staffViewPromise = new Promise(function (resolve, reject) {
+        var s = document.createElement('script');
+        s.src = YM_MUSICLIB_BASE + 'staff-view.js?v=20261128-jianpu-labels';
+        s.onload = function () {
+          if (window.CecpStaffView) resolve(window.CecpStaffView);
+          else { _staffViewPromise = null; s.remove(); reject(new Error('staff-view missing global')); }
+        };
+        s.onerror = function () { _staffViewPromise = null; s.remove(); reject(new Error('staff-view load failed')); };
+        document.head.appendChild(s);
+      });
+    }
+    return _staffViewPromise;
+  }
 
   var LEGACY_NO_GAME_TEXT = '本周没有游戏活动哦👀';
 
@@ -467,6 +484,15 @@ window.YouthEngine = {};
 .ym-reveal.in{opacity:1;transform:none}
 @media(hover:none),(pointer:coarse){.ym-tilt:hover{box-shadow:var(--ym-sh-lg);transform:none!important}.ym-tilt::after{display:none}}
 @media(prefers-reduced-motion:reduce){.ym-tilt,.ym-tilt::after,.ym-reveal,.sw-panel,.ym-song-panel.active,.wr-group-anim,.ym-toast,.ym-nav-dock{transition:none!important;animation:none!important;transform:none!important}.ym-nav-indicator,.wr-tab-indicator,.ym-song-indicator,.sw-metro .msettings{transition:none!important}.ym-reveal{opacity:1!important}}
+@media(display-mode:standalone),(hover:none) and (pointer:coarse){
+  .ym-nav-dock.is-stuck,.sw-metro .msettings,.ym-toast,
+  .ym-bible-modal .hbw-backdrop,
+  html.ym-page-active #header-menu .nt-header-glass,
+  html.ym-page-active .nt-scroll-to-top,
+  html.ym-page-active .nt-action-bar{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  .ym-nav-dock.is-stuck,html.ym-page-active #header-menu .nt-header-glass{background:var(--ym-bg)!important}
+  .ym-bible-modal .hbw-backdrop{background:rgba(15,20,35,.66)!important}
+}
 
 /* ── Hide Halo global bottom-left floating buttons & style native bar IG link ── */
 html.ym-page-active cecp-intercom,html.ym-page-active cecp-intercom-layer,html.ym-page-active .rt7-fab,html.ym-page-active .rt7-mask,html.ym-page-active .rt7-hub,html.ym-page-active .rt7-hl,html.ym-page-active .rt7-ring,html.ym-page-active .rt7-tip{display:none!important}
@@ -615,8 +641,9 @@ html.ym-page-active cecp-intercom,html.ym-page-active cecp-intercom-layer,html.y
 .sw-tog.on{background:var(--ym-accent);color:var(--ym-on-accent);border-color:transparent}
 .sw-tog .sw-tog-arrow{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .24s var(--ym-ease-spring);margin-left:2px}
 .sw-tog.on .sw-tog-arrow{transform:rotate(180deg)}
-.sw-panel{max-height:0;opacity:0;overflow:hidden;transform:translateY(-4px);transition:max-height .36s var(--ym-ease-spring),opacity .26s var(--ym-ease),transform .34s var(--ym-ease-spring)}
-.sw-panel.open{opacity:1;transform:none}
+.sw-panel{display:none;overflow:visible}
+.sw-panel.open{display:block;animation:ym-sw-open .18s var(--ym-ease) both}
+@keyframes ym-sw-open{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 .sw-panel-inner{border-radius:0;border:0;border-top:1px solid var(--ym-line);border-bottom:1px solid var(--ym-line);background:none;box-shadow:none;overflow:hidden;margin-bottom:14px}
 .sw-ks{padding:16px 16px 14px;border-bottom:1px solid var(--ym-border)}
 .sw-slabel{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--ym-ink3);margin-bottom:12px}
@@ -840,16 +867,16 @@ hr.ym-hr{border:none;margin:1.2rem 0;background:none}
 .ym-song-tab-copy{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:6px;flex-shrink:0;opacity:.5;transition:opacity .15s,background-color .15s,transform .15s var(--ym-ease)}
 .ym-song-tab-copy:hover{opacity:1;background:var(--ym-soft)}
 .ym-song-tab-copy:active{transform:scale(.9)}
-@keyframes ym-panel-in{from{opacity:0;transform:translateY(8px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+@keyframes ym-panel-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .ym-song-panel{display:none}
-.ym-song-panel.active{display:block;min-width:0;animation:ym-panel-in .28s var(--ym-ease) both}
+.ym-song-panel.active{display:block;min-width:0;animation:ym-panel-in .22s var(--ym-ease) both}
 
 /* ── Sonner-style floating toast ── */
 .ym-toast-stack{position:fixed;top:max(64px,calc(env(safe-area-inset-top,0px) + 60px));left:50%;transform:translateX(-50%);z-index:var(--ym-z-modal);display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;width:max-content;max-width:calc(100vw - 32px)}
-.ym-toast{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:10px;background:var(--ym-toast-bg);color:var(--ym-toast-ink);border:1px solid rgba(255,255,255,.12);box-shadow:0 12px 32px rgba(0,0,0,.28);backdrop-filter:saturate(180%) blur(16px);-webkit-backdrop-filter:saturate(180%) blur(16px);font-size:13px;font-weight:500;line-height:1.2;opacity:0;transform:translateY(-10px) scale(.94);filter:blur(4px);transition:opacity .24s var(--ym-ease),transform .28s var(--ym-ease-spring),filter .24s var(--ym-ease)}
+.ym-toast{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:10px;background:var(--ym-toast-bg);color:var(--ym-toast-ink);border:1px solid rgba(255,255,255,.12);box-shadow:0 12px 32px rgba(0,0,0,.28);backdrop-filter:saturate(180%) blur(16px);-webkit-backdrop-filter:saturate(180%) blur(16px);font-size:13px;font-weight:500;line-height:1.2;opacity:0;transform:translateY(-10px) scale(.94);transition:opacity .22s var(--ym-ease),transform .26s var(--ym-ease-spring)}
 .ym-toast svg{width:15px;height:15px;flex:0 0 auto;color:#4ADE80}
-.ym-toast.in{opacity:1;transform:none;filter:none}
-.ym-toast.out{opacity:0;transform:translateY(-6px) scale(.96);filter:blur(2px);transition-duration:.18s}
+.ym-toast.in{opacity:1;transform:none}
+.ym-toast.out{opacity:0;transform:translateY(-6px) scale(.96);transition-duration:.18s}
 
 @media(max-width:640px){
   .ym-mast{padding:22px 0 12px}
@@ -864,6 +891,342 @@ hr.ym-hr{border:none;margin:1.2rem 0;background:none}
   .sw-tools-row{max-width:100%}
   .sw-score-top{gap:10px;flex-wrap:wrap}
   :root{--ym-panel-inset:16px}
+}
+
+/* ── Bible widget (Youth editorial theme) ── */
+.hb-bible,.ym-bible-modal{
+  --yb-accent:var(--ym-sec-message,#6D52A2);
+  --yb-surface:var(--ym-bg-elevated,#FFFFFF);
+  --yb-surface-2:var(--ym-bg-elevated-2,#FAF9F6);
+  --yb-ink:var(--ym-ink,#252D35);
+  --yb-ink2:var(--ym-ink2,#56616B);
+  --yb-ink3:var(--ym-ink3,#626D77);
+  --yb-line:var(--ym-line,rgba(20,30,55,.10));
+  --yb-line-soft:var(--ym-line-soft,rgba(20,22,30,.07));
+  --yb-line-strong:var(--ym-separator-strong,rgba(20,30,55,.16));
+  --yb-btn-bg:var(--yb-accent);
+  --yb-btn-ink:#FFFFFF;
+  font-family:-apple-system,system-ui,"SF Pro Text","PingFang SC","Noto Sans SC",sans-serif;
+  box-sizing:border-box;
+  -webkit-tap-highlight-color:transparent;
+}
+@media(prefers-color-scheme:dark){
+  .hb-bible,.ym-bible-modal{--yb-btn-bg:#7C5CBF;--yb-btn-ink:#FFFFFF}
+}
+html.dark .hb-bible,html.dark .ym-bible-modal{
+  --yb-accent:#A78BFA;
+  --yb-btn-bg:#7C5CBF;
+  --yb-btn-ink:#FFFFFF;
+  --yb-surface:#1C1F26;
+  --yb-surface-2:#252932;
+  --yb-ink:#ECEEF3;
+  --yb-ink2:#A6AEBD;
+  --yb-ink3:#9AA5B4;
+  --yb-line:rgba(255,255,255,.09);
+  --yb-line-soft:rgba(255,255,255,.07);
+  --yb-line-strong:rgba(255,255,255,.15);
+}
+.hb-bible *,.hb-bible *::before,.hb-bible *::after,
+.ym-bible-modal *,.ym-bible-modal *::before,.ym-bible-modal *::after{box-sizing:border-box}
+.hb-bible{margin:14px 0 4px}
+.hb-bible .hbw-card{
+  width:100%;max-width:100%;
+  border-radius:10px;
+  border:1px solid color-mix(in srgb,var(--yb-accent) 20%,var(--yb-line));
+  background:var(--yb-surface);
+  color:var(--yb-ink);
+  box-shadow:0 1px 2px rgba(20,30,55,.04);
+  overflow:hidden;
+  cursor:pointer;
+  text-shadow:none;
+  transition:border-color var(--ym-dur) var(--ym-ease),box-shadow var(--ym-dur) var(--ym-ease),transform .16s var(--ym-ease);
+}
+@media(hover:hover) and (pointer:fine){
+  .hb-bible .hbw-card:hover{
+    border-color:color-mix(in srgb,var(--yb-accent) 44%,var(--yb-line));
+    box-shadow:var(--ym-sh);
+  }
+  .hb-bible .hbw-card:hover .hbw-foot-arrow{transform:translateX(3px)}
+}
+.hb-bible .hbw-card:active{transform:scale(.992)}
+.hb-bible .hbw-header,.ym-bible-modal .hbw-header{
+  display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;
+  padding:14px var(--ym-panel-inset) 12px;
+  background:color-mix(in srgb,var(--yb-accent) 4.5%,var(--yb-surface));
+  border-bottom:1px solid var(--yb-line-soft);
+}
+.hb-bible .hbw-title,.ym-bible-modal .hbw-title{
+  display:flex;align-items:center;gap:9px;min-width:0;flex:1 1 auto;
+  font-family:var(--ym-serif);font-size:clamp(18px,4.4vw,21px);font-weight:400;line-height:1.25;
+  color:var(--yb-ink);letter-spacing:.01em;overflow-wrap:anywhere;
+}
+.hb-bible .hbw-title small,.ym-bible-modal .hbw-title small{
+  font-family:-apple-system,system-ui,"PingFang SC",sans-serif;font-size:12.5px;font-weight:500;color:var(--yb-ink2);
+}
+.hb-bible .hbw-title-ico,.ym-bible-modal .hbw-title-ico{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:28px;height:28px;border-radius:7px;flex:0 0 auto;
+  background:color-mix(in srgb,var(--yb-accent) 11%,transparent);
+  color:var(--yb-accent);
+}
+.hb-bible .cfi,.ym-bible-modal .cfi{width:16px;height:16px;display:block;flex:0 0 auto}
+.hb-bible .hbw-chips{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.hb-bible .hbw-chip{
+  font-family:'DM Mono','SF Mono',ui-monospace,monospace;font-size:11px;font-weight:500;letter-spacing:.04em;
+  padding:3px 8px;border-radius:6px;
+  border:1px solid var(--yb-line);background:var(--yb-surface-2);color:var(--yb-ink2);
+  white-space:nowrap;user-select:none;
+}
+.hb-bible .hbw-chip-strong{
+  border-color:color-mix(in srgb,var(--yb-accent) 26%,transparent);
+  background:color-mix(in srgb,var(--yb-accent) 9%,transparent);
+  color:var(--yb-accent);
+}
+.hb-bible .hbw-body{padding:0}
+.hb-bible .hbw-verses{
+  padding:14px var(--ym-panel-inset) 12px;
+  display:grid;gap:11px;max-height:320px;overflow-y:auto;
+  -webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;
+}
+.hb-bible .hbw-pair{display:grid;gap:3px}
+.hb-bible .hbw-line,.ym-bible-modal .hbw-line{
+  display:flex;align-items:baseline;gap:8px;
+  font-family:var(--ym-serif);font-size:16px;line-height:1.82;color:var(--yb-ink);word-break:break-word;
+}
+.hb-bible .hbw-line.hbw-t2,.ym-bible-modal .hbw-line.hbw-t2{
+  display:block;padding-left:26px;
+  font-family:Georgia,"Times New Roman",serif;font-style:italic;font-size:14px;line-height:1.65;color:var(--yb-ink2);
+}
+.hb-bible .hbw-vn,.ym-bible-modal .hbw-vn{
+  flex:0 0 auto;min-width:18px;text-align:right;
+  font-family:'DM Mono','SF Mono',ui-monospace,monospace;font-size:11.5px;font-weight:500;
+  font-variant-numeric:tabular-nums;color:var(--yb-accent);opacity:.88;user-select:none;
+}
+.hb-bible .hbw-help,.ym-bible-modal .hbw-help{font-size:12.5px;color:var(--yb-ink3);line-height:1.55}
+.hb-bible .hbw-help code,.ym-bible-modal .hbw-help code,
+.hb-bible .hbw-help kbd,.ym-bible-modal .hbw-help kbd{
+  font-family:'DM Mono','SF Mono',ui-monospace,monospace;font-size:11px;
+  padding:1px 5px;border-radius:5px;border:1px solid var(--yb-line);
+  background:var(--yb-surface);color:var(--yb-ink2);
+}
+.hb-bible .hbw-error,.ym-bible-modal .hbw-error{color:var(--ym-danger,#D9463C);font-weight:600}
+.hb-bible .hbw-footerhint{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:10px var(--ym-panel-inset);
+  border-top:1px solid var(--yb-line-soft);background:var(--yb-surface-2);
+  font-size:12px;color:var(--yb-ink3);
+}
+.hb-bible .hbw-foot-left{display:inline-flex;align-items:center;gap:8px;min-width:0}
+.hb-bible .hbw-foot-cta{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;font-size:12.5px;font-weight:500;color:var(--yb-accent)}
+.hb-bible .hbw-foot-arrow{display:inline-block;transition:transform var(--ym-dur) var(--ym-ease)}
+.hb-bible .hbw-shortcut-badge,.ym-bible-modal .hbw-shortcut-badge{
+  display:inline-flex;align-items:center;gap:4px;
+  font-size:11px;color:var(--yb-ink3);user-select:none;white-space:nowrap;
+}
+.hb-bible .hbw-shortcut-badge kbd,.ym-bible-modal .hbw-shortcut-badge kbd{
+  font-family:'DM Mono','SF Mono',ui-monospace,monospace;font-size:11px;font-weight:500;line-height:1.4;
+  padding:1px 5px;border-radius:5px;border:1px solid var(--yb-line);
+  background:var(--yb-surface);color:var(--yb-ink2);
+}
+
+/* ── Bible reader modal ── */
+.ym-bible-modal{
+  position:fixed;inset:0;z-index:var(--ym-z-modal,2147483647);
+  --hbw-vh:100vh;--hbw-safe-bottom:env(safe-area-inset-bottom,0px);--hbw-safe-top:env(safe-area-inset-top,0px);--hbw-sheet-h:84vh;--hbw-open-y:0px;
+  color:var(--yb-ink);text-shadow:none;
+}
+.ym-bible-modal.is-hidden{display:none}
+.ym-bible-modal .hbw-backdrop{
+  position:absolute;inset:0;background:rgba(15,20,35,.54);opacity:0;
+  transition:opacity .22s var(--ym-ease);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+}
+.ym-bible-modal.is-open .hbw-backdrop{opacity:1}
+.ym-bible-modal .hbw-panel{
+  position:absolute;left:16px;right:16px;bottom:16px;margin:0 auto;
+  width:min(940px,calc(100vw - 32px));
+  height:min(860px,calc(var(--hbw-vh) - 32px - var(--hbw-safe-top)));
+  max-height:calc(var(--hbw-vh) - 32px - var(--hbw-safe-top));
+  border-radius:18px;border:1px solid var(--yb-line-strong);
+  background:var(--yb-surface);color:var(--yb-ink);box-shadow:var(--ym-elev);
+  overflow:hidden;display:flex;flex-direction:column;
+  transform:translate3d(0,106%,0);opacity:0;
+  transition:transform .28s var(--ym-ease-spring),opacity .18s var(--ym-ease);
+  will-change:transform,opacity;
+}
+.ym-bible-modal.is-open .hbw-panel{opacity:1;transform:translate3d(0,0,0)}
+.ym-bible-modal.is-open.hbw-stable .hbw-panel{transform:none}
+.ym-bible-modal.hbw-expanded .hbw-panel{bottom:0;height:calc(var(--hbw-vh) - var(--hbw-safe-top));max-height:calc(var(--hbw-vh) - var(--hbw-safe-top))}
+.ym-bible-modal.hbw-dragging .hbw-panel{transition:none!important}
+.ym-bible-modal .hbw-handle{
+  width:38px;height:4px;border-radius:999px;background:var(--yb-line-strong);
+  margin:10px auto 6px;cursor:grab;touch-action:none;flex:0 0 auto;
+}
+.ym-bible-modal .hbw-panelbar{
+  padding:4px 18px 12px;border-bottom:1px solid var(--yb-line-soft);
+  display:flex;justify-content:space-between;align-items:center;gap:12px;flex:0 0 auto;
+}
+.ym-bible-modal .hbw-actions{display:flex;gap:6px;align-items:center;flex:0 0 auto}
+.ym-bible-modal .hbw-act,.ym-bible-modal .hbw-x{
+  height:36px;border-radius:9px;border:1px solid var(--yb-line);
+  background:var(--yb-surface-2);color:var(--yb-ink);
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding:0 11px;font-size:12.5px;font-weight:500;
+  cursor:pointer;user-select:none;touch-action:manipulation;flex:0 0 auto;
+  transition:background-color .15s,border-color .15s,transform .15s var(--ym-ease);
+}
+.ym-bible-modal .hbw-x{width:36px;padding:0}
+.ym-bible-modal .hbw-act:hover,.ym-bible-modal .hbw-x:hover{background:var(--ym-accent-subtle,rgba(49,95,134,.09));border-color:var(--yb-line-strong)}
+.ym-bible-modal .hbw-act:active,.ym-bible-modal .hbw-x:active{transform:scale(.95)}
+.ym-bible-modal .hbw-act[data-fs] .cfi-min{display:none}
+.ym-bible-modal .hbw-act[data-fs][aria-pressed="true"] .cfi-max{display:none}
+.ym-bible-modal .hbw-act[data-fs][aria-pressed="true"] .cfi-min{display:block}
+.ym-bible-modal .hbw-scroll{
+  flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;
+  padding-bottom:calc(16px + var(--hbw-safe-bottom));
+}
+.ym-bible-modal .hbw-controls{
+  padding:14px 18px;background:var(--yb-surface-2);border-bottom:1px solid var(--yb-line-soft);
+  display:grid;gap:12px;
+}
+.ym-bible-modal .hbw-topbar{display:flex;align-items:center;justify-content:space-between;gap:12px 18px;flex-wrap:wrap}
+.ym-bible-modal .hbw-top-left{display:inline-flex;align-items:center;gap:10px;font-size:13.5px;font-weight:600;color:var(--yb-ink)}
+.ym-bible-modal .hbw-top-right{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;flex:1 1 auto;justify-content:flex-end}
+.ym-bible-modal .hbw-top-right .hbw-field{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--yb-ink2);font-weight:500}
+.ym-bible-modal .hbw-top-right .hbw-select{max-width:300px;width:auto}
+.ym-bible-modal .hbw-switch{
+  position:relative;display:inline-block;width:44px;height:26px;border-radius:999px;
+  background:var(--yb-line-strong);cursor:pointer;transition:background-color .18s var(--ym-ease);flex:0 0 auto;
+}
+.ym-bible-modal .hbw-switch.is-on,.ym-bible-modal .hbw-switch:has(input:checked){background:var(--yb-accent)}
+.ym-bible-modal .hbw-switch input{opacity:0;width:0;height:0;position:absolute}
+.ym-bible-modal .hbw-knob{
+  position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:999px;
+  background:#FFFFFF;box-shadow:0 1px 3px rgba(0,0,0,.22);transition:transform .18s var(--ym-ease);
+}
+.ym-bible-modal .hbw-switch input:checked + .hbw-knob{transform:translateX(18px)}
+.ym-bible-modal .hbw-row{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;position:relative}
+.ym-bible-modal .hbw-input,.ym-bible-modal .hbw-select{
+  border:1px solid var(--yb-line);border-radius:9px;outline:none;
+  background:var(--yb-surface);color:var(--yb-ink);min-height:40px;padding:8px 12px;font-size:14px;
+  transition:border-color .15s;
+}
+.ym-bible-modal .hbw-input{width:100%}
+.ym-bible-modal .hbw-input:focus,.ym-bible-modal .hbw-select:focus{border-color:var(--yb-accent)}
+.ym-bible-modal .hbw-select:disabled{opacity:.5;cursor:not-allowed}
+.ym-bible-modal .hbw-btn{
+  min-height:40px;padding:0 15px;border-radius:9px;border:1px solid transparent;
+  background:var(--yb-btn-bg);color:var(--yb-btn-ink);font-size:13.5px;font-weight:600;
+  cursor:pointer;white-space:nowrap;touch-action:manipulation;
+  transition:opacity .15s,background-color .15s,transform .15s var(--ym-ease);
+}
+.ym-bible-modal .hbw-btn:hover{opacity:.92}
+.ym-bible-modal .hbw-btn:active{transform:scale(.97)}
+.ym-bible-modal .hbw-btn.hbw-ghost{
+  background:var(--yb-surface);color:var(--yb-ink2);border-color:var(--yb-line);font-weight:500;
+}
+.ym-bible-modal .hbw-btn.hbw-ghost:hover{opacity:1;color:var(--yb-ink);border-color:var(--yb-line-strong)}
+.ym-bible-modal .hbw-ac{
+  position:absolute;left:0;right:0;top:calc(100% + 6px);
+  border:1px solid var(--yb-line-strong);border-radius:12px;
+  background:var(--yb-surface);box-shadow:var(--ym-sh-lg);
+  overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;
+  z-index:20;display:none;max-height:300px;
+}
+.ym-bible-modal .hbw-ac.is-open{display:block}
+.ym-bible-modal .hbw-ac-item{
+  padding:11px 14px;min-height:46px;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  cursor:pointer;user-select:none;font-size:14px;color:var(--yb-ink);
+  border-bottom:1px solid var(--yb-line-soft);
+}
+.ym-bible-modal .hbw-ac-item:hover,.ym-bible-modal .hbw-ac-item.is-active{
+  background:color-mix(in srgb,var(--yb-accent) 9%,var(--yb-surface));
+}
+.ym-bible-modal .hbw-ac-left{display:flex;gap:10px;align-items:center;min-width:0}
+.ym-bible-modal .hbw-ac-code{font-family:'DM Mono','SF Mono',ui-monospace,monospace;font-weight:500;color:var(--yb-accent)}
+.ym-bible-modal .hbw-ac-name{color:var(--yb-ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ym-bible-modal .hbw-ac-right{font-family:'DM Mono','SF Mono',ui-monospace,monospace;color:var(--yb-ink3);font-size:11px}
+.ym-bible-modal .hbw-ac-hint{padding:9px 14px;font-size:11.5px;color:var(--yb-ink3);background:var(--yb-surface-2)}
+.ym-bible-modal .hbw-result{padding:16px 18px 26px;display:grid;gap:14px}
+.ym-bible-modal .hbw-box{border:1px solid var(--yb-line);background:var(--yb-surface);border-radius:12px;padding:16px 18px}
+.ym-bible-modal .hbw-box h4{
+  margin:0 0 10px;font-family:'DM Mono','SF Mono',ui-monospace,monospace;
+  font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--yb-ink3);
+}
+.ym-bible-modal .hbw-par-head{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:end}
+.ym-bible-modal .hbw-par-head h4{margin:0 0 10px}
+.ym-bible-modal .hbw-par{border-top:1px solid var(--yb-line-soft);display:grid}
+.ym-bible-modal .hbw-p-row{
+  display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start;
+  padding:11px 0;border-bottom:1px solid var(--yb-line-soft);
+}
+.ym-bible-modal .hbw-p-row:last-child{border-bottom:0;padding-bottom:0}
+.ym-bible-modal .hbw-p-cell{min-width:0}
+.ym-bible-modal .hbw-p-line{
+  display:flex;align-items:baseline;gap:8px;
+  font-family:var(--ym-serif);font-size:16.5px;line-height:1.85;word-break:break-word;color:var(--yb-ink);
+}
+.ym-bible-modal .hbw-p-line.t2{
+  font-family:Georgia,"Times New Roman",serif;font-size:15px;line-height:1.72;color:var(--yb-ink2);
+}
+.ym-bible-modal .hbw-p-miss{opacity:.6;color:var(--yb-ink3)}
+.ym-bible-modal .hbw-p-span{grid-column:1 / -1}
+
+/* ── Presentation mode (projector dark) ── */
+.ym-bible-modal.hbw-pres .hbw-panel{
+  position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;max-height:100vh!important;
+  border-radius:0!important;border:0!important;transform:none!important;display:flex;flex-direction:column;background:#000!important;color:#fff!important;
+}
+.ym-bible-modal.hbw-pres .hbw-panelbar{background:#000;border-bottom-color:rgba(255,255,255,.12)}
+.ym-bible-modal.hbw-pres .hbw-title,.ym-bible-modal.hbw-pres .hbw-act,.ym-bible-modal.hbw-pres .hbw-x{color:#fff}
+.ym-bible-modal.hbw-pres .hbw-act,.ym-bible-modal.hbw-pres .hbw-x{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.18)}
+.ym-bible-modal.hbw-pres .hbw-controls{flex-shrink:0!important;background:rgba(0,0,0,.88);border-bottom:1px solid rgba(255,255,255,.12);padding:10px 18px}
+.ym-bible-modal.hbw-pres .hbw-input{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.22);color:#fff}
+.ym-bible-modal.hbw-pres .hbw-topbar,.ym-bible-modal.hbw-pres .hbw-help,.ym-bible-modal.hbw-pres .hbw-footerhint,.ym-bible-modal.hbw-pres .hbw-handle{display:none!important}
+.ym-bible-modal.hbw-pres .hbw-scroll{flex:1 1 auto;min-height:0;overflow:hidden;display:flex;flex-direction:column;padding-bottom:0}
+.ym-bible-modal.hbw-pres .hbw-result{
+  flex:1;width:100%;max-width:100%;min-height:0;overflow-y:auto;overflow-x:hidden;
+  display:block;padding:24px 20px 36px;scroll-padding-top:24px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+}
+.ym-bible-modal.hbw-pres .hbw-result::-webkit-scrollbar{display:none}
+.ym-bible-modal.hbw-pres .hbw-result{scrollbar-width:none}
+.ym-bible-modal.hbw-pres .hbw-line,.ym-bible-modal.hbw-pres .hbw-p-line{color:#fff!important;font-size:18px;line-height:1.7}
+.ym-bible-modal.hbw-pres .hbw-box{background:transparent!important;border:none!important;padding:0!important;margin:0 0 22px 0!important}
+.ym-bible-modal.hbw-pres .hbw-box h4{color:rgba(255,255,255,.5)!important;margin-bottom:14px}
+.ym-bible-modal.hbw-pres .hbw-par,.ym-bible-modal.hbw-pres [data-solo-v]{display:grid;gap:18px;border-top-color:rgba(255,255,255,.12)}
+.ym-bible-modal.hbw-pres .hbw-p-row{border-bottom-color:rgba(255,255,255,.12)}
+.ym-bible-modal.hbw-pres .hbw-vn{color:rgba(255,255,255,.45)!important}
+
+@media(max-width:720px){
+  .hb-bible .hbw-shortcut-badge,.ym-bible-modal .hbw-shortcut-badge{display:none}
+  .ym-bible-modal{--hbw-sheet-h:76vh}
+  .ym-bible-modal.hbw-expanded{--hbw-sheet-h:94vh}
+  .ym-bible-modal .hbw-panel{
+    left:0;right:0;margin:0;width:100vw;bottom:0;border-radius:18px 18px 0 0;
+    height:calc(var(--hbw-sheet-h) + var(--hbw-safe-bottom));
+    max-height:calc(var(--hbw-sheet-h) + var(--hbw-safe-bottom));
+    transform:translate3d(0,110%,0);
+  }
+  .ym-bible-modal.is-open .hbw-panel{transform:translate3d(0,var(--hbw-open-y),0)}
+  .ym-bible-modal.is-open.hbw-stable .hbw-panel{transform:none}
+  .ym-bible-modal .hbw-row{grid-template-columns:1fr 1fr}
+  .ym-bible-modal .hbw-row .hbw-input{grid-column:1 / -1}
+  .ym-bible-modal .hbw-top-right{justify-content:flex-start}
+  .ym-bible-modal .hbw-top-right .hbw-field{width:100%;justify-content:space-between}
+  .ym-bible-modal .hbw-top-right .hbw-select{flex:1;max-width:none}
+  .ym-bible-modal .hbw-p-row{grid-template-columns:1fr;gap:6px}
+  .ym-bible-modal .hbw-p-line.t2{padding-left:12px;border-left:2px solid color-mix(in srgb,var(--yb-accent) 28%,transparent)}
+  .ym-bible-modal .hbw-par-head{grid-template-columns:1fr;gap:4px}
+}
+@media(max-width:520px){
+  .hb-bible .hbw-header{padding:12px 14px 10px}
+  .hb-bible .hbw-verses{padding:12px 14px 10px}
+  .hb-bible .hbw-footerhint{padding:9px 14px}
+  .ym-bible-modal .hbw-act .txt{display:none}
+  .ym-bible-modal .hbw-act,.ym-bible-modal .hbw-x{width:38px;height:38px;padding:0}
+}
+@media(prefers-reduced-motion:reduce){
+  .hb-bible .hbw-card,.ym-bible-modal .hbw-backdrop,.ym-bible-modal .hbw-panel,.hb-bible .hbw-foot-arrow{transition:none!important}
 }
 `;
     document.head.appendChild(style);
@@ -1551,6 +1914,12 @@ hr.ym-hr{border:none;margin:1.2rem 0;background:none}
       img.crossOrigin='anonymous';
       img.onload=function(){ resolve(img); };
       img.onerror=function(){
+        try{
+          if(new URL(src, location.href).origin !== location.origin){
+            resolve(null);
+            return;
+          }
+        }catch(_){}
         var fallback=new Image();
         fallback.onload=function(){ resolve(fallback); };
         fallback.onerror=function(){ resolve(null); };
@@ -1558,6 +1927,63 @@ hr.ym-hr{border:none;margin:1.2rem 0;background:none}
       };
       img.src=src;
     });
+  }
+
+  function songCreditLines(song){
+    song=song||{};
+    var lyricist=String(song.lyricist||'').trim(),composer=String(song.composer||'').trim();
+    if(lyricist&&lyricist===composer)return ['词曲：'+lyricist];
+    return [lyricist?'作词：'+lyricist:'',composer?'作曲：'+composer:''].filter(Boolean);
+  }
+  function exportTextLines(ctx,text,width){
+    var lines=[],line='',str=String(text||'');
+    for(var i=0;i<str.length;i++){
+      var ch=str.charAt(i);
+      if(ch==='\n'||ctx.measureText(line+ch).width>width){if(line)lines.push(line);line=(ch==='\n')?'':ch;}
+      else line+=ch;
+    }
+    if(line)lines.push(line);
+    return lines;
+  }
+  function computeA4HeaderMetrics(song,titleFallback,isOriginalImage,measureCtx){
+    song=song||{};
+    var ctx=measureCtx;
+    if(!ctx){
+      if(!computeA4HeaderMetrics._ctx){
+        var c=document.createElement('canvas');
+        computeA4HeaderMetrics._ctx=c.getContext('2d');
+      }
+      ctx=computeA4HeaderMetrics._ctx;
+    }
+    var center=[],centerY=60;
+    var headingRows=isOriginalImage?[]:[
+      [song.title||titleFallback||'','700 58px "Noto Serif SC","Songti SC",serif',70,'title'],
+      [song.titleEn,'500 30px "Noto Sans SC",sans-serif',40,'en'],
+      [song.artist,'500 27px "Noto Sans SC","PingFang SC",sans-serif',38,'artist'],
+      [song.sub,'400 24px "Noto Sans SC","PingFang SC",sans-serif',32,'sub']
+    ];
+    for(var r=0;r<headingRows.length;r++){
+      var row=headingRows[r],text=row[0],font=row[1],height=row[2],kind=row[3];
+      if(!text)continue;
+      if(ctx)ctx.font=font;
+      var lines=ctx?exportTextLines(ctx,text,2000-240):[String(text)];
+      for(var li=0;li<lines.length;li++){
+        center.push({text:lines[li],font:font,y:centerY,kind:kind});
+        centerY+=height;
+      }
+    }
+    if(ctx)ctx.font='500 24px "Noto Sans SC","PingFang SC",sans-serif';
+    var rawCredits=songCreditLines(song),authors=[];
+    for(var ci=0;ci<rawCredits.length;ci++){
+      var clines=ctx?exportTextLines(ctx,rawCredits[ci],650):[rawCredits[ci]];
+      for(var cj=0;cj<clines.length;cj++)authors.push(clines[cj]);
+    }
+    var sideGap=36,lastCenterY=center.length?center[center.length-1].y:60;
+    var leftRows=song.bpm?2:1,sideRows=Math.max(leftRows,authors.length,1);
+    var metadataY=Math.max(66,lastCenterY-(sideRows-1)*sideGap);
+    var sideBottomY=metadataY+(sideRows-1)*sideGap;
+    var headerHeight=isOriginalImage?40:Math.max(lastCenterY,sideBottomY)+48;
+    return {center:center,authors:authors,sideGap:sideGap,lastCenterY:lastCenterY,metadataY:metadataY,headerHeight:headerHeight,footerHeight:112};
   }
 
   function blobToImage(blob){
@@ -2318,7 +2744,7 @@ hr.ym-hr{border:none;margin:1.2rem 0;background:none}
     }
 
     scrollEl.addEventListener('scroll', updateOverflowMask, {passive:true});
-    window.addEventListener('scroll', onViewportChange, {passive:true});
+    window.addEventListener('scroll', scheduleSync, {passive:true});
     window.addEventListener('resize', onViewportChange, {passive:true});
     window.addEventListener('orientationchange', onViewportChange, {passive:true});
     document.addEventListener('scroll', onDocumentScroll, {passive:true, capture:true});
@@ -8531,6 +8957,63 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
     return root+parsed.suf;
   }
 
+  /* Keep the ending rail between chords and notes, in unscaled layout coordinates. */
+  function positionVoltaRails(scope){
+    scoreLayoutChordRows(scope);
+    [].forEach.call(scope.querySelectorAll('.prev-volta,.jp-volta'),function(house){
+      delete house.dataset.joined;
+      house.style.setProperty('--volta-left','0px');
+      scoreApplyVoltaVerse(house);
+      var allAtoms=house.querySelectorAll('.jp-wrap,.jp-plain,.jp-bar');
+      var first=null,last=null,fi,ai;
+      for(fi=0;fi<allAtoms.length;fi++){if(!allAtoms[fi].classList.contains('jp-sp')){first=allAtoms[fi];break;}}
+      for(ai=allAtoms.length-1;ai>=0;ai--){if(!allAtoms[ai].classList.contains('jp-sp')){last=allAtoms[ai];break;}}
+      var strokes=(last&&last.classList.contains('jp-bar'))?last.querySelectorAll('.jp-bar-stroke'):[];
+      var box=house.getBoundingClientRect(),scale=scoreHeightScale(house);
+      var leftIn=0,inset=0;
+      if(first&&first!==last&&first.classList.contains('jp-bar')&&scale){
+        var fs=first.querySelectorAll('.jp-bar-stroke');
+        if(fs.length){
+          var fs0=fs[0].getBoundingClientRect(),fs1=fs[fs.length-1].getBoundingClientRect();
+          leftIn=Math.max(0,((fs0.left+fs1.right)/2-box.left)/scale-0.75);
+        }
+      }
+      if(strokes.length&&scale){
+        var s0=strokes[0].getBoundingClientRect(),s1=strokes[strokes.length-1].getBoundingClientRect();
+        var barCenterX=(s0.left+s1.right)/2;
+        var closed=house.classList.contains('closed')||house.classList.contains('v-close');
+        inset=Math.max(0,(box.right-barCenterX)/scale-(closed?0.75:0));
+      }
+      house.style.setProperty('--volta-left',leftIn.toFixed(3)+'px');
+      house.style.setProperty('--volta-right',inset.toFixed(3)+'px');
+    });
+    scoreHeightRows(scope).forEach(function(row){
+      var houses=[].slice.call(row.querySelectorAll('.prev-volta,.jp-volta')).filter(function(house){
+        return !house.parentElement||!house.parentElement.closest('.prev-volta,.jp-volta');
+      });
+      if(houses.length<2)return;
+      var top=Infinity;
+      houses.forEach(function(house){
+        var t=house.getBoundingClientRect().top+(parseFloat(getComputedStyle(house,'::before').top)||0)*scoreHeightScale(house);
+        if(t<top)top=t;
+      });
+      houses.forEach(function(house,index){
+        var scale=scoreHeightScale(house);if(!scale)return;
+        var nested=house.classList.contains('jp-volta');
+        var padding=nested?0:(parseFloat(getComputedStyle(house).getPropertyValue('--volta-rail'))||0);
+        house.style.setProperty(nested?'--jp-volta-top':'--volta-top',((top-house.getBoundingClientRect().top)/scale+padding).toFixed(3)+'px');
+        var previous=houses[index-1];
+        if(previous&&previous.nextElementSibling===house){
+          var before=getComputedStyle(previous,'::before'),previousScale=scoreHeightScale(previous);
+          var divider=parseFloat(before.borderRightWidth)||0;
+          var join=previous.getBoundingClientRect().right-((parseFloat(before.right)||0)+divider/2)*previousScale;
+          house.style.setProperty('--volta-left',((join-house.getBoundingClientRect().left)/scale-(divider?0:0.75)).toFixed(3)+'px');
+          if(divider)house.dataset.joined='1';
+        }
+      });
+    });
+  }
+
   /* ══════════════ Song card ══════════════ */
   function buildSongCard(song) {
     var wrap = el('div', {class:'sw-wrap ym-reveal', id:'song-'+song.id});
@@ -8574,7 +9057,7 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
 
     /* toggle button */
     var togBtn = hd.querySelector('.sw-tog');
-    var fitRaf=0;
+    var fitRaf=0, scoreBuilt=false, scoreRevision=0, lastFitSignature='', observedWidth=-1, lastStaffSignature='';
     /* getViewportBox 原是屏高适配(scaleY 压扁)用的,CECP-A4-PAGE 后已无消费者,保留防外部引用 */
     function getViewportBox(){
       var vv=window.visualViewport;
@@ -8622,23 +9105,37 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
         chip+='.sw-page .p-chord .chord-chip.chord-pc'+i+'{color:hsl('+h+',90%,20%);}';
       }
       st.textContent=[
-        '.sw-page{position:relative;box-sizing:border-box;margin:0 0 14px;overflow:hidden;',
+        '.sw-page{position:relative;box-sizing:border-box;margin:0 0 14px;overflow:hidden;font-size:16px;line-height:1.4;transition:opacity .14s ease-out;',
         'background:#f7f4ee;color:#241C17;border:1px solid #E9E0D8;border-radius:8px;',
         '--ym-ink:#241C17;--ym-ink2:#6F655D;--ym-ink3:#9A8F85;--ym-border:#E1D8CE;--ym-capo:#1C5AA6;--ym-chord-ink:#1C5AA6;',
         '--ym-ly2:#123577;--ym-ly3:#0c442d;--ym-ly4:#4e1d68;--lyric-extra-lightness:29%;} ',
-        'html[data-resolved-theme="dark"] .sw-page{background:#f4efe7;',
+        '.sw-page.is-fitting{opacity:0 !important;}',
+        '.sw-page[hidden]{display:none !important;}',
+        '@media(prefers-reduced-motion:reduce){.sw-page,.sw-panel.open{transition:none !important;animation:none !important;}}',
+        'html[data-resolved-theme="dark"] .sw-page,html.dark .sw-page{background:#f4efe7;',
         'box-shadow:0 12px 32px rgba(0,0,0,.24);}',
         '@media (prefers-color-scheme:dark){html:not([data-resolved-theme="light"]) .sw-page{',
         'background:#f4efe7;box-shadow:0 12px 32px rgba(0,0,0,.24);}}',
-        '.sw-page>.sw-lb{background:transparent !important;}',
+        '.sw-page>.sw-lb{background:transparent !important;position:relative;z-index:1;}',
+        '.sw-page-wm{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:60%;max-height:40%;object-fit:contain;opacity:0.09;pointer-events:none;z-index:0;background:transparent !important;background-color:transparent !important;border-radius:0 !important;box-shadow:none !important;margin:0 !important;padding:0 !important;border:0 !important;}',
+        '.sw-page img,.sw-score img{background:transparent !important;background-color:transparent !important;border-radius:0 !important;box-shadow:none !important;margin:0 !important;padding:0 !important;border:0 !important;}',
+        '.sw-page-head{position:absolute;top:0;left:0;width:2000px;transform-origin:left top;pointer-events:none;z-index:1;color:#241C17;}',
+        '.sw-page-head-line{position:absolute;left:50%;transform:translate(-50%,-50%);max-width:1760px;white-space:nowrap;text-align:center;line-height:1;}',
+        '.sw-page-head-line.is-title{font-family:"Noto Serif SC","Songti SC",serif;font-weight:700;font-size:58px;}',
+        '.sw-page-head-line.is-en{font-family:"Noto Sans SC",sans-serif;font-weight:500;font-size:30px;}',
+        '.sw-page-head-line.is-artist{font-family:"Noto Sans SC","PingFang SC",sans-serif;font-weight:500;font-size:27px;}',
+        '.sw-page-head-line.is-sub{font-family:"Noto Sans SC","PingFang SC",sans-serif;font-weight:400;font-size:24px;}',
+        '.sw-page-head-left,.sw-page-head-right{position:absolute;transform:translateY(-50%);font-family:"Noto Sans SC","PingFang SC",sans-serif;font-weight:500;font-size:24px;line-height:1;white-space:nowrap;}',
+        '.sw-page-head-left{text-align:left;}',
+        '.sw-page-head-right{text-align:right;}',
+        '.sw-page-foot{position:absolute;left:0;bottom:0;width:2000px;height:112px;transform-origin:left bottom;pointer-events:none;z-index:1;color:#51483f;font-family:"Noto Sans SC","PingFang SC",sans-serif;font-weight:400;}',
+        '.sw-page-foot-1,.sw-page-foot-2{position:absolute;left:50%;transform:translate(-50%,-50%);white-space:nowrap;line-height:1;text-align:center;}',
+        '.sw-page-foot-1{top:34px;font-size:24px;}',
+        '.sw-page-foot-2{top:68px;font-size:22px;}',
         '.sw-page *,.sw-page *::before,.sw-page *::after{letter-spacing:0 !important;}',
         '.sw-page .p-lyric{font-weight:500;text-shadow:none;}',
         '.sw-page .p-lyric.bold{font-weight:600;}',
         '.sw-page .sec-label{font-family:Inter,"Noto Sans SC",-apple-system,BlinkMacSystemFont,"PingFang SC",system-ui,sans-serif;}',
-        /* CECP-A4-PAGE v2：长歌压紧纵向留白(只在纸里、只在高瘦歌上加 .sw-a4-tight)。
-           一律 (0,4,0) 特异度 —— 要压得过严格模式那套 .prev-seg.p-slot .p-lyric (0,3,0)。
-           只动留白不动字号：字号在这里改是白改，fitRows 随后会按比例缩放，改了等于没改。
-           ⚠️ 规则挂在 .sw-page 下 → 导出克隆(搬到纸外面)天然不受影响，跟撑行距那条一样。 */
         '.sw-page .sw-lb.sw-a4-tight .p-lyric{min-height:var(--row-lyric-height,0px);line-height:1.12;}',
         '.sw-page .sw-lb.sw-a4-tight .p-lyric2,.sw-page .sw-lb.sw-a4-tight .p-lyric3,.sw-page .sw-lb.sw-a4-tight .p-lyric4,.sw-page .sw-lb.sw-a4-tight .p-lyric-extra{margin-top:0;}',
         '.sw-page .sw-lb.sw-a4-tight .p-chord{line-height:1.05;}',
@@ -8652,7 +9149,28 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
         '.sw-page .sw-lb.sw-a4-tight .jp-plain-top,.sw-page .sw-lb.sw-a4-tight .jp-bar-top{height:8px !important;}',
         '.sw-page .sw-lb.sw-a4-tight .sw-choral-row{margin-bottom:8px;}',
         '.sw-page .sw-lb.sw-a4-tight .ch-part-gap{padding-bottom:3px;}',
-        '.sw-page .sw-lb.sw-a4-tight .ch-part-gap-solo{padding-bottom:5px;}'
+        '.sw-page .sw-lb.sw-a4-tight .ch-part-gap-solo{padding-bottom:5px;}',
+        /* MusicLib 同款 简谱 / 五线谱 切换与谱面纸张 */
+        '.ml-staff-bar{display:flex;gap:9px;justify-content:center;align-items:center;flex-wrap:wrap;margin:14px 0 6px;}',
+        '.ml-staff-button{font-family:"DM Mono",monospace;font-size:12px;padding:0 13px;min-height:36px;text-align:center;border:1px solid var(--ym-border);border-radius:7px;background:transparent;color:var(--ym-ink2);cursor:pointer;box-shadow:none;transition:border-color .15s,background .15s,color .15s;}',
+        '.ml-staff-button:hover{border-color:var(--ym-border-md,var(--ym-border));color:var(--ym-ink);background:var(--ym-soft,rgba(0,0,0,.04));}',
+        '.ml-staff-button[aria-pressed="true"]{background:var(--ym-ink);color:var(--ym-bg,#fff);border-color:transparent;}',
+        '.ml-staff-button.ml-staff-warn-toggle,.ml-staff-button.ml-staff-layout-toggle{font-size:11px;min-height:30px;padding:0 10px;opacity:.82;}',
+        '.ml-staff-button.ml-staff-warn-toggle[aria-pressed="true"],.ml-staff-button.ml-staff-layout-toggle[aria-pressed="true"]{opacity:1;background:transparent;color:var(--ym-ink);border-color:var(--ym-ink);}',
+        '.ml-staff-panel{position:relative;min-width:auto;max-width:100%;margin:12px 0;padding:0;background:transparent !important;color:#241c17 !important;border:0 !important;box-shadow:none !important;overflow:visible;--text:#241c17;--text-primary:#241c17;--text-secondary:#6f655d;--chord-ink:#934a1b;}',
+        '.ml-staff-panel[hidden]{display:none !important;}',
+        '.ml-staff-page{box-sizing:border-box;background:#f7f4ee !important;color:#241c17 !important;border:1px solid #e9e0d8;border-radius:8px;overflow:hidden;--ly2:#123577;--ly3:#0c442d;--ly4:#4e1d68;--lyric-extra-lightness:29%;}',
+        '.ml-staff-page+.ml-staff-page{margin-top:0;}',
+        'html[data-resolved-theme="dark"] .ml-staff-page,html.dark .ml-staff-page{background:#f4efe7 !important;box-shadow:0 12px 32px rgba(0,0,0,.24);}',
+        '@media (prefers-color-scheme:dark){html:not([data-resolved-theme="light"]) .ml-staff-page{background:#f4efe7 !important;box-shadow:0 12px 32px rgba(0,0,0,.24);}}',
+        '.ml-staff-page-content{color:#241c17;}',
+        '.ml-staff-surface{min-width:auto;color:inherit;background:transparent;}',
+        '.ml-staff-surface svg{display:block;color:inherit;fill:currentColor;}',
+        '.ml-staff-warn-layer{position:absolute;inset:0;pointer-events:none;}',
+        '.ml-staff-warn{position:absolute;pointer-events:auto;cursor:help;width:14px;height:14px;line-height:14px;border-radius:50%;background:#b4541f;color:#fff;font:700 10px/14px ui-monospace,Menlo,monospace;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.28);}',
+        '#cecp-scorezoom .czoom-content.ml-staff-panel{width:max-content !important;max-width:none !important;padding:0 !important;}',
+        '#cecp-scorezoom .czoom-content .ml-staff-warn-layer{display:none;}',
+        '.ml-staff-loading{padding:28px 16px;text-align:center;font-size:13px;color:var(--ym-ink2);font-family:"Noto Sans SC","PingFang SC",sans-serif;}'
       ].join('')+chip;
       document.head.appendChild(st);
     }
@@ -8664,8 +9182,23 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
          overflow:hidden 的卡片，纸要比它宽会被裁。 */
       pg=document.createElement('div');
       pg.className='sw-page';
-      panel.appendChild(pg);
+      var wm=document.createElement('img');
+      wm.className='sw-page-wm';wm.src=YM_LOGO_SRC;wm.alt='';wm.setAttribute('aria-hidden','true');
+      var head=document.createElement('div');
+      head.className='sw-page-head';head.setAttribute('aria-hidden','true');
+      var foot=document.createElement('div');
+      foot.className='sw-page-foot';foot.setAttribute('aria-hidden','true');
+      foot.innerHTML='<div class="sw-page-foot-1">YuEn 制谱｜依据原版音频及歌谱整理</div><div class="sw-page-foot-2">仅供非商业使用 · 请勿转载或翻印</div>';
+      pg.appendChild(wm);
+      pg.appendChild(head);
+      if(typeof staffPanel!=='undefined'&&staffPanel&&staffPanel.parentNode===panel){
+        panel.insertBefore(pg,staffPanel);
+      }else{
+        panel.appendChild(pg);
+      }
       pg.appendChild(lbDiv);
+      pg.appendChild(foot);
+      if(typeof staffOn!=='undefined'&&staffOn)pg.hidden=true;
       return pg;
     }
     /* 把 slack 像素均匀分到行与行之间(用 paddingBottom,不覆盖 CSS 的 margin 规则)。
@@ -8736,9 +9269,6 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
       justifyScoreRowsClear(lbDiv);
       if(lbDiv.parentElement)lbDiv.parentElement.style.overflow='hidden';
     }
-  /* Keep the ending rail between chords and notes, in unscaled layout coordinates. */
-  function positionVoltaRails(scope){scoreLayoutChordRows(scope);
-  }
     function normalizePreviewRowHeights(){
       lbDiv.querySelectorAll('.prev-row').forEach(function(row){
         normalizeLyricLanes(row);
@@ -8766,53 +9296,75 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
       if(!naturalHeight)return null;
       return { width:naturalWidth,height:naturalHeight };
     }
-    function scheduleFitRows(){
+    function syncPanelBleed(){
+      var wrapEl=panel.parentElement;
+      if(!wrapEl)return;
+      var wcs=getComputedStyle(wrapEl);
+      var padL=parseFloat(wcs.paddingLeft)||0,padR=parseFloat(wcs.paddingRight)||0;
+      panel.style.marginLeft=(-padL)+'px';panel.style.marginRight=(-padR)+'px';
+      panelInner.style.marginLeft=padL+'px';panelInner.style.marginRight=padR+'px';
+    }
+    function primePendingScorePage(){
+      syncPanelBleed();
+      var wrapEl=panel.parentElement;
+      var pageW=(wrapEl&&wrapEl.clientWidth)||panel.clientWidth||720;
+      var pg=ensureScorePage();
+      pg.style.width=pageW+'px';
+      pg.style.height=(pageW*A4_RATIO)+'px';
+      pg.classList.add('is-fitting');
+    }
+    function applyFittedScore(force){
+      if(!scoreBuilt||staffOn||!panel.classList.contains('open'))return;
+      var width=panelInner.clientWidth||panel.clientWidth||0;
+      if(!width)return;
+      var sig=width+':'+scoreRevision;
+      if(!force&&sig===lastFitSignature){
+        if(lbDiv.parentElement)lbDiv.parentElement.classList.remove('is-fitting');
+        return;
+      }
+      fitRows();
+      lastFitSignature=sig;
+      observedWidth=width;
+      if(lbDiv.parentElement)lbDiv.parentElement.classList.remove('is-fitting');
+      try{lbDiv.dispatchEvent(new CustomEvent('cecp-score-fitted'));}catch(_){}
+    }
+    function scheduleFitRows(force){
+      if(!scoreBuilt||staffOn||!panel.classList.contains('open'))return;
       cancelAnimationFrame(fitRaf);
       fitRaf=requestAnimationFrame(function(){
         fitRaf=0;
-        fitRows();
+        applyFittedScore(force);
       });
     }
 
-    var panelOpenTimer = 0;
     togBtn.addEventListener('click', function(){
       var opening = !panel.classList.contains('open');
-      var reduceM = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-      clearTimeout(panelOpenTimer);
       if (opening) {
         panel.classList.add('open');
         togBtn.classList.add('on');
-        fitRows();
-        if (reduceM) {
-          panel.style.maxHeight = 'none';
+        if (staffOn) {
+          syncPanelBleed();
+          renderStaff();
           return;
         }
-        var curMax = getComputedStyle(panel).maxHeight;
-        panel.style.maxHeight = (curMax && curMax !== 'none') ? curMax : '0px';
-        void panel.offsetHeight;
-        var targetH = panel.scrollHeight;
-        panel.style.maxHeight = targetH + 'px';
-        var doneOpen = false;
-        var finishOpen = function(ev){
-          if (ev && (ev.target !== panel || ev.propertyName !== 'max-height')) return;
-          if (doneOpen) return;
-          doneOpen = true;
-          clearTimeout(panelOpenTimer);
-          panel.removeEventListener('transitionend', finishOpen);
-          if (panel.classList.contains('open')) panel.style.maxHeight = 'none';
-        };
-        panel.addEventListener('transitionend', finishOpen);
-        panelOpenTimer = setTimeout(function(){ finishOpen(); }, 420);
-      } else {
-        if (!reduceM) {
-          var startH = (panel.style.maxHeight === 'none' || !panel.style.maxHeight) ? (panel.scrollHeight + 'px') : getComputedStyle(panel).maxHeight;
-          panel.style.maxHeight = startH;
-          void panel.offsetHeight;
+        var openW = panelInner.clientWidth || panel.clientWidth || 0;
+        if (!scoreBuilt || lastFitSignature !== openW + ':' + scoreRevision) {
+          primePendingScorePage();
+          cancelAnimationFrame(fitRaf);
+          fitRaf = requestAnimationFrame(function(){
+            fitRaf = 0;
+            if (!panel.classList.contains('open') || staffOn) return;
+            if (!scoreBuilt) renderScore({skipFit:true});
+            applyFittedScore(false);
+          });
+        } else {
+          if (lbDiv.parentElement) lbDiv.parentElement.classList.remove('is-fitting');
         }
+      } else {
+        cancelAnimationFrame(fitRaf);
+        fitRaf = 0;
         panel.classList.remove('open');
         togBtn.classList.remove('on');
-        panel.style.maxHeight = '0px';
-        scheduleFitRows();
       }
     });
 
@@ -8832,11 +9384,220 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
     var panel  = div('sw-panel',[panelInner]);
     wrap.appendChild(panel);
 
+    var canStaff = !(window.CECP_MUSICLIB_CONFIG && window.CECP_MUSICLIB_CONFIG.canStaff === false)
+      && Array.isArray(song.sections)
+      && song.sections.some(function(sec){ return Array.isArray(sec.lines) && sec.lines.length; });
+    var staffOn = false, staffController = null, staffToken = 0, staffWarnOn = false, staffLayout = 'condensed';
+    var staffBar = null, staffPanel = null, staffSimple = null, staffButton = null, staffLayoutBtn = null, staffWarnBtn = null;
+    try { staffWarnOn = localStorage.getItem('cecp:musiclib:staff-warn:v1') === '1'; } catch (_) {}
+    try { if (localStorage.getItem('cecp:musiclib:staff-layout:v1') === 'open') staffLayout = 'open'; } catch (_) {}
+
+    function syncStaffLayoutBtn(){
+      if (!staffLayoutBtn) return;
+      var isMp = false;
+      try { isMp = !!(staffController && staffController.isMultiPart && staffController.isMultiPart()); } catch (_) {}
+      staffLayoutBtn.hidden = !(staffOn && isMp);
+      staffLayoutBtn.textContent = staffLayout === 'condensed' ? '合谱（司琴）' : '分谱（声部）';
+      staffLayoutBtn.setAttribute('aria-pressed', String(staffLayout === 'open'));
+    }
+    function syncStaffWarnBtn(){
+      if (!staffWarnBtn) return;
+      var n = 0;
+      try { n = (staffController && staffController.warnCount && staffController.warnCount()) || 0; } catch (_) {}
+      staffWarnBtn.hidden = !(staffOn && n > 0);
+      staffWarnBtn.textContent = '校对 ' + n;
+      staffWarnBtn.setAttribute('aria-pressed', String(staffWarnOn));
+    }
+    function syncStaffVisibility(){
+      var page = lbDiv.closest('.sw-page');
+      (page || lbDiv).hidden = staffOn;
+      if (staffPanel) staffPanel.hidden = !staffOn;
+      if (staffSimple) staffSimple.setAttribute('aria-pressed', String(!staffOn));
+      if (staffButton) staffButton.setAttribute('aria-pressed', String(staffOn));
+      syncStaffLayoutBtn();
+      syncStaffWarnBtn();
+    }
+    function staffSig(){
+      return curKey + '|' + (preferFlat ? 1 : 0) + '|' + staffLayout;
+    }
+    function restoreSimple(){
+      staffOn = false;
+      staffToken++;
+      if (staffController && staffController.cancel) staffController.cancel();
+      syncStaffVisibility();
+      if (!panel.classList.contains('open')) return;
+      var w = panelInner.clientWidth || panel.clientWidth || 0;
+      if (!scoreBuilt || lastFitSignature !== w + ':' + scoreRevision) {
+        primePendingScorePage();
+        cancelAnimationFrame(fitRaf);
+        fitRaf = requestAnimationFrame(function(){
+          fitRaf = 0;
+          if (!panel.classList.contains('open') || staffOn) return;
+          if (!scoreBuilt) renderScore({skipFit:true});
+          applyFittedScore(false);
+        });
+      } else {
+        if (lbDiv.parentElement) lbDiv.parentElement.classList.remove('is-fitting');
+      }
+    }
+    function renderStaff(force){
+      if (!canStaff || !staffOn || !staffPanel) return Promise.resolve();
+      var sig = staffSig();
+      if (!force && staffController && lastStaffSignature === sig && staffPanel.querySelector('svg')) {
+        syncStaffVisibility();
+        return Promise.resolve();
+      }
+      ensureScorePageCss();
+      syncPanelBleed();
+      if (!staffPanel.querySelector('svg')) {
+        staffPanel.innerHTML = '<div class="ml-staff-loading">正在排版五线谱…</div>';
+      }
+      syncStaffVisibility();
+      var token = ++staffToken;
+      return new Promise(function(resolve){ requestAnimationFrame(resolve); }).then(function(){
+        if (token !== staffToken || !staffOn || !staffPanel.isConnected) return;
+        return loadStaffView().then(function(view){
+          if (token !== staffToken || !staffOn || !staffPanel.isConnected) return;
+          if (!staffController) staffController = view.create(staffPanel, { base: YM_MUSICLIB_BASE, onError: restoreSimple });
+          return staffController.render(song, curKey, { chordFlat: preferFlat, layout: staffLayout }).then(function(){
+            if (token !== staffToken || !staffOn) return;
+            lastStaffSignature = sig;
+            try { staffController.setWarnings(staffWarnOn); } catch (_) {}
+            syncStaffVisibility();
+          });
+        });
+      }).catch(function(err){
+        if (token === staffToken) {
+          restoreSimple();
+          try { console.warn('[YouthEngine] Staff view unavailable', err); } catch (_) {}
+        }
+      });
+    }
+    if (canStaff) {
+      ensureScorePageCss();
+      staffBar = div('ml-staff-bar');
+      staffSimple = el('button', { class: 'ml-staff-button', type: 'button', text: '简谱' });
+      staffButton = el('button', { class: 'ml-staff-button', type: 'button', text: '五线谱' });
+      staffLayoutBtn = el('button', { class: 'ml-staff-button ml-staff-layout-toggle', type: 'button', title: '切换司琴合谱（SA+TB 大谱表）或声部分谱显示' });
+      staffLayoutBtn.hidden = true;
+      staffWarnBtn = el('button', { class: 'ml-staff-button ml-staff-warn-toggle', type: 'button', title: '标出拍数与拍号对不上的小节（修谱用）' });
+      staffWarnBtn.hidden = true;
+      staffPanel = div('ml-staff-panel sw-lb-zoomable');
+      staffPanel.hidden = true;
+      staffBar.appendChild(staffSimple);
+      staffBar.appendChild(staffButton);
+      staffBar.appendChild(staffLayoutBtn);
+      staffBar.appendChild(staffWarnBtn);
+      panel.appendChild(staffBar);
+      panel.appendChild(staffPanel);
+      staffSimple.addEventListener('click', restoreSimple);
+      staffButton.addEventListener('click', function(){
+        staffOn = true;
+        syncStaffVisibility();
+        renderStaff();
+      });
+      staffLayoutBtn.addEventListener('click', function(){
+        staffLayout = (staffLayout === 'condensed') ? 'open' : 'condensed';
+        try { localStorage.setItem('cecp:musiclib:staff-layout:v1', staffLayout); } catch (_) {}
+        syncStaffLayoutBtn();
+        renderStaff(true);
+      });
+      staffWarnBtn.addEventListener('click', function(){
+        staffWarnOn = !staffWarnOn;
+        try { localStorage.setItem('cecp:musiclib:staff-warn:v1', staffWarnOn ? '1' : '0'); } catch (_) {}
+        try { if (staffController && staffController.setWarnings) staffController.setWarnings(staffWarnOn); } catch (_) {}
+        syncStaffWarnBtn();
+      });
+      syncStaffVisibility();
+    }
+
+    function updateTranspositionInfo(){
+      var info = calcCapo(curKey, song.origKey||'C');
+      kPill.textContent = '1 = ' + curKey;
+      scoreKeyBadge.textContent = '1 = ' + curKey;
+
+      if(curKey === (song.origKey||'C')){
+        capoEl.className='sw-capo plain';
+        capoEl.querySelector('.sw-capo-t').textContent='原调演奏';
+        capoEl.querySelector('.sw-capo-s').textContent='不需要变调夹';
+        capoEl.querySelector('.sw-capo-n').textContent='—';
+      } else if(info.capo===0){
+        capoEl.className='sw-capo plain';
+        capoEl.querySelector('.sw-capo-t').textContent='不需要变调夹';
+        capoEl.querySelector('.sw-capo-s').textContent='按 '+info.playKey+' 调指法演奏';
+        capoEl.querySelector('.sw-capo-n').textContent='开放';
+      } else {
+        capoEl.className='sw-capo';
+        capoEl.querySelector('.sw-capo-t').textContent='变调夹夹第 '+info.capo+' 格';
+        capoEl.querySelector('.sw-capo-s').textContent='按 '+info.playKey+' 调指法 → 实际 '+curKey;
+        capoEl.querySelector('.sw-capo-n').textContent=info.capo;
+      }
+      return info;
+    }
+
+    function updateScoreChords(){
+      if(song.align!=='strict'||staffOn||!scoreBuilt||!panel.classList.contains('open'))return false;
+      var w=panelInner.clientWidth||panel.clientWidth||0;
+      if(lastFitSignature!==w+':'+scoreRevision)return false;
+      var chords=lbDiv.querySelectorAll('.p-chord[data-source-chord]');
+      if(!chords.length)return false;
+      var st=calcCapo(curKey,song.origKey||'C').st;
+      for(var ci=0;ci<chords.length;ci++){
+        var chord=chords[ci];
+        var stack=CecpStrictAlign.splitChordStack(chord.dataset.sourceChord);
+        chord.classList.toggle('p-chord-multi',stack.length>1);
+        if(stack.length<=1){
+          setChordContentEx(chord,trChordEx(stack[0]||chord.dataset.sourceChord,st,preferFlat,trChord),setChordContent);
+          chordChipDecorate(chord);
+        }else{
+          chord.innerHTML='';
+          stack.slice().reverse().forEach(function(sym){
+            var ln=div('p-chord-stk');
+            setChordContentEx(ln,trChordEx(sym,st,preferFlat,trChord),setChordContent);
+            chordChipDecorate(ln);
+            chord.appendChild(ln);
+          });
+        }
+        chordFitPrepare(chord);
+      }
+      var pageEl=lbDiv.closest('.sw-page');
+      if(!pageEl)return false;
+      var paper=pageEl.getBoundingClientRect();
+      var rows=lbDiv.querySelectorAll('.prev-row');
+      for(var ri=0;ri<rows.length;ri++){
+        var row=rows[ri];
+        var right=-Infinity;
+        var gap=CHORD_FIT_GAP*scoreHeightScale(row);
+        var rowChords=row.querySelectorAll('.p-chord:not(.empty)');
+        for(var rci=0;rci<rowChords.length;rci++){
+          var rc=rowChords[rci];
+          var ink=chordFitInk(rc);
+          if(ink.L<right+gap-0.5||ink.L<paper.left||ink.R>paper.right)return false;
+          right=ink.R;
+        }
+      }
+      var headKey=pageEl.querySelector('.sw-page-head-key');
+      if(headKey)headKey.textContent=['1='+curKey,song.timeSign||''].filter(Boolean).join('   ');
+      updateTranspositionInfo();
+      try{lbDiv.dispatchEvent(new CustomEvent('cecp-score-chords-updated'));}catch(_){}
+      return true;
+    }
+
     function setCurrentKey(nextKey,flatMode){
       if(flatMode!==undefined)preferFlat=flatMode;
       curKey=nextKey;
       renderKeyButtons();
-      renderScore();
+      if(staffOn){
+        scoreBuilt=false;
+        updateTranspositionInfo();
+        if(panel.classList.contains('open'))renderStaff();
+        return;
+      }
+      if(!scoreBuilt){
+        updateTranspositionInfo();
+        return;
+      }
+      if(!updateScoreChords())renderScore();
     }
     function addQuickKey(label,handler){
       var b=el('button',{class:'sw-kb',type:'button',text:label});
@@ -8954,6 +9715,7 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
           var chVal=aligned.chords[slot];
           var c=div('p-chord'+(chVal?'':' empty'));
           if(chVal){
+            c.dataset.sourceChord=chVal;
             var stack=CecpStrictAlign.splitChordStack(chVal);      // [下,上]
             if(stack.length<=1){
               setChordContentEx(c, trChordEx(chVal,st,useFlat,trChord), setChordContent);
@@ -9015,27 +9777,8 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
       });
     }
 
-    function renderScore(){
-      var info = calcCapo(curKey, song.origKey||'C'), st = info.st, useFlat = preferFlat;
-      kPill.textContent = '1 = ' + curKey;
-      scoreKeyBadge.textContent = '1 = ' + curKey;
-
-      if(curKey === (song.origKey||'C')){
-        capoEl.className='sw-capo plain';
-        capoEl.querySelector('.sw-capo-t').textContent='原调演奏';
-        capoEl.querySelector('.sw-capo-s').textContent='不需要变调夹';
-        capoEl.querySelector('.sw-capo-n').textContent='—';
-      } else if(info.capo===0){
-        capoEl.className='sw-capo plain';
-        capoEl.querySelector('.sw-capo-t').textContent='不需要变调夹';
-        capoEl.querySelector('.sw-capo-s').textContent='按 '+info.playKey+' 调指法演奏';
-        capoEl.querySelector('.sw-capo-n').textContent='开放';
-      } else {
-        capoEl.className='sw-capo';
-        capoEl.querySelector('.sw-capo-t').textContent='变调夹夹第 '+info.capo+' 格';
-        capoEl.querySelector('.sw-capo-s').textContent='按 '+info.playKey+' 调指法 → 实际 '+curKey;
-        capoEl.querySelector('.sw-capo-n').textContent=info.capo;
-      }
+    function renderScore(opts){
+      var info = updateTranspositionInfo(), st = info.st, useFlat = preferFlat;
 
       lbDiv.innerHTML = '';
       (song.sections||[]).forEach(function(sec,secIdx){
@@ -9140,20 +9883,18 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
         attachFreeSectionLabels(lbDiv,song.sectionLabels);
       }
       lyricHlApply(lbDiv,song.id);
-      scheduleFitRows();
+      scoreBuilt=true;
+      scoreRevision++;
+      if(!(opts&&opts.skipFit))scheduleFitRows();
     }
     function fitRows(){
       if(!lbDiv.isConnected||!lbDiv.parentNode)return;
+      if(panel&&!panel.classList.contains('open'))return;
+      if(staffOn)return;
       var pageEl=ensureScorePage();       // 幂等：把 lbDiv 套进 .sw-page（A4 纸）
       /* 纸要撑满卡片全宽：把 .sw-wrap 的左右 padding 吃掉(panel 负 margin)，
          panelInner 补回同样的正 margin 保持原宽。数值实测取自 computed style，各断点自动跟。 */
-      var wrapEl=panel.parentElement;
-      if(wrapEl){
-        var wcs=getComputedStyle(wrapEl);
-        var padL=parseFloat(wcs.paddingLeft)||0,padR=parseFloat(wcs.paddingRight)||0;
-        panel.style.marginLeft=(-padL)+'px';panel.style.marginRight=(-padR)+'px';
-        panelInner.style.marginLeft=padL+'px';panelInner.style.marginRight=padR+'px';
-      }
+      syncPanelBleed();
       var host=panel;                     // 纸的宽度基准 = 撑到 wrap 全宽的 panel
       resetScoreFit();
       normalizePreviewRowHeights();
@@ -9168,12 +9909,15 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
       if(!natural)return;
       natural.height=relayoutRowExtras()||natural.height;   // 梁/弧(或段落标记)——见函数上的顺序警告
 
-      /* ── CECP-A4-PAGE：纸撑满容器宽(同原图卡片)，正好一张 A4，整首歌装在这一张上 ── */
+      /* ── CECP-A4-PAGE：纸撑满容器宽(同原图卡片)，正好一张 A4，含与 MusicLib 一致的页眉/页脚/水印 ── */
       var pageW=Math.max(1,host.clientWidth||natural.width);
       var pageH=pageW*A4_RATIO;
       var pScale=pageW/2000;
-      var sidePad2000=64,topPad2000=56,botPad2000=56;
-      var availH2000=Math.max(1,2000*A4_RATIO-topPad2000-botPad2000);
+      var hdr=computeA4HeaderMetrics(song,song.title,false);
+      var headerH2000=hdr.headerHeight;
+      var footerH2000=hdr.footerHeight;
+      var sidePad2000=64;
+      var availH2000=Math.max(1,2000*A4_RATIO-headerH2000-footerH2000);
       var targetContentW=(2000-sidePad2000*2)*pScale;
       var ch=Math.max(1,availH2000*pScale);
       var rowCount=lbDiv.querySelectorAll('.sw-lrow').length;
@@ -9244,14 +9988,12 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
         natural.height=lbDiv.scrollHeight||natural.height;
       }
 
-      /* 单参数 scale = 等比：横竖同一个比例，简谱/和弦/歌词的形状与对位一律不变。
-         min(宽比,高比) → 整首歌完整落在这一张 A4 里，跟 musiclib 原图谱一样的看法：
-         纸比屏幕高就上下滚，字小就点谱放大(CECP-SCORE-ZOOM)。 */
+      /* 单参数 scale = 等比：横竖同一个比例，简谱/和弦/歌词的形状与对位一律不变。 */
       var innerW=Math.max(1,natural.width-24);
       var scale=Math.min(targetContentW/innerW,ch/natural.height,isShort?SHORT_MAX_SCALE*pScale:Infinity);
       if(!isFinite(scale)||scale<=0)scale=1;
 
-      var offY=topPad2000*pScale;
+      var offY=headerH2000*pScale;
       if(isShort){
         var unspreadH2000=natural.height*(scale/pScale);
         var slack2000=Math.max(0,availH2000-unspreadH2000);
@@ -9261,7 +10003,7 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
         var maxExtraTotal2000=Math.max(0,rowCount-1)*185;
         var targetH2000=unspreadH2000+Math.min(gapBudget2000,maxExtraTotal2000);
         natural.height=fillScoreHeight(natural.height,targetH2000*pScale/scale);
-        offY=(topPad2000+topGap2000)*pScale;
+        offY=(headerH2000+topGap2000)*pScale;
       }else{
         var targetH2000=Math.max(0,availH2000-24);
         if(natural.height*(scale/pScale)<targetH2000){
@@ -9277,10 +10019,61 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
       lbDiv.style.transformOrigin='left top';
       lbDiv.style.transform='translate('+offX.toFixed(1)+'px,'+offY.toFixed(1)+'px) scale('+scale+')';
       lbDiv.style.width=natural.width+'px';
+
+      var headEl=pageEl.querySelector('.sw-page-head');
+      if(headEl){
+        var pgRect=pageEl.getBoundingClientRect();
+        var rowRects=Array.prototype.map.call(lbDiv.querySelectorAll('.sw-lrow'),function(r){return r.getBoundingClientRect();}).filter(function(b){return b.width>0;});
+        var minL=Infinity,maxR=-Infinity;
+        for(var ri=0;ri<rowRects.length;ri++){
+          if(rowRects[ri].left<minL)minL=rowRects[ri].left;
+          if(rowRects[ri].right>maxR)maxR=rowRects[ri].right;
+        }
+        var scoreLeft2000=rowRects.length?Math.min(220,Math.max(40,(minL-pgRect.left)/pScale)):sidePad2000;
+        var scoreRight2000=rowRects.length?Math.min(220,Math.max(40,(pgRect.right-maxR)/pScale)):sidePad2000;
+        headEl.innerHTML='';
+        headEl.style.height=headerH2000+'px';
+        headEl.style.transform='scale('+pScale+')';
+        for(var hi=0;hi<hdr.center.length;hi++){
+          var hline=hdr.center[hi];
+          var hDiv=document.createElement('div');
+          hDiv.className='sw-page-head-line is-'+hline.kind;
+          hDiv.textContent=hline.text;
+          hDiv.style.top=hline.y+'px';
+          headEl.appendChild(hDiv);
+        }
+        var keyEl=document.createElement('div');
+        keyEl.className='sw-page-head-left sw-page-head-key';
+        keyEl.textContent=['1='+curKey,song.timeSign||''].filter(Boolean).join('   ');
+        keyEl.style.left=scoreLeft2000.toFixed(1)+'px';
+        keyEl.style.top=hdr.metadataY+'px';
+        headEl.appendChild(keyEl);
+        if(song.bpm){
+          var bpmEl=document.createElement('div');
+          bpmEl.className='sw-page-head-left sw-page-head-bpm';
+          bpmEl.textContent='♩ = '+song.bpm;
+          bpmEl.style.left=scoreLeft2000.toFixed(1)+'px';
+          bpmEl.style.top=(hdr.metadataY+hdr.sideGap)+'px';
+          headEl.appendChild(bpmEl);
+        }
+        for(var ai=0;ai<hdr.authors.length;ai++){
+          var rEl=document.createElement('div');
+          rEl.className='sw-page-head-right';
+          rEl.textContent=hdr.authors[ai];
+          rEl.style.right=scoreRight2000.toFixed(1)+'px';
+          rEl.style.top=(hdr.metadataY+ai*hdr.sideGap)+'px';
+          headEl.appendChild(rEl);
+        }
+      }
+      var footEl=pageEl.querySelector('.sw-page-foot');
+      if(footEl){
+        footEl.style.transform='scale('+pScale+')';
+      }
     }
 
     exportBtn.addEventListener('click',function(){
       if(exportBtn.disabled) return;
+      if(!scoreBuilt)renderScore({skipFit:true});
       exportBtn.disabled=true;
       exportBtn.style.opacity='.65';
       setExportButtonState('生成中...');
@@ -9310,25 +10103,35 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
       });
     });
 
-    renderScore();
-    scheduleFitRows();
-    var onViewportChange=function(){ scheduleFitRows(); };
-    var onPanelTransitionEnd=function(e){
-      if(e.target===panel&&e.propertyName==='max-height')scheduleFitRows();
+    updateTranspositionInfo();
+    var viewportResizeTimer=0;
+    var onViewportChange=function(){
+      if(!scoreBuilt||staffOn||!panel.classList.contains('open'))return;
+      clearTimeout(viewportResizeTimer);
+      viewportResizeTimer=setTimeout(function(){
+        if(!scoreBuilt||staffOn||!panel.classList.contains('open'))return;
+        var w=panelInner.clientWidth||panel.clientWidth||0;
+        if(w&&Math.abs(w-observedWidth)>=1)scheduleFitRows();
+      },120);
     };
     var vv=window.visualViewport;
-    var fitObs=new ResizeObserver(scheduleFitRows);
+    var fitObs=new ResizeObserver(function(){
+      if(!scoreBuilt||staffOn||!panel.classList.contains('open'))return;
+      var w=panelInner.clientWidth||panel.clientWidth||0;
+      if(w&&Math.abs(w-observedWidth)>=1)scheduleFitRows();
+    });
     fitObs.observe(panelInner);
-    panel.addEventListener('transitionend',onPanelTransitionEnd);
     window.addEventListener('resize',onViewportChange,{passive:true});
     window.addEventListener('orientationchange',onViewportChange,{passive:true});
     if(vv){
       vv.addEventListener('resize',onViewportChange,{passive:true});
-      vv.addEventListener('scroll',onViewportChange,{passive:true});
     }
     if(document.fonts&&document.fonts.ready){
       document.fonts.ready.then(function(){
-        if(lbDiv.isConnected)scheduleFitRows();
+        if(lbDiv.isConnected&&scoreBuilt&&panel.classList.contains('open')&&!staffOn){
+          lastFitSignature='';
+          scheduleFitRows(true);
+        }
       }).catch(function(){});
     }
     return wrap;
@@ -9622,7 +10425,7 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
 
     // audio engine（挂进 wrap：不可见，但让宿主页面能 querySelector 到以便暂停）
     var audio = document.createElement('audio');
-    audio.preload = 'metadata';
+    audio.preload = 'none';
     audio.src = song.mp3;
     audio.style.display = 'none';   // display:none 不影响播放，避免成为可见 flex item
     wrap.appendChild(audio);
@@ -9873,7 +10676,1223 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
     return wrap;
   }
 
-  /* ══════════════ Bible widget ══════════════ */
+  /* ══════════════ Bible widget (self-contained Youth editorial HBW) ══════════════ */
+  var _bibleModule = (function () {
+    var WORKER = 'https://bible.cecp.workers.dev';
+    var API_BASE = WORKER.replace(/\/$/, '');
+    var LS_PREFIX = 'HBW::';
+    var PREFS_KEY = 'HBW::ym-bible-prefs';
+    var PRIMARY_LOCAL = 'CUNPSS';
+    var PRIMARY_YV = 'YV:';
+    var DEFAULT_PRIMARY = PRIMARY_LOCAL;
+
+    var CFI = function (p, cls) {
+      return '<svg class="cfi' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + p + '</svg>';
+    };
+    var ICONS = {
+      book: CFI('<path d="M12 6.4C10.4 5.3 8.3 5 6 5.2 4.9 5.3 4 6.2 4 7.3v9.5c0 1 .9 1.8 2 1.7 2-.2 4.3.1 6 1.3 1.7-1.2 4-1.5 6-1.3 1.1.1 2-.7 2-1.7V7.3c0-1.1-.9-2-2-2.1-2.3-.2-4.4.1-6 1.2Z"/><path d="M12 6.4V18"/>'),
+      copy: CFI('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'),
+      cast: CFI('<path d="M3 19h.01"/><path d="M7 19a4 4 0 0 0 -4 -4"/><path d="M11 19a8 8 0 0 0 -8 -8"/><path d="M15 19h3a2 2 0 0 0 2 -2v-10a2 2 0 0 0 -2 -2h-12a2 2 0 0 0 -2 2v1"/>'),
+      max: CFI('<path d="M4 8v-2a2 2 0 0 1 2 -2h2"/><path d="M4 16v2a2 2 0 0 0 2 2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v2"/><path d="M16 20h2a2 2 0 0 0 2 -2v-2"/>', 'cfi-max'),
+      min: CFI('<path d="M15 19v-2a2 2 0 0 1 2 -2h2"/><path d="M15 5v2a2 2 0 0 0 2 2h2"/><path d="M5 15h2a2 2 0 0 1 2 2v2"/><path d="M5 9h2a2 2 0 0 0 2 -2v-2"/>', 'cfi-min'),
+      x: CFI('<path d="M18 6l-12 12"/><path d="M6 6l12 12"/>'),
+    };
+
+    var DESIRED_T2 = [
+      { code: '', label: '无第二译本' },
+      { code: 'YV:36', label: 'CCB · 当代圣经 (简体)' },
+      { code: 'YV:140', label: 'RCUVSS · 和合本修订版 (简体)' },
+      { code: 'NR06', label: 'NR06 · Nuova Riveduta 2006 (Italiano)' },
+      { code: 'ESV', label: 'ESV · English Standard Version' },
+    ];
+
+    var BOOKS = [
+      {id:1,cn:'创世记',a:['csj']},{id:2,cn:'出埃及记',a:['caj']},{id:3,cn:'利未记',a:['lwj']},
+      {id:4,cn:'民数记',a:['msj']},{id:5,cn:'申命记',a:['smj']},{id:6,cn:'约书亚记',a:['ysaj']},
+      {id:7,cn:'士师记',a:['ssj']},{id:8,cn:'路得记',a:['ldj']},{id:9,cn:'撒母耳记上',a:['smesjs','smesj']},
+      {id:10,cn:'撒母耳记下',a:['smesjx','smesx']},{id:11,cn:'列王纪上',a:['lwjs']},{id:12,cn:'列王纪下',a:['lwjx']},
+      {id:13,cn:'历代志上',a:['ldzs']},{id:14,cn:'历代志下',a:['ldzx']},{id:15,cn:'以斯拉记',a:['yslj']},
+      {id:16,cn:'尼希米记',a:['nxmj']},{id:17,cn:'以斯帖记',a:['ystj']},{id:18,cn:'约伯记',a:['ybj']},
+      {id:19,cn:'诗篇',a:['sp']},{id:20,cn:'箴言',a:['zy']},{id:21,cn:'传道书',a:['cds']},
+      {id:22,cn:'雅歌',a:['yg']},{id:23,cn:'以赛亚书',a:['ysys']},{id:24,cn:'耶利米书',a:['ylms']},
+      {id:25,cn:'耶利米哀歌',a:['ylmag']},{id:26,cn:'以西结书',a:['yxjs']},{id:27,cn:'但以理书',a:['dyls']},
+      {id:28,cn:'何西阿书',a:['hxas']},{id:29,cn:'约珥书',a:['yes']},{id:30,cn:'阿摩司书',a:['amss']},
+      {id:31,cn:'俄巴底亚书',a:['ebdys']},{id:32,cn:'约拿书',a:['yns']},{id:33,cn:'弥迦书',a:['mjs']},
+      {id:34,cn:'那鸿书',a:['nhs']},{id:35,cn:'哈巴谷书',a:['hbgs']},{id:36,cn:'西番雅书',a:['xfnys']},
+      {id:37,cn:'哈该书',a:['hgs']},{id:38,cn:'撒迦利亚书',a:['sjlys']},{id:39,cn:'玛拉基书',a:['mljs']},
+      {id:40,cn:'马太福音',a:['mtfy']},{id:41,cn:'马可福音',a:['mkfy']},{id:42,cn:'路加福音',a:['ljfy']},
+      {id:43,cn:'约翰福音',a:['yhfy']},{id:44,cn:'使徒行传',a:['stxc']},{id:45,cn:'罗马书',a:['lms']},
+      {id:46,cn:'哥林多前书',a:['gldqs']},{id:47,cn:'哥林多后书',a:['gldhs']},{id:48,cn:'加拉太书',a:['jlts']},
+      {id:49,cn:'以弗所书',a:['yfss']},{id:50,cn:'腓立比书',a:['flbs']},{id:51,cn:'歌罗西书',a:['glxs']},
+      {id:52,cn:'帖撒罗尼迦前书',a:['tslnjq']},{id:53,cn:'帖撒罗尼迦后书',a:['tslnjh']},{id:54,cn:'提摩太前书',a:['tmtqs']},
+      {id:55,cn:'提摩太后书',a:['tmths']},{id:56,cn:'提多书',a:['tds']},{id:57,cn:'腓利门书',a:['flms2']},
+      {id:58,cn:'希伯来书',a:['xbls']},{id:59,cn:'雅各书',a:['ygs']},{id:60,cn:'彼得前书',a:['bdqs']},
+      {id:61,cn:'彼得后书',a:['bdhs']},{id:62,cn:'约翰一书',a:['yhys']},{id:63,cn:'约翰二书',a:['yhes']},
+      {id:64,cn:'约翰三书',a:['yhss']},{id:65,cn:'犹大书',a:['yds']},{id:66,cn:'启示录',a:['qsl']},
+    ];
+
+    var BOOKNAME_EN = {1:'Genesis',2:'Exodus',3:'Leviticus',4:'Numbers',5:'Deuteronomy',6:'Joshua',7:'Judges',8:'Ruth',9:'1 Samuel',10:'2 Samuel',11:'1 Kings',12:'2 Kings',13:'1 Chronicles',14:'2 Chronicles',15:'Ezra',16:'Nehemiah',17:'Esther',18:'Job',19:'Psalms',20:'Proverbs',21:'Ecclesiastes',22:'Song of Songs',23:'Isaiah',24:'Jeremiah',25:'Lamentations',26:'Ezekiel',27:'Daniel',28:'Hosea',29:'Joel',30:'Amos',31:'Obadiah',32:'Jonah',33:'Micah',34:'Nahum',35:'Habakkuk',36:'Zephaniah',37:'Haggai',38:'Zechariah',39:'Malachi',40:'Matthew',41:'Mark',42:'Luke',43:'John',44:'Acts',45:'Romans',46:'1 Corinthians',47:'2 Corinthians',48:'Galatians',49:'Ephesians',50:'Philippians',51:'Colossians',52:'1 Thessalonians',53:'2 Thessalonians',54:'1 Timothy',55:'2 Timothy',56:'Titus',57:'Philemon',58:'Hebrews',59:'James',60:'1 Peter',61:'2 Peter',62:'1 John',63:'2 John',64:'3 John',65:'Jude',66:'Revelation'};
+    var BOOKNAME_IT = {1:'Genesi',2:'Esodo',3:'Levitico',4:'Numeri',5:'Deuteronomio',6:'Giosuè',7:'Giudici',8:'Rut',9:'1 Samuele',10:'2 Samuele',11:'1 Re',12:'2 Re',13:'1 Cronache',14:'2 Cronache',15:'Esdra',16:'Neemia',17:'Ester',18:'Giobbe',19:'Salmi',20:'Proverbi',21:'Ecclesiaste',22:'Cantico dei Cantici',23:'Isaia',24:'Geremia',25:'Lamentazioni',26:'Ezechiele',27:'Daniele',28:'Osea',29:'Gioele',30:'Amos',31:'Abdia',32:'Giona',33:'Michea',34:'Naum',35:'Abacuc',36:'Sofonia',37:'Aggeo',38:'Zaccaria',39:'Malachia',40:'Matteo',41:'Marco',42:'Luca',43:'Giovanni',44:'Atti',45:'Romani',46:'1 Corinzi',47:'2 Corinzi',48:'Galati',49:'Efesini',50:'Filippesi',51:'Colossesi',52:'1 Tessalonicesi',53:'2 Tessalonicesi',54:'1 Timoteo',55:'2 Timoteo',56:'Tito',57:'Filemone',58:'Ebrei',59:'Giacomo',60:'1 Pietro',61:'2 Pietro',62:'1 Giovanni',63:'2 Giovanni',64:'3 Giovanni',65:'Giuda',66:'Apocalisse'};
+    var USFM = {1:'GEN',2:'EXO',3:'LEV',4:'NUM',5:'DEU',6:'JOS',7:'JDG',8:'RUT',9:'1SA',10:'2SA',11:'1KI',12:'2KI',13:'1CH',14:'2CH',15:'EZR',16:'NEH',17:'EST',18:'JOB',19:'PSA',20:'PRO',21:'ECC',22:'SNG',23:'ISA',24:'JER',25:'LAM',26:'EZK',27:'DAN',28:'HOS',29:'JOL',30:'AMO',31:'OBA',32:'JON',33:'MIC',34:'NAM',35:'HAB',36:'ZEP',37:'HAG',38:'ZEC',39:'MAL',40:'MAT',41:'MRK',42:'LUK',43:'JHN',44:'ACT',45:'ROM',46:'1CO',47:'2CO',48:'GAL',49:'EPH',50:'PHP',51:'COL',52:'1TH',53:'2TH',54:'1TI',55:'2TI',56:'TIT',57:'PHM',58:'HEB',59:'JAS',60:'1PE',61:'2PE',62:'1JN',63:'2JN',64:'3JN',65:'JUD',66:'REV'};
+
+    function escHtml(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+    function t2LangKey(c) {
+      c = String(c || '');
+      if (!c) return '';
+      if (c === 'NR06') return 'it';
+      if (c === 'KJV' || c === 'ESV' || c === 'WEB') return 'en';
+      return '';
+    }
+    function t2BookName(id, code) {
+      var l = t2LangKey(code);
+      if (l === 'it') return BOOKNAME_IT[id] || '';
+      if (l === 'en') return BOOKNAME_EN[id] || '';
+      return '';
+    }
+    function refText(ref, t2, dual) {
+      var ex = (dual && t2) ? t2BookName(ref.book.id, t2) : '';
+      var bp = ex ? (ref.book.cn + ' ' + ex) : ref.book.cn;
+      if (ref.vStart == null) return bp + ' ' + ref.chapter;
+      if (ref.vStart === ref.vEnd) return bp + ' ' + ref.chapter + ':' + ref.vStart;
+      return bp + ' ' + ref.chapter + ':' + ref.vStart + '-' + ref.vEnd;
+    }
+
+    function stripAcc(s) {
+      try { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+      catch (e) { return String(s || ''); }
+    }
+    function bookKey(s) {
+      return stripAcc(String(s || '')).trim().toLowerCase()
+        .replace(/[．.]/g, '')
+        .replace(/[\u3000]/g, ' ')
+        .replace(/[''"]/g, '')
+        .replace(/[，,]/g, ' ')
+        .replace(/[：:]/g, ' ')
+        .replace(/\s+/g, ' ').trim();
+    }
+
+    var aliasMap = new Map();
+    function addAlias(key, b) {
+      var k = bookKey(key);
+      if (!k) return;
+      aliasMap.set(k, b);
+      if (k.indexOf(' ') >= 0) aliasMap.set(k.replace(/\s+/g, ''), b);
+    }
+    BOOKS.forEach(function (b) {
+      (b.a || []).forEach(function (x) { addAlias(x, b); });
+      addAlias(b.cn, b);
+      addAlias(BOOKNAME_EN[b.id], b);
+      addAlias(BOOKNAME_IT[b.id], b);
+      if (USFM[b.id]) {
+        addAlias(USFM[b.id], b);
+        addAlias(String(USFM[b.id]).toLowerCase(), b);
+      }
+    });
+
+    function san(s) {
+      return String(s || '').replace(/[\u3000]/g, ' ').replace(/[，,]/g, ' ').replace(/[：:]/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+    function parseRef(input) {
+      var raw = bookKey(san(input));
+      var tk = raw.split(' ').filter(Boolean);
+      if (tk.length < 2) return { ok: false, err: '格式：经卷/书名 章 起节 终节（终节可省略）例：csj 1 3 7 / Genesis 1 3 7' };
+      var book = null, bi = 1;
+      var maxLen = Math.min(4, tk.length - 1);
+      for (var len = maxLen; len >= 1; len--) {
+        var key = tk.slice(0, len).join(' ');
+        var b = aliasMap.get(key);
+        if (b) { book = b; bi = len; break; }
+        var key2 = tk.slice(0, len).join('');
+        var b2 = aliasMap.get(key2);
+        if (b2) { book = b2; bi = len; break; }
+      }
+      if (!book) return { ok: false, err: '找不到经卷缩写/名称：' + tk[0] };
+      var ch = parseInt(tk[bi], 10);
+      if (!(ch > 0)) return { ok: false, err: '章号不对：' + tk[bi] };
+      var vs = null, ve = null;
+      var t2 = tk[bi + 1];
+      if (t2) {
+        if (t2.indexOf('-') >= 0) {
+          var parts = t2.split('-').map(function (x) { return parseInt(x, 10); });
+          if (parts[0] > 0) vs = parts[0];
+          if (parts[1] > 0) ve = parts[1];
+        } else {
+          var a = parseInt(t2, 10);
+          if (a > 0) vs = a;
+        }
+      }
+      var t3 = tk[bi + 2];
+      if (t3 && vs != null) {
+        var bEnd = parseInt(t3, 10);
+        if (bEnd > 0) ve = bEnd;
+      }
+      if (vs != null && ve == null) ve = vs;
+      return { ok: true, book: book, chapter: ch, vStart: vs, vEnd: ve, whole: vs == null };
+    }
+    function sliceRange(arr, ref) {
+      if (ref.vStart == null || ref.vEnd == null) return arr || [];
+      var a = ref.vStart, b = ref.vEnd;
+      return (arr || []).filter(function (x) {
+        var n = Number(x.verse);
+        return Number.isFinite(n) && n >= a && n <= b;
+      });
+    }
+    function mkRange(a, b) {
+      var out = [];
+      for (var i = a; i <= b; i++) out.push(i);
+      return out;
+    }
+
+    function readJsonLS(key) {
+      try { return JSON.parse(localStorage.getItem(key) || '{}'); } catch (e) { return {}; }
+    }
+    function writeJsonLS(key, obj) {
+      try { localStorage.setItem(key, JSON.stringify(obj || {})); } catch (e) {}
+    }
+    function removeLS(key) {
+      try { localStorage.removeItem(key); } catch (e) {}
+    }
+
+    async function fetchJson(url, ms) {
+      var timeoutMs = ms || 9000;
+      var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      var t = null;
+      if (ctrl) t = setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, timeoutMs);
+      try {
+        var r = await fetch(url, { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
+        if (!r.ok) {
+          var tx = await r.text().catch(function () { return ''; });
+          throw new Error(r.status + ' ' + tx.slice(0, 120));
+        }
+        return await r.json();
+      } finally {
+        if (t) clearTimeout(t);
+      }
+    }
+    async function cfGet(trans, bookId, ch, ref) {
+      var u = new URL(API_BASE + '/');
+      u.searchParams.set('translations', (trans || []).join(','));
+      u.searchParams.set('book', String(bookId));
+      u.searchParams.set('chapter', String(ch));
+      if (ref && ref.vStart != null && ref.vEnd != null) {
+        u.searchParams.set('verses', mkRange(ref.vStart, ref.vEnd).join(','));
+      }
+      var j = await fetchJson(u.toString());
+      if (j && j.ok) return j;
+      if (j && j.translations) return { ok: true, data: j.translations };
+      throw new Error((j && j.error) || 'CF失败');
+    }
+
+    var __bmReady = false;
+    async function ensureBookMap() {
+      if (__bmReady) return;
+      var ck = 'HBW::BOOKMAP_CACHE';
+      try {
+        var c = JSON.parse(localStorage.getItem(ck) || 'null');
+        if (c && c.idToPy) {
+          BOOKS.forEach(function (b) {
+            b.py = c.idToPy[String(b.id)] || b.py;
+            if (b.py) addAlias(b.py, b);
+          });
+          __bmReady = true;
+          return;
+        }
+      } catch (_) {}
+      try {
+        var j = await fetchJson(API_BASE + '/books');
+        var bySN = j && j.data && j.data.bySN;
+        if (!bySN) throw new Error('missing bySN');
+        var m = {};
+        Object.keys(bySN).forEach(function (sn) {
+          var rec = bySN[sn] || {};
+          if (rec.PY) m[String(sn)] = String(rec.PY);
+        });
+        BOOKS.forEach(function (b) {
+          b.py = m[String(b.id)] || b.py;
+          if (b.py) addAlias(b.py, b);
+        });
+        __bmReady = true;
+        writeJsonLS(ck, { idToPy: m, at: Date.now() });
+      } catch (e) {
+        __bmReady = true;
+      }
+    }
+
+    var BOLLS = {
+      async par(trans, bookId, ch, verses) {
+        var r = await fetch('https://bolls.life/get-parallel-verses/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ translations: trans, book: bookId, chapter: ch, verses: verses }),
+        });
+        if (!r.ok) throw new Error('bolls par ' + r.status);
+        return r.json();
+      },
+      async txt(tr, bookId, ch) {
+        var r = await fetch('https://bolls.life/get-text/' + encodeURIComponent(tr) + '/' + bookId + '/' + ch + '/');
+        if (!r.ok) throw new Error('bolls txt ' + r.status);
+        return r.json();
+      },
+    };
+
+    var YV_PFXS = ['/proxy', ''];
+    var __yvPfx = null;
+    async function yvFetch(path) {
+      var tries = __yvPfx ? [__yvPfx] : YV_PFXS;
+      var le = null;
+      for (var i = 0; i < tries.length; i++) {
+        var p = tries[i];
+        try {
+          var r = await fetch(API_BASE + p + path);
+          if (r.ok) { __yvPfx = p; return r.json(); }
+          var t = await r.text().catch(function () { return ''; });
+          le = Object.assign(new Error('YV ' + r.status + ' ' + t.slice(0, 80)), { __status: r.status });
+        } catch (e) { le = e; }
+      }
+      throw le || new Error('YV失败');
+    }
+    function yvPID(ref) {
+      var u = USFM[ref.book.id];
+      if (!u) throw new Error('USFM缺失');
+      if (ref.vStart == null) return u + '.' + ref.chapter;
+      if (ref.vStart === ref.vEnd) return u + '.' + ref.chapter + '.' + ref.vStart;
+      var parts = [];
+      for (var v = ref.vStart; v <= ref.vEnd; v++) parts.push(u + '.' + ref.chapter + '.' + v);
+      return parts.join('+');
+    }
+    function yvPassage(bId, pId) {
+      return yvFetch('/v1/bibles/' + encodeURIComponent(bId) + '/passages/' + encodeURIComponent(pId) + '?format=text');
+    }
+    function yvNorm(j, ref) {
+      var p = (j && j.data) || j;
+      var st = (p && (p.verses || p.verse_objects)) || null;
+      if (Array.isArray(st) && st.length) {
+        return sliceRange(st.map(function (v) {
+          return { verse: String(v.verse || v.number || v.verse_number || ''), text: String(v.text || v.content || '').trim() };
+        }).filter(function (x) { return x.text; }), ref);
+      }
+      var raw = (p && typeof p.content === 'string') ? p.content
+        : (p && typeof p.text === 'string') ? p.text
+        : (p && Array.isArray(p.passages) && p.passages[0]) ? (p.passages[0].content || p.passages[0].text || '') : '';
+      raw = String(raw || '').trim();
+      if (!raw) return [];
+      var raw2 = raw.replace(/\r/g, '\n').replace(/\n{2,}/g, '\n').trim();
+      var parsed = [];
+      raw2.split(/\n+/).map(function (s) { return s.trim(); }).filter(Boolean).forEach(function (l) {
+        var m = l.match(/^(\d{1,3})[\s\u00A0]+(.+)$/);
+        if (m) parsed.push({ verse: String(+m[1]), text: String(m[2]).trim() });
+      });
+      return parsed.length >= 2 ? sliceRange(parsed, ref) : [{ verse: '', text: raw2 }];
+    }
+    async function yvGet(bId, ref) {
+      if (ref.vStart == null) return yvNorm(await yvPassage(bId, yvPID(ref)), ref);
+      if (ref.vStart !== ref.vEnd) {
+        var u = USFM[ref.book.id];
+        var results = [];
+        for (var v = ref.vStart; v <= ref.vEnd; v++) {
+          try {
+            var j = await yvPassage(bId, u + '.' + ref.chapter + '.' + v);
+            var text = (j && typeof j.content === 'string') ? j.content.trim() : (j && typeof j.text === 'string') ? j.text.trim() : '';
+            if (text) results.push({ verse: String(v), text: text });
+          } catch (_) {}
+        }
+        if (results.length) return results;
+      }
+      try {
+        var single = yvNorm(await yvPassage(bId, yvPID(ref)), ref);
+        if (single && single.length) return single;
+        throw new Error('空');
+      } catch (e) {
+        if (e.__status === 404 || e.__status === 400) {
+          var u2 = USFM[ref.book.id];
+          var all = yvNorm(await yvPassage(bId, u2 + '.' + ref.chapter), Object.assign({}, ref, { vStart: null, vEnd: null }));
+          var s = sliceRange(all, ref);
+          if (s && s.length) return s;
+        }
+        throw e;
+      }
+    }
+
+    async function p1Fetch(primary, ref) {
+      if (String(primary || '').indexOf(PRIMARY_YV) === 0) return yvGet(String(primary).slice(3), ref);
+      var j = await cfGet(['CUNPSS'], ref.book.id, ref.chapter, ref);
+      return sliceRange((j && j.data && j.data.CUNPSS) || [], ref).map(function (x) {
+        return { verse: String(x.verse), text: String(x.text || '') };
+      });
+    }
+    async function p2Fetch(t2, ref) {
+      if (!t2) return [];
+      if (String(t2).toUpperCase() === 'NR06') {
+        var j = await cfGet(['NR06'], ref.book.id, ref.chapter, ref);
+        return sliceRange((j && j.data && j.data.NR06) || [], ref).map(function (x) {
+          return { verse: String(x.verse), text: String(x.text || '') };
+        });
+      }
+      if (String(t2).indexOf('YV:') === 0) return yvGet(String(t2).slice(3), ref);
+      if (ref.vStart != null && ref.vEnd != null) {
+        var r = await BOLLS.par([t2], ref.book.id, ref.chapter, mkRange(ref.vStart, ref.vEnd));
+        return ((r && r[0]) || []).map(function (x) { return { verse: String(x.verse || ''), text: String(x.text || '') }; });
+      }
+      var rt = await BOLLS.txt(t2, ref.book.id, ref.chapter);
+      return (rt || []).map(function (x) { return { verse: String(x.verse || ''), text: String(x.text || '') }; });
+    }
+
+    function clean(s) { return String(s || '').replace(/\s{2,}/g, ' ').trim(); }
+    function t2Lbl(code) {
+      var f = DESIRED_T2.find(function (x) { return x.code === code; });
+      return f ? f.label : (code || '无');
+    }
+    function shortT2Code(code) {
+      if (!code) return '';
+      if (code === 'YV:36') return 'CCB';
+      if (code === 'YV:140') return 'RCUVSS';
+      return code;
+    }
+
+    function renderLines(elBox, arr, isT2, limit) {
+      elBox.innerHTML = '';
+      arr = arr || [];
+      if (!arr.length) {
+        elBox.innerHTML = '<div class="hbw-help">（该译本此段经文暂无）</div>';
+        return;
+      }
+      var use = limit && arr.length > limit ? arr.slice(0, limit) : arr;
+      for (var i = 0; i < use.length; i++) {
+        var v = use[i];
+        var vn = (v && v.verse != null) ? String(v.verse) : '';
+        var tx = clean(v && v.text);
+        var d = document.createElement('div');
+        d.className = 'hbw-line' + (isT2 ? ' hbw-t2' : '');
+        d.innerHTML = vn ? '<span class="hbw-vn">' + escHtml(vn) + '</span><span>' + escHtml(tx) + '</span>' : '<span>' + escHtml(tx) + '</span>';
+        elBox.appendChild(d);
+      }
+      if (limit && arr.length > limit) {
+        var m = document.createElement('div');
+        m.className = 'hbw-help';
+        m.textContent = '… 共 ' + arr.length + ' 节，点击展开全文';
+        elBox.appendChild(m);
+      }
+    }
+
+    function renderParallelAligned(elBox, v1, v2) {
+      elBox.innerHTML = '';
+      v1 = v1 || [];
+      v2 = v2 || [];
+      if (!v1.length && !v2.length) {
+        elBox.innerHTML = '<div class="hbw-help">（该段经文暂无）</div>';
+        return;
+      }
+      var m1 = new Map(), m2 = new Map();
+      v1.forEach(function (x) { var k = String(x && x.verse != null ? x.verse : ''); if (k !== '') m1.set(k, clean(x.text)); });
+      v2.forEach(function (x) { var k = String(x && x.verse != null ? x.verse : ''); if (k !== '') m2.set(k, clean(x.text)); });
+      var p1 = v1.filter(function (x) { return String(x && x.verse != null ? x.verse : '') === ''; }).map(function (x) { return clean(x.text); }).filter(Boolean).join('\n');
+      var p2 = v2.filter(function (x) { return String(x && x.verse != null ? x.verse : '') === ''; }).map(function (x) { return clean(x.text); }).filter(Boolean).join('\n');
+      if (p1 || p2) {
+        var spanRow = document.createElement('div');
+        spanRow.className = 'hbw-p-row hbw-p-span';
+        spanRow.innerHTML = '<div class="hbw-p-cell hbw-p-span"><div class="hbw-p-line">' + escHtml(p1 || p2) + '</div></div>';
+        elBox.appendChild(spanRow);
+      }
+      var order = [];
+      var seen = new Set();
+      var pushKey = function (k) { if (!k || seen.has(k)) return; seen.add(k); order.push(k); };
+      v1.forEach(function (x) { pushKey(String(x && x.verse != null ? x.verse : '')); });
+      v2.forEach(function (x) { pushKey(String(x && x.verse != null ? x.verse : '')); });
+      if (order.every(function (k) { return /^\d+$/.test(k); })) {
+        order.sort(function (a, b) { return Number(a) - Number(b); });
+      }
+      order.forEach(function (k) {
+        var t1 = m1.get(k), t2 = m2.get(k);
+        var row = document.createElement('div');
+        row.className = 'hbw-p-row';
+        var left = document.createElement('div');
+        left.className = 'hbw-p-cell';
+        left.innerHTML = t1
+          ? '<div class="hbw-p-line"><span class="hbw-vn">' + escHtml(k) + '</span><span>' + escHtml(t1) + '</span></div>'
+          : '<div class="hbw-p-line hbw-p-miss"><span class="hbw-vn">' + escHtml(k) + '</span><span>（此译本缺少该节）</span></div>';
+        var right = document.createElement('div');
+        right.className = 'hbw-p-cell';
+        right.innerHTML = t2
+          ? '<div class="hbw-p-line t2"><span class="hbw-vn">' + escHtml(k) + '</span><span>' + escHtml(t2) + '</span></div>'
+          : '<div class="hbw-p-line t2 hbw-p-miss"><span class="hbw-vn">' + escHtml(k) + '</span><span>（此译本缺少该节）</span></div>';
+        row.appendChild(left);
+        row.appendChild(right);
+        elBox.appendChild(row);
+      });
+    }
+
+    function buildCands() {
+      var out = [];
+      BOOKS.forEach(function (b) {
+        var al = new Set();
+        var pushA = function (s) {
+          var k = bookKey(s);
+          if (!k) return;
+          al.add(k);
+          if (k.indexOf(' ') >= 0) al.add(k.replace(/\s+/g, ''));
+        };
+        (b.a || []).forEach(pushA);
+        if (b.py) pushA(b.py);
+        pushA(b.cn);
+        pushA(BOOKNAME_EN[b.id]);
+        pushA(BOOKNAME_IT[b.id]);
+        if (USFM[b.id]) pushA(USFM[b.id]);
+        al.forEach(function (code) { out.push({ id: b.id, cn: b.cn, code: code }); });
+      });
+      var seen = new Set();
+      return out.filter(function (x) {
+        var k = x.id + '::' + x.code;
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      });
+    }
+    var __CANDS = buildCands();
+    function bestCands(prefix, lim) {
+      var p = bookKey(prefix);
+      if (!p) return [];
+      var h = [];
+      for (var i = 0; i < __CANDS.length; i++) {
+        if (__CANDS[i].code.indexOf(p) === 0) h.push(__CANDS[i]);
+      }
+      h.sort(function (a, b) { return a.code.length - b.code.length; });
+      return h.slice(0, lim || 10);
+    }
+
+    function setVH(modal) {
+      try { modal.style.setProperty('--hbw-vh', Math.round((window.visualViewport && window.visualViewport.height) || window.innerHeight) + 'px'); } catch (_) {}
+    }
+
+    var __LY = 0;
+    function lockScroll() {
+      __LY = window.scrollY || document.documentElement.scrollTop || 0;
+      var st = document.getElementById('hbw-lock-st');
+      if (!st) { st = document.createElement('style'); st.id = 'hbw-lock-st'; document.head.appendChild(st); }
+      st.textContent = 'html,body{overflow:hidden!important}';
+    }
+    function unlockScroll() {
+      var st = document.getElementById('hbw-lock-st');
+      if (!st) { st = document.createElement('style'); st.id = 'hbw-lock-st'; document.head.appendChild(st); }
+      st.textContent = 'html,body{scroll-behavior:auto!important}';
+      window.scrollTo(0, __LY);
+      document.documentElement.scrollTop = __LY;
+      document.body.scrollTop = __LY;
+      setTimeout(function () { var elSt = document.getElementById('hbw-lock-st'); if (elSt) elSt.remove(); }, 120);
+    }
+
+    function bindDrag(modal, panel, handle) {
+      if (handle.__hbw_drag_bound) return;
+      handle.__hbw_drag_bound = true;
+      var bd = modal.querySelector('.hbw-backdrop');
+      var sc = modal.querySelector('.hbw-scroll');
+      var setY = function (y) { panel.style.transform = 'translate3d(0,' + y + 'px,0)'; panel.__hbw_y = y; };
+      var cleanup = function () {
+        modal.classList.remove('hbw-dragging');
+        if (sc) sc.style.overflowY = '';
+        panel.style.transform = '';
+        panel.__hbw_y = 0;
+        if (bd) bd.style.opacity = '';
+      };
+      var maxD = function () { return Math.max(140, panel.getBoundingClientRect().height - 70); };
+      var maxU = function () { return Math.max(120, ((window.visualViewport && window.visualViewport.height) || window.innerHeight) - 180); };
+      var drag = false, sy = 0, ly = 0, lt = 0, vy = 0;
+      var begin = function (cy) {
+        if (!modal.classList.contains('is-open')) return;
+        drag = true;
+        modal.classList.remove('hbw-stable');
+        modal.classList.add('hbw-dragging');
+        sy = cy; ly = cy; lt = performance.now(); vy = 0;
+        if (sc) sc.style.overflowY = 'hidden';
+      };
+      var move = function (cy) {
+        if (!drag) return;
+        var now = performance.now();
+        var dy = cy - sy, d = maxD(), u = maxU();
+        var y = Math.max(-u, Math.min(d, dy));
+        var dt = now - lt;
+        if (dt > 0) vy = (cy - ly) / dt;
+        ly = cy; lt = now;
+        setY(y);
+        if (bd) {
+          var p = Math.max(0, Math.min(1, y / d));
+          bd.style.opacity = String(1 - p * 0.45);
+        }
+      };
+      var end = function () {
+        if (!drag) return;
+        drag = false;
+        var y = panel.__hbw_y || 0, d = maxD(), u = maxU();
+        var shouldClose = (y > d * 0.32) || (vy > 0.9);
+        var shouldExpand = (y < -u * 0.18) || (vy < -0.9);
+        cleanup();
+        if (shouldClose) { if (modal.__close) modal.__close(); return; }
+        if (shouldExpand) modal.classList.add('hbw-expanded');
+        requestAnimationFrame(function () { if (modal.classList.contains('is-open')) modal.classList.add('hbw-stable'); });
+      };
+      handle.addEventListener('pointerdown', function (e) {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        begin(e.clientY);
+        try { handle.setPointerCapture(e.pointerId); } catch (_) {}
+        e.preventDefault(); e.stopPropagation();
+      }, { passive: false });
+      handle.addEventListener('pointermove', function (e) { move(e.clientY); }, { passive: true });
+      handle.addEventListener('pointerup', end, { passive: true });
+      handle.addEventListener('pointercancel', end, { passive: true });
+      handle.addEventListener('touchstart', function (e) {
+        var t = e.touches && e.touches[0];
+        if (!t) return;
+        begin(t.clientY);
+        e.preventDefault(); e.stopPropagation();
+      }, { passive: false });
+      handle.addEventListener('touchmove', function (e) {
+        var t = e.touches && e.touches[0];
+        if (!t) return;
+        move(t.clientY);
+        e.preventDefault(); e.stopPropagation();
+      }, { passive: false });
+      handle.addEventListener('touchend', function (e) { end(); e.preventDefault(); e.stopPropagation(); }, { passive: false });
+      handle.addEventListener('touchcancel', end, { passive: true });
+      modal.__hbw_drag_cleanup = cleanup;
+    }
+
+    function fillT2(sel) {
+      sel.innerHTML = '';
+      DESIRED_T2.forEach(function (it) {
+        var op = document.createElement('option');
+        op.value = it.code;
+        op.textContent = it.label;
+        sel.appendChild(op);
+      });
+    }
+
+    function ensureModal() {
+      var old = document.querySelector('.ym-bible-modal');
+      if (old) return old;
+      var modal = document.createElement('div');
+      modal.className = 'hbw hbw-modal ym-bible-modal is-hidden';
+      modal.innerHTML =
+        '<div class="hbw-backdrop" data-close="1"></div>' +
+        '<div class="hbw-panel" role="dialog" aria-modal="true" aria-label="圣经阅读">' +
+          '<div class="hbw-handle" data-handle></div>' +
+          '<div class="hbw-panelbar">' +
+            '<div class="hbw-title"><span class="hbw-title-ico">' + ICONS.book + '</span><span data-title>经文</span></div>' +
+            '<div class="hbw-actions">' +
+              '<div class="hbw-shortcut-badge" title="按等号键快速打开"><kbd>=</kbd> 快速打开</div>' +
+              '<button type="button" class="hbw-act" data-copy title="复制经文"><span class="hbw-act-icon">' + ICONS.copy + '</span><span class="txt">复制</span></button>' +
+              '<button type="button" class="hbw-act" data-pres title="投屏"><span class="hbw-act-icon">' + ICONS.cast + '</span><span class="txt">投屏</span></button>' +
+              '<button type="button" class="hbw-act" data-fs title="全屏" aria-pressed="false"><span class="hbw-act-icon">' + ICONS.max + ICONS.min + '</span><span class="txt">全屏</span></button>' +
+              '<button type="button" class="hbw-x" data-close="1" aria-label="关闭">' + ICONS.x + '</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="hbw-scroll">' +
+            '<div class="hbw-controls">' +
+              '<div class="hbw-topbar">' +
+                '<div class="hbw-top-left">' +
+                  '<span>双译本对照</span>' +
+                  '<label class="hbw-switch" title="显示/隐藏第二译本">' +
+                    '<input type="checkbox" data-dual><span class="hbw-knob"></span>' +
+                  '</label>' +
+                '</div>' +
+                '<div class="hbw-top-right">' +
+                  '<label class="hbw-field"><span>主译本</span>' +
+                    '<select class="hbw-select" data-primary><option value="CUNPSS">CUNPSS · 和合本（默认）</option></select>' +
+                  '</label>' +
+                  '<label class="hbw-field"><span>第二译本</span>' +
+                    '<select class="hbw-select" data-t2></select>' +
+                  '</label>' +
+                '</div>' +
+              '</div>' +
+              '<div class="hbw-row" data-row>' +
+                '<input class="hbw-input" data-input placeholder="例如：csj 2 5 7 / Genesis 2 5 7 / Genesi 2 5 7">' +
+                '<button type="button" class="hbw-btn" data-open>打开</button>' +
+                '<button type="button" class="hbw-btn hbw-ghost" data-reset>回到默认</button>' +
+                '<div class="hbw-ac" data-ac></div>' +
+              '</div>' +
+              '<div class="hbw-help" data-status></div>' +
+              '<div class="hbw-help">速记：<code>经卷/书名 章 起节 终节</code>（终节可省略）· 快捷键 <kbd>=</kbd> 打开 · <kbd>F5</kbd> 投屏</div>' +
+            '</div>' +
+            '<div class="hbw-result">' +
+              '<div class="hbw-box" data-solo>' +
+                '<h4 data-sh1></h4>' +
+                '<div data-solo-v></div>' +
+              '</div>' +
+              '<div class="hbw-box" data-parbox style="display:none">' +
+                '<div class="hbw-par-head"><h4 data-ph1></h4><h4 data-ph2></h4></div>' +
+                '<div class="hbw-par" data-par></div>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      document.body.appendChild(modal);
+
+      var fsBtn = modal.querySelector('[data-fs]');
+      var presBtn = modal.querySelector('[data-pres]');
+      var copyBtn = modal.querySelector('[data-copy]');
+      var panel = modal.querySelector('.hbw-panel');
+      var result = modal.querySelector('.hbw-result');
+      var mIn = modal.querySelector('[data-input]');
+      var mAC = modal.querySelector('[data-ac]');
+
+      var setFsLabel = function () {
+        var on = !!document.fullscreenElement;
+        if (fsBtn) {
+          fsBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+          var t = fsBtn.querySelector('.txt');
+          if (t) t.textContent = on ? '退出' : '全屏';
+        }
+      };
+      function calcPresFontSize() {
+        return Math.min(Math.round(18 * window.innerWidth / 420), 52);
+      }
+      function applyPresFontSize() {
+        if (!modal.classList.contains('hbw-pres')) return;
+        var fs = calcPresFontSize();
+        modal.querySelectorAll('.hbw-line,.hbw-p-line').forEach(function (node) {
+          node.style.fontSize = fs + 'px';
+          node.style.lineHeight = '1.65';
+        });
+        modal.querySelectorAll('.hbw-vn').forEach(function (node) {
+          node.style.fontSize = Math.round(fs * 0.6) + 'px';
+        });
+      }
+      function enterPres() {
+        modal.classList.add('hbw-pres');
+        applyPresFontSize();
+        setTimeout(function () {
+          try {
+            result.scrollTop = 0;
+            var firstBox = result.querySelector('.hbw-box');
+            if (firstBox) firstBox.scrollIntoView({ block: 'start' });
+          } catch (_) {}
+        }, 80);
+        try { if (panel.requestFullscreen) panel.requestFullscreen(); } catch (_) {}
+        if (presBtn) { var t = presBtn.querySelector('.txt'); if (t) t.textContent = '退出投屏'; }
+      }
+      function exitPres(fromFsEvent) {
+        modal.classList.remove('hbw-pres');
+        modal.querySelectorAll('.hbw-line,.hbw-p-line').forEach(function (node) {
+          node.style.fontSize = '';
+          node.style.lineHeight = '';
+        });
+        modal.querySelectorAll('.hbw-vn').forEach(function (node) { node.style.fontSize = ''; });
+        result.scrollTop = 0;
+        if (!fromFsEvent) {
+          try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); } catch (_) {}
+        }
+        if (presBtn) { var t = presBtn.querySelector('.txt'); if (t) t.textContent = '投屏'; }
+      }
+      function togglePres() {
+        if (modal.classList.contains('hbw-pres')) exitPres(false);
+        else enterPres();
+      }
+      modal.__exitPres = exitPres;
+      modal.__applyPresFontSize = applyPresFontSize;
+
+      var fsCb = function () {
+        var on = !!document.fullscreenElement;
+        setFsLabel();
+        if (!on && modal.classList.contains('hbw-pres')) exitPres(true);
+      };
+      document.addEventListener('fullscreenchange', fsCb);
+      modal.__hbw_fs_cleanup = function () { document.removeEventListener('fullscreenchange', fsCb); };
+      if (fsBtn) {
+        fsBtn.addEventListener('click', async function (e) {
+          e.preventDefault(); e.stopPropagation();
+          try {
+            if (!document.fullscreenElement) {
+              await (panel.requestFullscreen ? panel.requestFullscreen() : modal.requestFullscreen && modal.requestFullscreen());
+            } else if (document.exitFullscreen) {
+              await document.exitFullscreen();
+            }
+          } catch (_) {}
+          setFsLabel();
+        });
+      }
+      if (presBtn) {
+        presBtn.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); togglePres(); });
+      }
+      if (copyBtn) {
+        copyBtn.addEventListener('click', function (e) {
+          e.preventDefault(); e.stopPropagation();
+          var text = modal.__copyPayload ? modal.__copyPayload() : '';
+          if (!text) return;
+          ymCopyText(text).then(function () { ymShowToast('已复制经文'); }).catch(function () {});
+        });
+      }
+      window.addEventListener('resize', applyPresFontSize, { passive: true });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'F5' && modal.classList.contains('is-open')) {
+          e.preventDefault();
+          togglePres();
+        }
+      });
+
+      mIn.addEventListener('focus', function () {
+        modal.classList.add('hbw-stable');
+        setTimeout(function () { try { mIn.scrollIntoView({ block: 'center' }); } catch (_) {} }, 50);
+      });
+
+      var acItems = [], acIdx = -1;
+      var closeAC = function () { mAC.classList.remove('is-open'); mAC.innerHTML = ''; acItems = []; acIdx = -1; };
+      var setAct = function (i) {
+        var rows = mAC.querySelectorAll('.hbw-ac-item');
+        rows.forEach(function (r) { r.classList.remove('is-active'); });
+        if (i >= 0 && i < acItems.length) {
+          if (rows[i]) rows[i].classList.add('is-active');
+          acIdx = i;
+        } else {
+          acIdx = -1;
+        }
+      };
+      var pick = function (code) {
+        mIn.value = String(code || '').trim() + ' ';
+        closeAC();
+        if (modal.__triggerOpen) modal.__triggerOpen();
+        try { mIn.setSelectionRange(mIn.value.length, mIn.value.length); } catch (_) {}
+        mIn.focus();
+      };
+      var openAC = function (list) {
+        mAC.innerHTML = '';
+        acItems = list || [];
+        acIdx = -1;
+        if (!acItems.length) { closeAC(); return; }
+        acItems.forEach(function (it) {
+          var row = document.createElement('div');
+          row.className = 'hbw-ac-item';
+          row.innerHTML =
+            '<div class="hbw-ac-left"><span class="hbw-ac-code">' + escHtml(it.code) + '</span>' +
+            '<span class="hbw-ac-name">' + escHtml(it.cn) + '</span></div><div class="hbw-ac-right">书卷</div>';
+          row.addEventListener('mousedown', function (e) { e.preventDefault(); });
+          row.addEventListener('click', function () { pick(it.code); });
+          mAC.appendChild(row);
+        });
+        var h = document.createElement('div');
+        h.className = 'hbw-ac-hint';
+        h.textContent = '↑↓ 选择 · Enter 确认 · Esc 关闭';
+        mAC.appendChild(h);
+        mAC.classList.add('is-open');
+      };
+
+      var dbT = null;
+      mIn.addEventListener('input', function () {
+        var raw = san(mIn.value);
+        var tk0 = raw.split(' ')[0] || '';
+        var hasCh = /\s+\d+/.test(raw);
+        if (tk0 && !hasCh) openAC(bestCands(tk0, 10));
+        else closeAC();
+        if (hasCh) {
+          if (dbT) clearTimeout(dbT);
+          dbT = setTimeout(function () { if (modal.__triggerOpen) modal.__triggerOpen(); }, 350);
+        }
+      });
+      mIn.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') { closeAC(); return; }
+        var op = mAC.classList.contains('is-open');
+        if (op && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+          e.preventDefault();
+          var n = acItems.length;
+          if (!n) return;
+          setAct(e.key === 'ArrowDown' ? (acIdx + 1 + n) % n : (acIdx - 1 + n) % n);
+          return;
+        }
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          if (op) {
+            if (acIdx < 0 && acItems.length) setAct(0);
+            if (acIdx >= 0 && acItems[acIdx]) { pick(acItems[acIdx].code); return; }
+          }
+          closeAC();
+          if (modal.__triggerOpen) modal.__triggerOpen();
+          return;
+        }
+        if (op && e.key === 'Tab' && acItems.length) {
+          e.preventDefault();
+          if (acIdx < 0) setAct(0);
+          if (acIdx >= 0 && acItems[acIdx]) pick(acItems[acIdx].code);
+        }
+      });
+
+      modal.addEventListener('click', function (e) {
+        var t = e.target;
+        if (t === mIn || mAC.contains(t)) return;
+        var closer = t && t.closest ? t.closest('[data-close="1"]') : (t && t.getAttribute && t.getAttribute('data-close') === '1' ? t : null);
+        if (closer) { modal.__close(); return; }
+        closeAC();
+      });
+
+      document.addEventListener('keydown', async function (e) {
+        if (e.key !== 'Escape' || !modal.classList.contains('is-open')) return;
+        if (modal.classList.contains('hbw-pres')) {
+          e.preventDefault(); e.stopPropagation();
+          exitPres(false);
+          return;
+        }
+        if (document.fullscreenElement) {
+          e.preventDefault(); e.stopPropagation();
+          try { if (document.exitFullscreen) await document.exitFullscreen(); } catch (_) {}
+          return;
+        }
+        modal.__close();
+      });
+
+      modal.__open = function () {
+        closeAC();
+        modal.classList.remove('is-hidden', 'hbw-stable');
+        setVH(modal);
+        modal.classList.remove('hbw-expanded');
+        requestAnimationFrame(function () { modal.classList.add('is-open'); });
+        var stable = function () { if (modal.classList.contains('is-open')) modal.classList.add('hbw-stable'); };
+        clearTimeout(modal.__hbw_st);
+        modal.__hbw_st = setTimeout(stable, 320);
+        if (panel && !panel.__hbw_sb) {
+          panel.__hbw_sb = true;
+          panel.addEventListener('transitionend', function (ev) { if (ev.propertyName === 'transform') stable(); });
+        }
+        lockScroll();
+        var vv = window.visualViewport;
+        var onR = function () { setVH(modal); };
+        modal.__hbw_onResize = onR;
+        window.addEventListener('resize', onR, { passive: true });
+        window.addEventListener('orientationchange', onR, { passive: true });
+        if (vv) vv.addEventListener('resize', onR, { passive: true });
+        var handle = modal.querySelector('[data-handle]');
+        if (panel && handle) bindDrag(modal, panel, handle);
+        setFsLabel();
+      };
+
+      modal.__close = function () {
+        try { if (modal.__hbw_drag_cleanup) modal.__hbw_drag_cleanup(); } catch (_) {}
+        try { if (modal.classList.contains('hbw-pres')) exitPres(false); } catch (_) {}
+        try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); } catch (_) {}
+        modal.classList.remove('hbw-expanded', 'hbw-stable');
+        if (panel) void panel.offsetHeight;
+        requestAnimationFrame(function () {
+          modal.classList.remove('is-open');
+          unlockScroll();
+          var vv = window.visualViewport, onR = modal.__hbw_onResize;
+          if (onR) {
+            window.removeEventListener('resize', onR);
+            window.removeEventListener('orientationchange', onR);
+            if (vv) vv.removeEventListener('resize', onR);
+          }
+          setTimeout(function () { if (!modal.classList.contains('is-open')) modal.classList.add('is-hidden'); }, 260);
+        });
+      };
+
+      return modal;
+    }
+
+    var _shortcutBound = false;
+    function bindGlobalShortcut() {
+      if (_shortcutBound) return;
+      _shortcutBound = true;
+      document.addEventListener('keydown', function (e) {
+        var t = e.target;
+        var tag = (t && t.tagName ? t.tagName : '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select' || (t && t.isContentEditable)) return;
+        var modal = document.querySelector('.ym-bible-modal');
+        if (modal && modal.classList.contains('is-open')) return;
+        var isAltGraph = !!(e.getModifierState && e.getModifierState('AltGraph'));
+        if (e.metaKey || (e.ctrlKey && !isAltGraph) || (e.altKey && !isAltGraph)) return;
+        if (e.code === 'Equal' || e.code === 'NumpadAdd' || e.key === '=' || e.key === '+') {
+          var cards = Array.prototype.slice.call(document.querySelectorAll('.hb-bible .hbw-card'));
+          if (!cards.length) return;
+          e.preventDefault();
+          var target = cards[0];
+          if (cards.length > 1) {
+            cards.sort(function (a, b) {
+              var ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+              var va = ra.bottom > 0 && ra.top < window.innerHeight ? 1 : 0;
+              var vb = rb.bottom > 0 && rb.top < window.innerHeight ? 1 : 0;
+              if (vb !== va) return vb - va;
+              return Math.abs((ra.top + ra.bottom) / 2 - window.innerHeight / 2) - Math.abs((rb.top + rb.bottom) / 2 - window.innerHeight / 2);
+            });
+            target = cards[0];
+          }
+          target.click();
+        }
+      });
+    }
+
+    function initMount(mount) {
+      if (!mount || mount.__hbw_inited_v15_4) return;
+      mount.__hbw_inited_v15_4 = true;
+      var wId = mount.getAttribute('data-id') || 'ym-bible-widget';
+      var defRef = mount.getAttribute('data-default') || 'sp 23 1 6';
+      var defT2 = mount.getAttribute('data-t2') || 'NR06';
+      var defDual = mount.getAttribute('data-dual') || '1';
+
+      var rootEl = document.createElement('div');
+      rootEl.className = 'hbw hbw-card';
+      rootEl.setAttribute('role', 'button');
+      rootEl.tabIndex = 0;
+      rootEl.setAttribute('aria-label', '打开圣经经文阅读与查经搜索');
+
+      var hdr = document.createElement('div'); hdr.className = 'hbw-header';
+      var ttl = document.createElement('div'); ttl.className = 'hbw-title';
+      var tIc = document.createElement('span'); tIc.className = 'hbw-title-ico'; tIc.innerHTML = ICONS.book;
+      var tM = document.createElement('span');
+      var tS = document.createElement('small');
+      ttl.appendChild(tIc); ttl.appendChild(tM); ttl.appendChild(tS);
+
+      var cps = document.createElement('div'); cps.className = 'hbw-chips';
+      var c1 = document.createElement('div'); c1.className = 'hbw-chip hbw-chip-strong';
+      var c2 = document.createElement('div'); c2.className = 'hbw-chip';
+      cps.appendChild(c1); cps.appendChild(c2);
+      hdr.appendChild(ttl); hdr.appendChild(cps);
+
+      var body = document.createElement('div'); body.className = 'hbw-body';
+      var vw = document.createElement('div'); vw.className = 'hbw-verses';
+      vw.innerHTML = '<div class="hbw-help">正在准备经文…</div>';
+      var hint = document.createElement('div'); hint.className = 'hbw-footerhint';
+      hint.innerHTML =
+        '<span class="hbw-foot-left"><span class="hbw-shortcut-badge"><kbd>=</kbd> 查经</span></span>' +
+        '<span class="hbw-foot-cta"><span>展开阅读</span><span class="hbw-foot-arrow" aria-hidden="true">→</span></span>';
+      body.appendChild(vw); body.appendChild(hint);
+      rootEl.appendChild(hdr); rootEl.appendChild(body);
+      mount.innerHTML = '';
+      mount.appendChild(rootEl);
+
+      function getState() {
+        var prefs = readJsonLS(PREFS_KEY);
+        var saved = readJsonLS(LS_PREFIX + wId);
+        // Only honor a custom searched ref for the same week's default passage;
+        // switching to another week automatically shows that week's defRef.
+        var useRef = (saved.ref && (!saved.forDefault || saved.forDefault === defRef))
+          ? saved.ref
+          : defRef;
+        var primary = prefs.primary || saved.primary || DEFAULT_PRIMARY;
+        var dualRaw = prefs.dual !== undefined ? prefs.dual : (saved.dual !== undefined ? saved.dual : defDual);
+        var dual = String(dualRaw) === '0' ? '0' : '1';
+        var t2 = prefs.t2 !== undefined ? prefs.t2 : (saved.t2 !== undefined ? saved.t2 : defT2);
+        return { ref: useRef, primary: primary, dual: dual, t2: t2 };
+      }
+
+      function renderHead() {
+        var s = getState();
+        var ref = parseRef(s.ref);
+        tM.textContent = ref.ok ? refText(ref, s.t2, s.dual === '1') : '经文格式不对';
+        tS.textContent = ref.ok ? '' : ref.err;
+        c1.textContent = s.primary === PRIMARY_LOCAL ? 'CUNPSS' : shortT2Code(s.primary);
+        var t2Code = s.dual === '1' ? shortT2Code(s.t2) : '';
+        if (t2Code) { c2.textContent = t2Code; c2.style.display = ''; }
+        else { c2.style.display = 'none'; }
+      }
+
+      async function renderCard() {
+        var s = getState();
+        renderHead();
+        var ref = parseRef(s.ref);
+        if (!ref.ok) {
+          vw.innerHTML = '<div class="hbw-help hbw-error">' + escHtml(ref.err) + '</div>';
+          return;
+        }
+        vw.innerHTML = '<div class="hbw-help">加载经文中…</div>';
+        try {
+          var v1 = await p1Fetch(s.primary, ref);
+          if (s.dual === '1' && s.t2) {
+            var v2 = await p2Fetch(s.t2, ref);
+            if (v2 && v2.length) {
+              vw.innerHTML = '';
+              var m2 = new Map();
+              v2.forEach(function (v) { m2.set(String(v.verse || ''), v); });
+              var shown = 0;
+              for (var i = 0; i < v1.length; i++) {
+                var v = v1[i];
+                var vn = String(v.verse || '');
+                var pair = document.createElement('div');
+                pair.className = 'hbw-pair';
+                var d1 = document.createElement('div');
+                d1.className = 'hbw-line';
+                d1.innerHTML = vn
+                  ? '<span class="hbw-vn">' + escHtml(vn) + '</span><span>' + escHtml(clean(v.text)) + '</span>'
+                  : '<span>' + escHtml(clean(v.text)) + '</span>';
+                pair.appendChild(d1);
+                var v2r = m2.get(vn);
+                if (v2r && vn) {
+                  var d2 = document.createElement('div');
+                  d2.className = 'hbw-line hbw-t2';
+                  d2.innerHTML = '<span>' + escHtml(clean(v2r.text)) + '</span>';
+                  pair.appendChild(d2);
+                }
+                vw.appendChild(pair);
+                shown++;
+                if (shown >= 4 && v1.length > 4) {
+                  var more = document.createElement('div');
+                  more.className = 'hbw-help';
+                  more.textContent = '… 共 ' + v1.length + ' 节，点击展开全文';
+                  vw.appendChild(more);
+                  break;
+                }
+              }
+              return;
+            }
+          }
+          renderLines(vw, v1, false, 6);
+        } catch (e) {
+          vw.innerHTML = '<div class="hbw-help hbw-error">经文加载失败：' + escHtml(e && e.message ? e.message : String(e)) + '</div>';
+        }
+      }
+
+      function openModal() {
+        var modal = ensureModal();
+        var mTitle = modal.querySelector('[data-title]');
+        var mIn = modal.querySelector('[data-input]');
+        var mDual = modal.querySelector('[data-dual]');
+        var mSwitch = mDual.closest('.hbw-switch');
+        var mPri = modal.querySelector('[data-primary]');
+        var mT2 = modal.querySelector('[data-t2]');
+        var mSt = modal.querySelector('[data-status]');
+        var mOpen = modal.querySelector('[data-open]');
+        var mReset = modal.querySelector('[data-reset]');
+        var mSoloBox = modal.querySelector('[data-solo]');
+        var mSoloH = modal.querySelector('[data-sh1]');
+        var mSoloV = modal.querySelector('[data-solo-v]');
+        var mParBox = modal.querySelector('[data-parbox]');
+        var mPH1 = modal.querySelector('[data-ph1]');
+        var mPH2 = modal.querySelector('[data-ph2]');
+        var mPar = modal.querySelector('[data-par]');
+        var result = modal.querySelector('.hbw-result');
+
+        fillT2(mT2);
+        var s = getState();
+        mIn.value = s.ref;
+        mPri.value = s.primary || DEFAULT_PRIMARY;
+        mDual.checked = s.dual === '1';
+        if (mSwitch) mSwitch.classList.toggle('is-on', mDual.checked);
+        mT2.value = Array.prototype.some.call(mT2.options, function (o) { return o.value === String(s.t2); }) ? String(s.t2) : defT2;
+        mT2.disabled = !mDual.checked;
+
+        var lastCopyText = '';
+        modal.__copyPayload = function () { return lastCopyText; };
+        modal.__open();
+
+        function persist() {
+          var nextRef = trimStr(mIn.value) || defRef;
+          var nextPrimary = mPri.value || DEFAULT_PRIMARY;
+          var nextDual = mDual.checked ? '1' : '0';
+          var nextT2 = mT2.value;
+          writeJsonLS(PREFS_KEY, { primary: nextPrimary, dual: nextDual, t2: nextT2 });
+          if (nextRef === defRef) removeLS(LS_PREFIX + wId);
+          else writeJsonLS(LS_PREFIX + wId, { ref: nextRef, forDefault: defRef });
+          renderHead();
+        }
+
+        var tok = 0;
+        async function renderPrev() {
+          var t = ++tok;
+          var ref = parseRef(mIn.value);
+          if (!ref.ok) {
+            mTitle.textContent = '经文';
+            mSt.textContent = ref.err;
+            mSt.className = 'hbw-help hbw-error';
+            mSoloV.innerHTML = ''; mPar.innerHTML = '';
+            mSoloBox.style.display = ''; mParBox.style.display = 'none';
+            lastCopyText = '';
+            return;
+          }
+          var dual = mDual.checked;
+          var pri = mPri.value || DEFAULT_PRIMARY;
+          var t2 = dual ? (mT2.value || '') : '';
+          var heading = refText(ref, t2, dual);
+          mTitle.textContent = heading;
+          mSt.textContent = '加载中…';
+          mSt.className = 'hbw-help';
+          try {
+            var v1 = await p1Fetch(pri, ref);
+            if (t !== tok) return;
+            var v2 = t2 ? await p2Fetch(t2, ref) : [];
+            if (t !== tok) return;
+            mSt.textContent = '';
+            var copyLines = [heading];
+            if (t2) {
+              mSoloBox.style.display = 'none'; mParBox.style.display = '';
+              mPH1.textContent = '中文 · ' + (pri === PRIMARY_LOCAL ? 'CUNPSS' : shortT2Code(pri));
+              mPH2.textContent = t2Lbl(t2);
+              renderParallelAligned(mPar, v1, v2);
+              var m2Map = new Map();
+              v2.forEach(function (v) { m2Map.set(String(v.verse || ''), clean(v.text)); });
+              v1.forEach(function (v) {
+                var vn = String(v.verse || '');
+                copyLines.push((vn ? vn + ' ' : '') + clean(v.text));
+                var t2v = m2Map.get(vn);
+                if (t2v) copyLines.push((vn ? vn + ' ' : '') + t2v);
+              });
+            } else {
+              mParBox.style.display = 'none'; mSoloBox.style.display = '';
+              mSoloH.textContent = '中文 · ' + (pri === PRIMARY_LOCAL ? 'CUNPSS' : shortT2Code(pri));
+              renderLines(mSoloV, v1, false, null);
+              v1.forEach(function (v) {
+                var vn = String(v.verse || '');
+                copyLines.push((vn ? vn + ' ' : '') + clean(v.text));
+              });
+            }
+            lastCopyText = copyLines.join('\n');
+            if (modal.classList.contains('hbw-pres')) {
+              if (modal.__applyPresFontSize) modal.__applyPresFontSize();
+              setTimeout(function () { try { result.scrollTop = 0; } catch (_) {} }, 50);
+            }
+            renderCard();
+          } catch (e) {
+            if (t !== tok) return;
+            mSt.textContent = '加载失败：' + (e && e.message ? e.message : String(e));
+            mSt.className = 'hbw-help hbw-error';
+          }
+        }
+
+        var go = async function () { persist(); await renderPrev(); };
+        mPri.onchange = go;
+        mDual.onchange = function () {
+          if (mSwitch) mSwitch.classList.toggle('is-on', mDual.checked);
+          mT2.disabled = !mDual.checked;
+          go();
+        };
+        mT2.onchange = go;
+        mOpen.onclick = go;
+        mReset.onclick = async function () {
+          removeLS(LS_PREFIX + wId);
+          var s2 = getState();
+          mIn.value = defRef;
+          mPri.value = s2.primary;
+          mDual.checked = s2.dual === '1';
+          if (mSwitch) mSwitch.classList.toggle('is-on', mDual.checked);
+          mT2.value = s2.t2;
+          mT2.disabled = !mDual.checked;
+          renderHead();
+          await renderPrev();
+        };
+        modal.__triggerOpen = go;
+        ensureBookMap().catch(function () {});
+        go();
+      }
+
+      rootEl.addEventListener('click', openModal);
+      rootEl.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openModal(); }
+      });
+
+      renderHead();
+      var idle = window.requestIdleCallback || function (fn) { return setTimeout(fn, 60); };
+      idle(function () { renderCard(); });
+    }
+
+    function mountAll(scope) {
+      if (typeof window !== 'undefined') window.__HBW_V15_4_LOADED__ = true;
+      bindGlobalShortcut();
+      var rootNode = scope || document;
+      var nodes = rootNode.querySelectorAll ? rootNode.querySelectorAll('.hb-bible') : [];
+      Array.prototype.forEach.call(nodes, initMount);
+    }
+
+    return { mountAll: mountAll, parseRef: parseRef };
+  })();
+
   function buildBible(refOverride) {
     var ref = trimStr(refOverride !== undefined ? refOverride : C.bibleRef);
     if (!ref) return null;
@@ -10314,22 +12333,34 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
     function scan(scope) {
       scope = scope || root;
       if (scope.nodeType !== 1 && scope.nodeType !== 9 && scope.nodeType !== 11) return;
+      if (scope.closest && scope.closest('.sw-lb,.sw-page,.ml-staff-panel,.sw-kg')) return;
       if (scope.classList) {
         if (scope.classList.contains('ym-reveal')) primeReveal(scope);
-        if (scope.classList.contains('ym-tilt')) primeTilt(scope);
       }
       Array.prototype.forEach.call(scope.querySelectorAll ? scope.querySelectorAll('.ym-reveal') : [], primeReveal);
-      Array.prototype.forEach.call(scope.querySelectorAll ? scope.querySelectorAll('.ym-tilt') : [], primeTilt);
     }
 
     scan(root);
     if (!reduceMotion) root.classList.add('ym-motion');
 
     if ('MutationObserver' in window) {
+      var pendingNodes = [];
+      var flushRaf = 0;
       var mo = new MutationObserver(function(muts){
-        muts.forEach(function(m){
-          Array.prototype.forEach.call(m.addedNodes || [], scan);
-        });
+        for (var i = 0; i < muts.length; i++) {
+          var added = muts[i].addedNodes || [];
+          for (var j = 0; j < added.length; j++) {
+            var n = added[j];
+            if (n && n.nodeType === 1) pendingNodes.push(n);
+          }
+        }
+        if (!flushRaf && pendingNodes.length) {
+          flushRaf = requestAnimationFrame(function(){
+            flushRaf = 0;
+            var batch = pendingNodes.splice(0, pendingNodes.length);
+            for (var k = 0; k < batch.length; k++) scan(batch[k]);
+          });
+        }
       });
       mo.observe(root, {childList:true, subtree:true});
     } else {
@@ -10401,12 +12432,15 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
     ROOT = root;
     suppressYouthFloatingWidgets();
     buildPage();
+    _bibleModule.mountAll(ROOT);
     setupYouthMotion(ROOT);
     initLightbox();
     mountActionBarInstagram();
   }
 
   /* ══════════════ 对外 API（在 IIFE 内注册，可访问内部函数）══════════════ */
+  window.YouthEngine.mountBibles = _bibleModule.mountAll;
+  window.YouthEngine._parseBibleRef = _bibleModule.parseRef;
 
   /* 供其他引擎（如 camp-engine.js）复用诗歌渲染：
      传入 song id 数组（songs/<id>.json 的 id），内部逐个 fetch，
