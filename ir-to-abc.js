@@ -127,6 +127,7 @@
     var perLine = cfg.perLine || Infinity;
     var voicePrefix = cfg.voicePrefix || '';
     var lyricPrefix = Array.isArray(cfg.lyricPrefix) ? cfg.lyricPrefix : null;
+    var upperMeasures = Array.isArray(cfg.sharedRestUpperMeasures) ? cfg.sharedRestUpperMeasures : null;
     var lines = [];
     var body = '', measuresOnLine = 0, curTs = cfg.initialTs || '4/4';
     var words = [];
@@ -158,7 +159,7 @@
 
     var lastSrcLine = null;
     var carryOpen = 'none', carryVolta = null;
-    (measures || []).forEach(function (m) {
+    (measures || []).forEach(function (m, mi) {
       if (!m.events.length) {
         if (m.openBarline && m.openBarline !== 'none') carryOpen = m.openBarline;
         if (m.volta) carryVolta = m.volta;
@@ -189,6 +190,15 @@
       var hasLyrics = wantLyrics && m.events.some(function (ev) { return ev.lyrics && ev.lyrics.some(Boolean); });
       var starts = [], pos = 0;
       for (var si = 0; si < m.events.length; si++) { starts.push(pos); pos += m.events[si].units; }
+      var upperRestAt = null;
+      if (upperMeasures && upperMeasures[mi] && Array.isArray(upperMeasures[mi].events)) {
+        upperRestAt = {};
+        var upos = 0;
+        upperMeasures[mi].events.forEach(function (ue) {
+          if (ue.kind === 'rest' || !ue.pitches.length) upperRestAt[upos + ':' + ue.units] = true;
+          upos += ue.units;
+        });
+      }
       var halfFull8ths = [false, false];
       if (isFourFour && !hasLyrics) {
         for (var h = 0; h < 2; h++) {
@@ -240,7 +250,8 @@
         e.pieces.forEach(function (piece, pi) {
           var head = '';
           if (e.kind === 'rest' || !e.pitches.length) {
-            head = 'z' + (piece.units === 1 ? '' : piece.units);
+            var restSym = (upperRestAt && upperRestAt[starts[ei] + ':' + e.units]) ? 'x' : 'z';
+            head = restSym + (piece.units === 1 ? '' : piece.units);
           } else {
             var parts = e.pitches.map(function (p) {
               var oct = p.octave + shift;
@@ -301,6 +312,7 @@
   function buildAbcSystemPlan(voices, layout) {
     var stemByVoice = {};
     var suppressLyricByVoice = {};
+    var sharedRestUpperByVoice = {};
     var labelOverrideByVoice = {};
     var hasCustomLabel = {};
     var soloVoices = [];
@@ -330,9 +342,12 @@
           var firstPrint = extractLyricsFingerprint(sub[0].measures);
           sub.forEach(function (v, idx) {
             stemByVoice[v.id] = idx === 0 ? 'up' : 'down';
-            if (idx > 0 && firstPrint) {
-              var subPrint = extractLyricsFingerprint(v.measures);
-              if (subPrint && subPrint === firstPrint) suppressLyricByVoice[v.id] = true;
+            if (idx > 0) {
+              sharedRestUpperByVoice[v.id] = sub[0];
+              if (firstPrint) {
+                var subPrint = extractLyricsFingerprint(v.measures);
+                if (subPrint && subPrint === firstPrint) suppressLyricByVoice[v.id] = true;
+              }
             }
           });
           return ['(' + sub.map(function (v) { return v.id; }).join(' ') + ')'];
@@ -365,6 +380,7 @@
       scoreLine: '%%score ' + tokens.join(' '),
       stemByVoice: stemByVoice,
       suppressLyricByVoice: suppressLyricByVoice,
+      sharedRestUpperByVoice: sharedRestUpperByVoice,
       labelOverrideByVoice: labelOverrideByVoice,
       hasCustomLabel: hasCustomLabel
     };
@@ -457,7 +473,8 @@
           lineMode: 'auto',
           perLine: Infinity,
           voicePrefix: multi ? ('[V:' + v.id + '] ') : '',
-          lyricPrefix: vLyricPrefix
+          lyricPrefix: vLyricPrefix,
+          sharedRestUpperMeasures: (plan && plan.sharedRestUpperByVoice[v.id]) ? plan.sharedRestUpperByVoice[v.id].measures : null
         });
         vLines.forEach(function (ln) { out.push(ln); });
       });
