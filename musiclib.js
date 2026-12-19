@@ -222,7 +222,7 @@
   let staffViewPromise;
   function loadStaffView(){
     if(!staffViewPromise) staffViewPromise=new Promise((resolve,reject)=>{
-      const script=document.createElement('script');script.src=new URL('staff-view.js?v='+ML_VER,staffAssetBase).href;
+      const script=document.createElement('script');script.src=new URL('staff-view.js?v=20261128-jianpu-labels',staffAssetBase).href;
       script.onload=()=>resolve(window.CecpStaffView);
       script.onerror=()=>{script.remove();staffViewPromise=null;reject(new Error('staff-view load failed'));};
       document.head.appendChild(script);
@@ -463,7 +463,7 @@
   let toneFilter=[];
   let speedFilter='全部';
   let eraFilter='全部';
-  let songs=[],query='',sourceFilter='全部',intentFilter='全部',albumFilter='全部',_activeDetailSongId='',_detailReturnScroll=0;
+  let songs=[],query='',sourceFilter='全部',intentFilter='全部',albumFilter='全部',_activeDetailSongId='',_activeDetailKey='',_detailReturnScroll=0;
   let searchHistory=loadSearchHistory(),_searchHistoryTimer=null;
   let _filterItemQuery='';
   let _apLoaded=false,_ap=null;
@@ -822,20 +822,46 @@
         </div>
         <button class="ml-audio-panel-head-btn ml-motion-close-btn" id="ml-audio-panel-close" type="button" aria-label="关闭 CECP Transpose">${icon('close',22)}</button>
       </div>
-      <button id="ml-audio-panel-play" type="button">
+      <button id="ml-audio-panel-play" type="button" hidden>
         <span>开始播放</span>
         <span id="ml-audio-panel-play-icon">${icon('circlePlay',21)}</span>
       </button>
+      <div id="ml-audio-panel-scrub">
+        <div class="ml-audio-panel-scrub-head">
+          <strong id="ml-audio-panel-song-title">未加载音频</strong>
+          <span id="ml-audio-panel-scrub-time">0:00 / 0:00</span>
+        </div>
+        <div class="ml-audio-panel-seek-wrap">
+          <div id="ml-audio-panel-ab-range" hidden></div>
+          <input id="ml-audio-panel-seek" type="range" min="0" max="1000" step="1" value="0" aria-label="音频播放进度">
+        </div>
+      </div>
       <div class="ml-audio-panel-row" data-control="transpose">
         <div class="ml-audio-panel-rowtop">
           <span>半音变调</span>
           <strong id="ml-audio-transpose-value">0</strong>
-          <button id="ml-audio-transpose-reset" class="ml-ap-icon-btn ml-ap-motion-reset" type="button" aria-label="重置半音">${icon('rotateCcw',20)}</button>
+          <div class="ml-audio-row-actions">
+            <button id="ml-audio-transpose-sync" class="ml-audio-sync-btn" type="button" hidden title="同步当前歌谱调性">同步谱调</button>
+            <button id="ml-audio-transpose-reset" class="ml-ap-icon-btn ml-ap-motion-reset" type="button" aria-label="重置半音">${icon('rotateCcw',20)}</button>
+          </div>
         </div>
         <div class="ml-audio-panel-control">
           <button id="ml-audio-transpose-down" class="ml-ap-icon-btn ml-ap-motion-minus" type="button" aria-label="降半音">${icon('minus',22)}</button>
           <input id="ml-audio-transpose-range" type="range" min="-12" max="12" step="1" value="0">
           <button id="ml-audio-transpose-up" class="ml-ap-icon-btn ml-ap-motion-plus" type="button" aria-label="升半音">${icon('plus',22)}</button>
+        </div>
+        <div class="ml-audio-key-bar">
+          <label class="ml-audio-key-label" for="ml-audio-base-key">音频原调</label>
+          <select id="ml-audio-base-key" class="ml-audio-key-select" aria-label="音频原调">
+            <option value="">未标注</option>
+            <optgroup label="大调">
+              <option value="C">C</option><option value="Db">Db</option><option value="D">D</option><option value="Eb">Eb</option><option value="E">E</option><option value="F">F</option><option value="F#">F#</option><option value="G">G</option><option value="Ab">Ab</option><option value="A">A</option><option value="Bb">Bb</option><option value="B">B</option>
+            </optgroup>
+            <optgroup label="小调">
+              <option value="Am">Am</option><option value="Bbm">Bbm</option><option value="Bm">Bm</option><option value="Cm">Cm</option><option value="C#m">C#m</option><option value="Dm">Dm</option><option value="Ebm">Ebm</option><option value="Em">Em</option><option value="Fm">Fm</option><option value="F#m">F#m</option><option value="Gm">Gm</option><option value="G#m">G#m</option>
+            </optgroup>
+          </select>
+          <button id="ml-audio-detect-key" class="ml-audio-detect-btn" type="button" title="自动分析当前音频调性">测调</button>
         </div>
       </div>
       <div class="ml-audio-panel-row" data-control="pitch">
@@ -858,16 +884,15 @@
         </div>
         <div class="ml-audio-panel-control">
           <button id="ml-audio-speed-down" class="ml-ap-icon-btn ml-ap-motion-minus" type="button" aria-label="降低速度">${icon('minus',22)}</button>
-          <input id="ml-audio-speed-range" type="range" min="25" max="400" step="5" value="100">
+          <input id="ml-audio-speed-range" type="range" min="50" max="150" step="5" value="100">
           <button id="ml-audio-speed-up" class="ml-ap-icon-btn ml-ap-motion-plus" type="button" aria-label="提高速度">${icon('plus',22)}</button>
         </div>
         <div class="ml-audio-speed-presets" aria-label="常用速度">
-          <button type="button" data-speed="0.5">50%</button>
           <button type="button" data-speed="0.75">75%</button>
+          <button type="button" data-speed="0.85">85%</button>
           <button type="button" data-speed="1">100%</button>
+          <button type="button" data-speed="1.15">115%</button>
           <button type="button" data-speed="1.25">125%</button>
-          <button type="button" data-speed="1.5">150%</button>
-          <button type="button" data-speed="2">200%</button>
         </div>
       </div>
       <div class="ml-audio-panel-row" data-control="loop">
@@ -884,8 +909,11 @@
             <button id="ml-audio-loop-swap" class="ml-ap-icon-btn ml-ap-motion-swap ml-loop-action-btn" type="button" aria-label="交换 A/B 点">
               ${icon('arrowLeftRight',19)}<span class="ml-loop-action-label">交换</span>
             </button>
-            <button id="ml-audio-reset-all" class="ml-ap-icon-btn ml-ap-motion-reset ml-loop-action-btn" type="button" aria-label="恢复全部练习设置">
-              ${icon('rotateCcw',19)}<span class="ml-loop-action-label">恢复</span>
+            <button id="ml-audio-loop-reset" class="ml-ap-icon-btn ml-ap-motion-reset ml-loop-action-btn" type="button" aria-label="清空 A/B 循环点">
+              ${icon('close',19)}<span class="ml-loop-action-label">清空</span>
+            </button>
+            <button id="ml-audio-reset-all" class="ml-ap-icon-btn ml-ap-motion-reset ml-loop-action-btn" type="button" aria-label="重置全部变调、速度与循环设置">
+              ${icon('rotateCcw',19)}<span class="ml-loop-action-label">全部重置</span>
             </button>
           </div>
         </div>
@@ -910,10 +938,11 @@
         <button id="ml-audio-panel-back" class="ml-ap-icon-btn ml-ap-motion-left" type="button" aria-label="后退">${icon('rewind',21)}</button>
         <button id="ml-audio-panel-main" class="ml-ap-icon-btn ml-ap-motion-main" type="button" aria-label="播放或暂停">${icon('play',21)}</button>
         <button id="ml-audio-panel-forward" class="ml-ap-icon-btn ml-ap-motion-right" type="button" aria-label="前进">${icon('fastForward',21)}</button>
-        <button id="ml-audio-panel-help" class="ml-ap-icon-btn ml-ap-motion-help" type="button" aria-label="帮助">${icon('circleHelp',21)}</button>
+        <button id="ml-audio-panel-next" class="ml-ap-icon-btn ml-ap-motion-right" type="button" data-i18n-label="player.next" aria-label="下一首">${icon('skipForward',21)}</button>
+        <button id="ml-audio-panel-help" class="ml-ap-icon-btn ml-ap-motion-help" type="button" aria-label="保存播放诊断报告" title="保存播放诊断报告">${icon('circleHelp',21)}</button>
       </div>
       <div id="ml-audio-panel-time">00:00 / 00:00</div>
-      <div id="ml-audio-panel-status">Start media...</div>
+      <div id="ml-audio-panel-status">未加载音频</div>
     </section>
     <div id="ml-bottom-chrome">
     <div id="ml-nowbar" aria-label="正在播放">
@@ -972,7 +1001,7 @@
         <header><h2 id="ml-dock-title" data-i18n="menu.title">更多</h2><button id="ml-dock-close" type="button" data-i18n-label="common.close" aria-label="关闭">${icon('close')}</button></header>
         <div id="ml-dock-links">
           <button class="ml-dock-action" type="button" data-nav="library">${icon('library')}<span data-i18n="nav.library">诗歌库</span>${icon('chevronRight',14)}</button>
-          <button class="ml-dock-action" id="ml-dock-theme" type="button" data-i18n-label="theme.switch" aria-label="切换主题">${icon('system')}<span>跟随系统</span></button>
+          <button class="ml-dock-action" id="ml-dock-theme" type="button" data-i18n-label="theme.switch" aria-label="切换主题">${icon('system')}<span>跟随系统</span>${icon('chevronRight',14)}</button>
           <button class="ml-dock-action" id="ml-dock-language" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="ml-dock-dialog" data-i18n-label="nav.language" aria-label="语言">${icon('globe',22)}<span data-i18n="nav.language">语言</span><small class="ml-language-code">cn</small></button>
           <button class="ml-dock-action" type="button" data-nav="playlist">${icon('queue')}<span data-i18n="nav.playlist">播放列表</span>${icon('chevronRight',14)}</button>
           <button class="ml-dock-action" type="button" data-nav="favorites">${icon('heart')}<span data-i18n="nav.favorites">收藏</span>${icon('chevronRight',14)}</button>
@@ -1225,8 +1254,10 @@
       close:()=>setFilterPanelOpen(false) },
     /* 移调面板：以前整个漏了。这里不去手改 class，而是点回那颗 .sw-tog——
        开关本来就是同一颗按钮，走它的 click 才能顺带同步按钮高亮和 fitRows 重排。 */
-    { name:'移调面板',       open:()=>!!root.querySelector('.sw-wrap > .sw-panel.open'),
-      close:()=>root.querySelector('.sw-wrap > .sw-panel.open')?.closest('.sw-wrap')?.querySelector('.sw-tog')?.click() },
+    { name:'移调面板',       open:()=>!!root.querySelector('.sw-wrap > .sw-panel.open:not(.ml-structured-only), .sw-wrap > .sw-panel.ml-structured-only.show-key-controls'),
+      close:()=>root.querySelector('.sw-wrap > .sw-panel.open:not(.ml-structured-only), .sw-wrap > .sw-panel.ml-structured-only.show-key-controls')?.closest('.sw-wrap')?.querySelector('.sw-tog')?.click() },
+    { name:'节拍器',         open:()=>{const p=detail?.querySelector('.ml-met-pop');return !!(p&&!p.hidden);},
+      close:()=>{detail?.querySelectorAll('.ml-met-pop').forEach(p=>{p.hidden=true;});detail?.querySelector('[data-act="metro"]')?.classList.remove('is-on');} },
     { name:'歌曲详情',       open:()=>detail?.classList.contains('open'), close:()=>closeDetail() },
   ];
 
@@ -1283,8 +1314,17 @@
   $('ml-detail-projection')?.addEventListener('click',()=>{ensurePinyinPro();const id=_activeDetailSongId;projOpenStudio();const index=projState.setlist.findIndex(item=>item.t==='song'&&item.id===id);if(index<0&&id)projAddToSetlist(id);else if(index>=0){projState.pendingItem=projState.setlist[index].uid;projRebuild();}});
   $('ml-side-projection')?.addEventListener('click',()=>{ensurePinyinPro();projOpenStudio();});
   $('ml-hero-projection')?.addEventListener('click',()=>{ensurePinyinPro();projOpenStudio();});
+  const AUTO_SONG_SYNC_MS=60000;
   document.addEventListener('visibilitychange',()=>{
     if(!document.hidden&&projState.projWin&&projState.projWin.closed) projMarkProjectorGone();
+    if(!document.hidden&&navigator.onLine!==false&&Date.now()-(loadSongs._lastSyncAt||0)>=AUTO_SONG_SYNC_MS){
+      loadSongs({silent:true}).catch(()=>{});
+    }
+  });
+  window.addEventListener('online',()=>{
+    if(Date.now()-(loadSongs._lastSyncAt||0)>=10000){
+      loadSongs({silent:true}).catch(()=>{});
+    }
   });
   bindWorshipPicksEffects();
   updateWorshipGreeting();
@@ -1340,35 +1380,82 @@
       const raw=String(value||'');
       return (song.align==='strict'?CecpStrictAlign.strictLyricPlain(raw):spStripTokens(raw)).replace(/[ㅤ　]+/g,'').replace(/ {2,}/g,' ').trim();
     };
+    const voltaNums=cell=>{
+      const m=String(cell?.n||'').match(/\[v(\d+(?:[.,、-]\d+)*|:\s*[^\s\]]+)/);
+      if(!m)return null;
+      return (m[1].match(/\d+/g)||[]).map(Number).filter(n=>n>0);
+    };
+    const rowSegs=row=>(typeof choralPrimaryLyricSegs==='function')?choralPrimaryLyricSegs(row):(Array.isArray(row)?row:(Array.isArray(row?.line)?row.line:[]));
     const parts=[];
     for(const section of song.sections||[]){
       let part={name:labelName(section.name)||(section.name!==song.title?section.name:'')||'歌词',rows:[]};
       const change=name=>{if(part.rows.length)parts.push(part);part={name,rows:[]};};
       for(const row of section.lines||[]){
-        const cells=Array.isArray(row)?row:(row?.line||[]);
-        const leading=cells.find(cell=>cell?.style!=='jump'&&Number.isFinite(cell?.dx)&&cell.dx<=32&&labelName(cell.label));
+        const cells=rowSegs(row);
+        const leading=cells.find(cell=>cell?.style!=='jump'&&Number.isFinite(cell?.dx)&&cell.dx<=100&&labelName(cell.label));
         if(leading)change(labelName(leading.label));
+        const trailingIdx=cells.findIndex(cell=>cell!==leading&&cell?.style!=='jump'&&typeof cell?.label==='string'&&labelName(cell.label));
+        const hasLyricAfterTrailing=trailingIdx>=0&&cells.slice(trailingIdx+1).some(c=>c&&typeof c==='object'&&typeof c.label!=='string');
+        let splitIdx=-1;
+        if(trailingIdx>0&&!hasLyricAfterTrailing){
+          for(let ci=trailingIdx-1;ci>=1;ci--){
+            const prev=cells[ci-1];
+            if(prev&&typeof prev==='object'&&/(\|\||:\||\]v)/.test(String(prev.n||'')+' '+String(prev.b||''))){
+              splitIdx=ci;
+              break;
+            }
+          }
+        }
         let buffer=[];
         const flush=()=>{if(buffer.length){part.rows.push(buffer);buffer=[];}};
-        for(const cell of cells){
-          if(!cell||typeof cell!=='object')continue;
+        cells.forEach((cell,idx)=>{
+          if(!cell||typeof cell!=='object')return;
+          if(idx===splitIdx){
+            flush();
+            change(labelName(cells[trailingIdx].label));
+          }
           if(typeof cell.label==='string'){
             const name=cell.style==='jump'?'':labelName(cell.label);
-            if(name&&cell!==leading){flush();change(name);}
+            if(name&&cell!==leading&&idx!==trailingIdx){flush();change(name);}
           }else buffer.push(cell);
-        }
+        });
         flush();
       }
       if(part.rows.length)parts.push(part);
     }
     const result=[];
     for(const part of parts){
-      const keys=songLyricKeys(Object.assign({},...part.rows.flat()));
+      const allCells=part.rows.flat();
+      const keys=songLyricKeys(Object.assign({},...allCells));
       const lanes=keys.filter(key=>part.rows.some(row=>row.some(cell=>clean(cell[key]))));
+      const hasV1=allCells.some(c=>{const v=voltaNums(c);return v&&v.includes(1)&&clean(c.lyric);});
+      const hasV2=allCells.some(c=>{const v=voltaNums(c);return v&&v.some(n=>n>=2)&&(clean(c.lyric2)||clean(c.lyric));});
+      const pairedVolta=lanes.length>1&&hasV1&&hasV2;
       for(const key of lanes){
-        const lines=part.rows.map(row=>row.map(cell=>clean(cell[key]??cell.lyric)).reduce((text,next)=>text+(/[a-z0-9]$/i.test(text)&&/^[a-z0-9]/i.test(next)?' ':'')+next,'').trim()).filter(Boolean);
-        if(!lines.length)continue;
         const stanza=keys.indexOf(key)+1;
+        const rawLines=part.rows.map(row=>{
+          const rowHasLaneKey=row.some(c=>clean(c[key]));
+          const rowIsIntroPickup=row.some(c=>{const cv=voltaNums(c);return cv&&cv.includes(1)&&!clean(c.lyric);})&&!row.some(c=>clean(c.lyric2));
+          return row.map(cell=>{
+            let v=pairedVolta?voltaNums(cell):null;
+            if(rowIsIntroPickup&&v&&v.includes(2)&&!v.includes(1))v=[1];
+            if(v&&v.length&&!v.includes(stanza))return '';
+            const primary=clean(cell[key]);
+            let text=(v&&v.length&&v.includes(stanza))?(primary||clean(cell.lyric)):(primary||(!rowHasLaneKey?clean(cell.lyric):''));
+            if(v&&v.includes(1)&&stanza===1&&/:[\|]/.test(String(cell.n||''))){
+              text=text.replace(/([。！？!?\.]+)[\s\u3000]*[\u4e00-\u9fa5]{1,3}$/,'$1');
+            }
+            return text;
+          }).reduce((text,next)=>text+(/[a-z0-9]$/i.test(text)&&/^[a-z0-9]/i.test(next)?' ':'')+next,'').trim();
+        }).filter(Boolean);
+        const lines=[];
+        for(let i=0;i<rawLines.length;i++){
+          const cur=rawLines[i];
+          if(/^[\u4e00-\u9fa5]{1,2}$/.test(cur)&&i+1<rawLines.length){
+            rawLines[i+1]=cur+rawLines[i+1];
+          }else lines.push(cur);
+        }
+        if(!lines.length)continue;
         result.push({name:part.name+(lanes.length>1?' · 第'+stanza+'段':''),lines});
       }
     }
@@ -1716,11 +1803,12 @@
     const probe=slots[0].querySelector('.jp-num');let scale=1;
     if(probe&&probe.offsetWidth){const pr=probe.getBoundingClientRect();scale=pr.width/probe.offsetWidth;}
     if(!scale)scale=1;
-    const box=col=>{const el=col.querySelector('.jp-num')||col.querySelector('.jp-plain-sym')||col.querySelector('.p-n')||col;const r=el.getBoundingClientRect(),rr=row.getBoundingClientRect();let _t=r.top;const _od=col.querySelector('.jp-dot-top');if(_od){const _or=_od.getBoundingClientRect();if(_or.height&&_or.top<_t)_t=_or.top;}return {cx:(r.left+r.width/2-rr.left)/scale,top:(_t-rr.top)/scale};};
+    const box=col=>{const el=col.querySelector('.jp-num')||col.querySelector('.jp-plain-sym')||col.querySelector('.p-n')||col;const r=el.getBoundingClientRect(),rr=row.getBoundingClientRect();const _od=col.querySelector('.jp-dot-top');const _or=(_od&&_od.getBoundingClientRect().height)?_od.getBoundingClientRect():null;const _t=(_or&&_or.top<r.top)?_or.top:(r.top+Math.min(2.5,r.height*0.12));return {cx:(r.left+r.width/2-rr.left)/scale,top:(_t-rr.top)/scale};};
+    let lyLim0=-Infinity;if(row.previousElementSibling){const rrT0=row.getBoundingClientRect().top;[].forEach.call(row.previousElementSibling.querySelectorAll('.p-lyric,.ch-ly-cell'),el=>{const lr=el.getBoundingClientRect();if(lr.height>0)lyLim0=Math.max(lyLim0,(lr.bottom-rrT0)/scale);});}
     computeStrictArcLifts(groups,tups);
-    const ARCH=9,STK=1.5,GAP=2,ASTEP=8;let reserve=0;
-    groups.forEach(g=>{reserve=Math.max(reserve,13+g._lift*ASTEP);});
-    tups.forEach(g=>{reserve=Math.max(reserve,18+g._lift*ASTEP);});
+    const ARCH=6.5,STK=1.4,GAP=0.8,ASTEP=5.5;let reserve=0;
+    groups.forEach(g=>{reserve=Math.max(reserve,9+g._lift*ASTEP);});
+    tups.forEach(g=>{reserve=Math.max(reserve,14+g._lift*ASTEP);});
     [].forEach.call(row.querySelectorAll('.prev-seg.p-slot .p-chord'),ch=>{if(reserve)ch.style.marginBottom=reserve+'px';});  // 整行和弦统一抬到弧线之上
     const host=document.createElement('div');host.className='strict-arc-svg';
     host.style.cssText='position:absolute;left:0;top:0;width:0;height:0;overflow:visible;pointer-events:none;z-index:4;color:currentColor;';
@@ -1728,16 +1816,18 @@
       const a=box(slots[g.s]),b=box(slots[g.e]),L=a.cx;let W=b.cx-a.cx,nt=Math.min(a.top,b.top);
       for(let _k=g.s+1;_k<g.e;_k++){const _mt=box(slots[_k]).top;if(_mt<nt)nt=_mt;}
       if(W<8)W=8;
-      const top=nt-GAP-ARCH-g._lift*ASTEP;
+      let top=nt-GAP-ARCH-g._lift*ASTEP,arcH=ARCH;
+      if(isFinite(lyLim0)&&top<lyLim0+2){const _cl=lyLim0+2;arcH=Math.max(4,(top+ARCH)-_cl);top=_cl;}
       const div=document.createElement('div');
-      div.style.cssText='position:absolute;box-sizing:border-box;pointer-events:none;left:'+L.toFixed(1)+'px;top:'+top.toFixed(1)+'px;width:'+W.toFixed(1)+'px;height:'+ARCH+'px;border:'+STK+'px solid currentColor;border-bottom:none;border-radius:50% 50% 0 0/100% 100% 0 0;';
+      div.style.cssText='position:absolute;box-sizing:border-box;pointer-events:none;left:'+L.toFixed(1)+'px;top:'+top.toFixed(1)+'px;width:'+W.toFixed(1)+'px;height:'+arcH.toFixed(1)+'px;border:'+STK+'px solid currentColor;border-bottom:none;border-radius:50% 50% 0 0/100% 100% 0 0;';
       host.appendChild(div);
     });
     tups.forEach(g=>{
       const a=box(slots[g.s]),b=box(slots[g.e]),L=a.cx,W=b.cx-a.cx;let nt=Math.min(a.top,b.top);
       for(let _k=g.s+1;_k<g.e;_k++){const _mt=box(slots[_k]).top;if(_mt<nt)nt=_mt;}
-      const top=nt-GAP-ARCH-g._lift*ASTEP;
-      appendStrictTupletArc(host,L,W,top,g.n,ARCH,STK);
+      let top=nt-GAP-ARCH-g._lift*ASTEP,tH=ARCH;
+      if(isFinite(lyLim0)&&top<lyLim0+2){const _cl2=lyLim0+2;tH=Math.max(4,(top+ARCH)-_cl2);top=_cl2;}
+      appendStrictTupletArc(host,L,W,top,g.n,tH,STK);
     });
     row.style.position='relative';row.appendChild(host);
   }
@@ -1777,15 +1867,16 @@
       dangles.forEach(function(_ds){if(all[_ds].row===row)here.push({g:{s:_ds,e:_ds,_lift:0},m:'open'});});
       var tHere=tgroups.filter(function(g){return all[g.s].row===row&&all[g.e].row===row;});
       if(!here.length&&!tHere.length)return;
-      var ARCH=9,STK=1.5,GAP=2,ASTEP=8,reserve=0;
-      here.forEach(function(it){reserve=Math.max(reserve,13+it.g._lift*ASTEP);});
-      tHere.forEach(function(g){reserve=Math.max(reserve,18+g._lift*ASTEP);});
+      var ARCH=6.5,STK=1.4,GAP=0.8,ASTEP=5.5,reserve=0;
+      here.forEach(function(it){reserve=Math.max(reserve,9+it.g._lift*ASTEP);});
+      tHere.forEach(function(g){reserve=Math.max(reserve,14+g._lift*ASTEP);});
       [].forEach.call(row.querySelectorAll('.prev-seg.p-slot .p-chord'),function(ch){if(reserve)ch.style.marginBottom=reserve+'px';});
       var cols=[].slice.call(row.querySelectorAll('.prev-seg.p-slot')).filter(function(c){return !c.classList.contains('p-barslot');});
       var probe=cols[0]&&cols[0].querySelector('.jp-num'),scale=1;
       if(probe&&probe.offsetWidth){var pr=probe.getBoundingClientRect();scale=pr.width/probe.offsetWidth;}if(!scale)scale=1;
-      function box(col){var el=col.querySelector('.jp-num')||col.querySelector('.jp-plain-sym')||col.querySelector('.p-n')||col;var r=el.getBoundingClientRect(),rr=row.getBoundingClientRect();var _t=r.top,_od=col.querySelector('.jp-dot-top');if(_od){var _or=_od.getBoundingClientRect();if(_or.height&&_or.top<_t)_t=_or.top;}   // 高音点在数字上方：弧线要抬到点之上,免得压住看不清
+      function box(col){var el=col.querySelector('.jp-num')||col.querySelector('.jp-plain-sym')||col.querySelector('.p-n')||col;var r=el.getBoundingClientRect(),rr=row.getBoundingClientRect();var _od=col.querySelector('.jp-dot-top');var _or=(_od&&_od.getBoundingClientRect().height)?_od.getBoundingClientRect():null;var _t=(_or&&_or.top<r.top)?_or.top:(r.top+Math.min(2.5,r.height*0.12));
       return {cx:(r.left+r.width/2-rr.left)/scale,top:(_t-rr.top)/scale};}
+      var lyLim=-Infinity;if(row.previousElementSibling){var rrT=row.getBoundingClientRect().top;[].forEach.call(row.previousElementSibling.querySelectorAll('.p-lyric,.ch-ly-cell'),function(el){var lr=el.getBoundingClientRect();if(lr.height>0)lyLim=Math.max(lyLim,(lr.bottom-rrT)/scale);});}
       // 旧渲染器 .jp-slur 同款：CSS 边框拱形(border-top/left/right + border-radius:50%/100% = 半椭圆拱)。全=拱、open=左半(左圆右平)、close=右半；三连音用对称双半弧+中间数字。
       var host=document.createElement('div');host.className='strict-arc-svg';host.style.cssText='position:absolute;left:0;top:0;width:0;height:0;overflow:visible;pointer-events:none;z-index:4;color:currentColor;';
       var firstCol=cols[0],lastCol=cols[cols.length-1];
@@ -1797,8 +1888,9 @@
         else if(it.m==='close'){var b2=box(all[g.e].col);L=edge(firstCol,'l')-4;W=b2.cx-L;nt=b2.top;cls='c';}
         else {L=edge(firstCol,'l')-4;W=(edge(lastCol,'r')+4)-L;nt=box(cols[0]).top;cls='t';}
         if(W<8)W=8;
-        var top=nt-GAP-ARCH-lift*ASTEP;
-        var css='position:absolute;box-sizing:border-box;pointer-events:none;left:'+L.toFixed(1)+'px;top:'+top.toFixed(1)+'px;width:'+W.toFixed(1)+'px;height:'+ARCH+'px;border:'+STK+'px solid currentColor;border-bottom:none;';
+        var top=nt-GAP-ARCH-lift*ASTEP,arcH=ARCH;
+        if(isFinite(lyLim)&&top<lyLim+2){var _cl=lyLim+2;arcH=Math.max(4,(top+ARCH)-_cl);top=_cl;}
+        var css='position:absolute;box-sizing:border-box;pointer-events:none;left:'+L.toFixed(1)+'px;top:'+top.toFixed(1)+'px;width:'+W.toFixed(1)+'px;height:'+arcH.toFixed(1)+'px;border:'+STK+'px solid currentColor;border-bottom:none;';
         if(cls==='f')css+='border-radius:50% 50% 0 0/100% 100% 0 0;';
         else if(cls==='o')css+='border-right:none;border-radius:50% 0 0 0/100% 0 0 0;';
         else if(cls==='c')css+='border-left:none;border-radius:0 50% 0 0/0 100% 0 0;';
@@ -1808,13 +1900,29 @@
       tHere.forEach(function(g){
         var a=box(all[g.s].col),b=box(all[g.e].col),L=a.cx,W=b.cx-a.cx,nt=Math.min(a.top,b.top);
         for(var _k=g.s+1;_k<g.e;_k++){var _mt=box(all[_k].col).top;if(_mt<nt)nt=_mt;}
-        var top=nt-GAP-ARCH-g._lift*ASTEP;
-        appendStrictTupletArc(host,L,W,top,g.n,ARCH,STK);
+        var top=nt-GAP-ARCH-g._lift*ASTEP,tH=ARCH;
+        if(isFinite(lyLim)&&top<lyLim+2){var _cl2=lyLim+2;tH=Math.max(4,(top+ARCH)-_cl2);top=_cl2;}
+        appendStrictTupletArc(host,L,W,top,g.n,tH,STK);
       });
       row.style.position='relative';row.appendChild(host);
     });
   }
   function projBuildRow(line,st,useFlat,tg,align){
+    if(choralIsMultiPartLine(line)){
+      const chRow=choralBuildLineRow(line,{
+        show:{chord:tg.chord,jianpu:tg.jianpu,lyric:(tg.lyric||tg.pinyin),pinyin:tg.pinyin},
+        bold:!!line.b,st,useFlat,
+        parseJpToken,makeBarline,makeTimeSignature,
+        trChord:(sym,s2,uf)=>trChordEx(sym,s2,uf,trChord),
+        setChordContent:(el,tx)=>setChordContentEx(el,tx,setChordContent),
+        setLyricContent:(el,tx)=>setLyricContentEx(el,tx,setLyricContent),
+        chordChipDecorate,chordFitPrepare,normLyricText,songLyricRows,
+        alignRow:CecpStrictAlign.alignRow,tokenizeN:CecpStrictAlign.tokenizeN,
+        isDualAtom:CecpStrictAlign.isDualAtom,splitChordStack:CecpStrictAlign.splitChordStack,
+        splitTrailingPunct:CecpStrictAlign.splitTrailingPunct
+      });
+      return chRow;
+    }
     const isArr=Array.isArray(line);
     const row=_div('sw-lrow prev-row'+((!isArr&&line.b)?' bold':''));
     const segs=isArr?line:(line.line||[]);
@@ -1878,12 +1986,7 @@
     scope.querySelectorAll('.prev-volta,.jp-volta').forEach(house=>{
       delete house.dataset.joined;
       house.style.setProperty('--volta-left','0px');
-      const verse=(house.dataset.v||'').match(/[1-4]/)?.[0]||house.dataset.verse;
-      if(verse){
-        house.dataset.verse=verse;
-        const palette=getComputedStyle(house.closest('.prev-row')||scope);
-        house.style.setProperty('--volta-ink',palette.getPropertyValue(verse==='1'?'--text':'--ly'+verse).trim());
-      }
+      scoreApplyVoltaVerse(house);
       const allAtoms=house.querySelectorAll('.jp-wrap,.jp-plain,.jp-bar');
       let first=null,last=null;
       for(let fi=0;fi<allAtoms.length;fi++){if(!allAtoms[fi].classList.contains('jp-sp')){first=allAtoms[fi];break;}}
@@ -2113,7 +2216,7 @@
           if(!fragments.includes(row))row.remove();
         });
         layoutStrictChordsAll(stage);projNormalizeRowHeights(stage);
-        wrapped.forEach(connectStrictBeams);layoutStrictArcsAll(stage);positionVoltaRails(stage);
+        wrapped.forEach(connectStrictBeams);layoutStrictArcsAll(stage);positionVoltaRails(stage);choralLayoutExtras(stage);
         const headerHeight=56,footerHeight=24,bodyHeight=height-inset*2-headerHeight-footerHeight;
         const measured=wrapped.map(row=>{
           const cs=getComputedStyle(row),w=Math.max(row.scrollWidth,row.offsetWidth,1);
@@ -4154,8 +4257,38 @@
       // Notation stays intact; song information and branding are composed around it below.
       const captured=await capture(page,{
         backgroundColor:'#ffffff',scale:2000/rect.width,
+        scrollX:0,scrollY:0,
+        windowWidth:Math.max(window.innerWidth,Math.ceil(rect.width)+64),
+        windowHeight:Math.max(window.innerHeight,Math.ceil(rect.height+Math.max(0,rect.top))+200),
         useCORS:true,logging:false,foreignObjectRendering:false,
         onclone:(_document,clonedPage)=>{
+          const clonedDetail=_document.getElementById('ml-detail');
+          if(clonedDetail){
+            clonedDetail.style.setProperty('position','static','important');
+            clonedDetail.style.setProperty('inset','auto','important');
+            clonedDetail.style.setProperty('height','auto','important');
+            clonedDetail.style.setProperty('max-height','none','important');
+            clonedDetail.style.setProperty('overflow','visible','important');
+          }
+          const clonedPanel=clonedPage.closest('.sw-panel');
+          if(clonedPanel){
+            clonedPanel.style.setProperty('height','auto','important');
+            clonedPanel.style.setProperty('max-height','none','important');
+            clonedPanel.style.setProperty('overflow','visible','important');
+            clonedPanel.style.setProperty('transition','none','important');
+            clonedPanel.style.setProperty('opacity','1','important');
+          }
+          const clonedRoot=_document.getElementById('music-library');
+          if(clonedRoot)clonedRoot.style.setProperty('overflow','visible','important');
+          if(_document.body){
+            _document.body.style.setProperty('overflow','visible','important');
+            _document.body.style.setProperty('height','auto','important');
+          }
+          clonedPage.classList.remove('is-fitting');
+          clonedPage.querySelectorAll('.sw-lb').forEach(lb=>{
+            lb.style.setProperty('opacity','1','important');
+            lb.style.setProperty('transition','none','important');
+          });
           // Remove the screen's paper frame only in the capture; preserve its layout box.
           clonedPage.style.setProperty('border-color','transparent','important');
           clonedPage.style.setProperty('border-radius','0','important');
@@ -4222,8 +4355,11 @@
       const notation=page.querySelector('.sw-lb');
       if(notation){
         const box=notation.getBoundingClientRect(),scale=canvas.width/rect.width;
-        cropTop=Math.max(0,Math.floor((box.top-rect.top)*scale)-24);
-        const cropBot=Math.min(canvas.height,Math.ceil((box.bottom-rect.top)*scale)+24);
+        const freeBoxes=Array.from(notation.querySelectorAll('.sec-label-free'),n=>n.getBoundingClientRect()).filter(b=>b.width>0&&b.height>0);
+        const boxTop=freeBoxes.length?Math.min(box.top,...freeBoxes.map(b=>b.top)):box.top;
+        const boxBot=freeBoxes.length?Math.max(box.bottom,...freeBoxes.map(b=>b.bottom)):box.bottom;
+        cropTop=Math.max(0,Math.floor((boxTop-rect.top)*scale)-24);
+        const cropBot=Math.min(canvas.height,Math.ceil((boxBot-rect.top)*scale)+24);
         cropHeight=Math.max(1,cropBot-cropTop);
       }
       if(isOriginalImage){
@@ -4251,7 +4387,7 @@
       }
       const availH=output.height-headerHeight-footerHeight;
       const isShortSong=!!(notation&&page.dataset.scoreMode==='short');
-      const sideMargin=isShortSong?150:64;
+      const sideMargin=64;
       const baseFit=Math.min(availH/cropHeight,(output.width-80)/canvas.width);
       const scoreArea={width:output.width-sideMargin*2,height:availH,maxScale:isShortSong?1.08:baseFit*1.6};
       const candidate=notation?exportJianpuImageLayout(canvas,page,rect,cropTop,cropHeight,scoreArea):null;
@@ -4274,8 +4410,8 @@
       }
       const edgeBoxes=Array.from(page.querySelectorAll(page.classList.contains('ml-staff-page')?'.abcjs-staff':'.sw-lrow'),node=>node.getBoundingClientRect()).filter(box=>box.width>0);
       const pageScale=canvas.width/rect.width;
-      const leftEdge=useCrop?scoreX:edgeBoxes.length?scoreX+(Math.min(...edgeBoxes.map(box=>box.left))-rect.left)*pageScale*fit:100;
-      const rightEdge=useCrop?scoreX+sourceWidth*fit:edgeBoxes.length?scoreX+(Math.max(...edgeBoxes.map(box=>box.right))-rect.left)*pageScale*fit:output.width-100;
+      const leftEdge=useCrop?Math.min(220,Math.max(40,scoreX)):edgeBoxes.length?Math.min(220,Math.max(40,scoreX+(Math.min(...edgeBoxes.map(box=>box.left))-rect.left)*pageScale*fit)):100;
+      const rightEdge=useCrop?Math.max(output.width-220,Math.min(output.width-40,scoreX+sourceWidth*fit)):edgeBoxes.length?Math.max(output.width-220,Math.min(output.width-40,scoreX+(Math.max(...edgeBoxes.map(box=>box.right))-rect.left)*pageScale*fit)):output.width-100;
       outputCtx.fillStyle='#241C17';outputCtx.textAlign='center';outputCtx.textBaseline='middle';
       center.forEach(line=>{outputCtx.font=line.font;outputCtx.fillText(line.text,output.width/2,line.y,output.width-240);});
       const metadata=['1='+(opt.key||song.origKey||'C'),song.timeSign||''].filter(Boolean).join('   ');
@@ -4358,8 +4494,11 @@
       setStyle(num,'display','inline-block');
       setStyle(num,'vertical-align','baseline');
     });
+    scope.querySelectorAll('.jp-plain-bot,.jp-bar-bot').forEach(b=>{
+      setStyle(b,'height','22px');
+    });
     scope.querySelectorAll('.jp-plain-sym.is-dash').forEach(d=>{
-      setStyle(d,'top','-0.08em');
+      setStyle(d,'top','-0.12em');
       setStyle(d,'height','1em');
       setStyle(d,'display','inline-flex');
       setStyle(d,'align-items','center');
@@ -4369,11 +4508,10 @@
       setStyle(d,'transform','none');
     });
     scope.querySelectorAll('.jp-aug').forEach(a=>{
-      setStyle(a,'top','50%');
+      setStyle(a,'top','47%');
       setStyle(a,'transform','translateY(-50%)');
-      setStyle(a,'right','-0.46em');
-      setStyle(a,'line-height','1');
-      setStyle(a,'display','inline-block');
+      setStyle(a,'right','-5px');
+      setStyle(a,'display','block');
     });
     scope.querySelectorAll('.jp-u1-line,.jp-u2-line').forEach(line=>{
       styleUnderlineLine(line,line.classList.contains('jp-u2-line'));
@@ -4416,17 +4554,20 @@
        justify 写在 .prev-seg 上的 inline margin 和段落标记被挪过的 left/top。
        这里把两者都退回「按最宽的自然行对齐 + 作者拖的原始 dx/dy」=
        v2 之前导出拿到的样子,导出自己的排版从这里起步。 */
-    clone.classList.remove('sw-a4-tight');
-    clone.querySelectorAll('.sec-label[data-a4-l0]').forEach(t=>{
-      t.style.left=t.getAttribute('data-a4-l0')+'px';
-      t.style.top=t.getAttribute('data-a4-t0')+'px';
-    });
+    clone.classList.remove('sw-a4-tight','sw-a4-short-x');
+    secLabelsReset(clone);
+    resetFreeSectionLabels(clone);
+    choralResetLayout(clone);
     justifyScoreRowsClear(clone);
-    if(ML_JUSTIFY_ROWS)justifyScoreRows(clone.querySelectorAll('.sw-lrow'));
+    layoutStrictChordsAll(clone,{skipTight:ML_JUSTIFY_ROWS});
+    const chExpW=choralMeasureNaturalMaxWidth(clone);
+    if(ML_JUSTIFY_ROWS)justifyScoreRows(clone.querySelectorAll('.sw-lrow'),chExpW?{targetWidth:chExpW}:undefined);
     if(opt.tight){
       const tightW=Math.max(1,Math.ceil(clone.scrollWidth||rect.width||0));
       clone.style.width=tightW+'px';
     }
+    choralLayoutExtras(clone);
+    layoutFreeSectionLabels(clone);
     return {
       node:clone,
       cleanup:()=>host.remove()
@@ -4507,6 +4648,36 @@
       el.style.setProperty('color','hsl('+h+',90%,20%)','important');
       el.style.setProperty('-webkit-text-fill-color','hsl('+h+',90%,20%)','important');
     }
+  }
+
+  /* 导出专用：多段歌词与房子线按第 1/2/3/4 遍固定浅色纸配色（必须在 makeExportTextBlack 之后调用，并在布局重算后保持）。 */
+  function exportForceLightLyricColors(scope){
+    if(!scope||!scope.querySelectorAll)return;
+    const setImp=(el,color)=>{
+      el.style.setProperty('color',color,'important');
+      el.style.setProperty('-webkit-text-fill-color',color,'important');
+    };
+    const verseInk=n=>{
+      if(n===1)return '#111';
+      if(n===2)return '#123577';
+      if(n===3)return '#0c442d';
+      if(n===4)return '#4e1d68';
+      return n>=5?('hsl('+((25+(n-5)*53)%360)+',65%,29%)'):'';
+    };
+    scope.querySelectorAll('.p-lyric2').forEach(el=>setImp(el,'#123577'));
+    scope.querySelectorAll('.p-lyric3').forEach(el=>setImp(el,'#0c442d'));
+    scope.querySelectorAll('.p-lyric4').forEach(el=>setImp(el,'#4e1d68'));
+    scope.querySelectorAll('.p-lyric-extra').forEach(el=>{
+      const raw=parseFloat(el.style.getPropertyValue('--lyric-hue'));
+      const hue=isFinite(raw)?raw:25;
+      setImp(el,'hsl('+hue+',65%,29%)');
+    });
+    scope.querySelectorAll('.prev-volta[data-verse]:not([data-volta-multi="1"]),.jp-volta[data-verse]:not([data-volta-multi="1"])').forEach(house=>{
+      const ink=verseInk(parseInt(house.dataset.verse,10));
+      if(!ink)return;
+      house.style.setProperty('--volta-ink',ink);
+      house.querySelectorAll('.p-lyric:not(.p-lyric2):not(.p-lyric3):not(.p-lyric4):not(.p-lyric-extra)').forEach(el=>setImp(el,ink));
+    });
   }
 
 
@@ -4603,6 +4774,9 @@
       num.style.position='relative';
       num.style.top='-0.12em';
     });
+    scope.querySelectorAll('.jp-plain-bot,.jp-bar-bot').forEach(b=>{
+      b.style.height='22px';
+    });
     scope.querySelectorAll('.jp-plain-sym.is-dash').forEach(d=>{
       d.style.position='relative';
       d.style.top='-0.12em';
@@ -4658,7 +4832,9 @@
         normalizeExportNotation(snap.node);
         if(opt.a4) makeExportTextBlack(snap.node);
       exportForceLightChordChips(snap.node);
+        if(opt.a4) exportForceLightLyricColors(snap.node);
         lyricHlPrepareExport(snap.node);
+        layoutFreeSectionLabels(snap.node);
         if(opt.a4) snap.node.style.setProperty('background','#ffffff','important');
         /* 墨迹进导出:克隆里的 canvas 是空的(位图不随 cloneNode 走),
            换成实时画布的 toDataURL 图片,并等它解码完再截图。 */
@@ -4798,6 +4974,7 @@
       reserveChordAccidentalWidth(snap.node);   // §4：12 调导出宽度恒定
       makeExportTextBlack(snap.node);
       exportForceLightChordChips(snap.node);
+      exportForceLightLyricColors(snap.node);
       lyricHlPrepareExport(snap.node);
       snap.node.style.setProperty('background',EXPORT_PAPER_BG,'important');
       /* 墨迹进导出:同上,克隆的 canvas 是空的,换成实时位图并等解码 */
@@ -4805,10 +4982,14 @@
         .then(()=>waitPaint2())
         .then(()=>{
           // strict: 克隆里的梁/弧是屏幕坐标, 导出按 max-content 重新排版了, 得按新布局重排(非 strict 为 no-op)
-          layoutStrictChordsAll(snap.node);
+          layoutStrictChordsAll(snap.node,{skipTight:ML_JUSTIFY_ROWS});
           snap.node.querySelectorAll('.sw-lrow').forEach(connectStrictBeams);
           layoutStrictArcsAll(snap.node);
           positionVoltaRails(snap.node);
+          choralLayoutExtras(snap.node);
+          exportForceLightLyricColors(snap.node);
+          resolveStrictLabelCollisions(snap.node);
+          layoutFreeSectionLabels(snap.node);
           const r1=snap.node.getBoundingClientRect();
           let cw=Math.max(1,r1.width),ch=Math.max(1,r1.height);
           const P=EXPORT_FIT.portrait;
@@ -4829,15 +5010,26 @@
              console.log('[FittedExport] stretchW='+stretchW.toFixed(0)+' (natural cw='+cw+')');
              /* 关键：把 clone 容器宽度撑开，否则 flex 行会被旧宽度压缩 */
              snap.node.style.width = Math.ceil(stretchW) + 'px';
-             if(ML_JUSTIFY_ROWS) justifyScoreRows(snap.node.querySelectorAll('.sw-lrow'), {targetWidth: stretchW, ratio: 0.4});
-             layoutStrictChordsAll(snap.node);
+             if(ML_JUSTIFY_ROWS){
+               choralResetLayout(snap.node);
+               justifyScoreRowsClear(snap.node);
+               layoutStrictChordsAll(snap.node,{skipTight:true});
+               const chStretchW=Math.max(stretchW,choralMeasureNaturalMaxWidth(snap.node));
+               justifyScoreRows(snap.node.querySelectorAll('.sw-lrow'), {targetWidth: chStretchW, ratio: 0.4});
+             } else {
+               layoutStrictChordsAll(snap.node);
+             }
              snap.node.querySelectorAll('.sw-lrow').forEach(connectStrictBeams);
              layoutStrictArcsAll(snap.node);
              positionVoltaRails(snap.node);
+             choralLayoutExtras(snap.node,{targetWidth:stretchW});
+             exportForceLightLyricColors(snap.node);
+             snap.node.querySelectorAll('[data-sl-pad]').forEach(el=>{el.style.paddingTop='';el.style.paddingBottom='';el.removeAttribute('data-sl-pad');});
+             secLabelsRestore(expLabels);                    // 徽章放回原来那一拍
+             layoutFreeSectionLabels(snap.node);
              const r1b=snap.node.getBoundingClientRect();
              cw=Math.max(1,r1b.width);
              ch=Math.max(1,r1b.height);
-             secLabelsRestore(expLabels);                    // 徽章放回原来那一拍
              console.log('[FittedExport] after stretch: cw='+cw+' ch='+ch+' newAspect='+(cw/ch).toFixed(3));
           }
           const lyricPx=exportMeasureLyricFont(snap.node);
@@ -4855,10 +5047,14 @@
           }
           exportApplyTwoColumns(snap.node,cw);
           return waitPaint2().then(()=>{
-            layoutStrictChordsAll(snap.node);                                     // 双栏重排后和弦避让也要重算
+            layoutStrictChordsAll(snap.node,{skipTight:ML_JUSTIFY_ROWS});                                     // 双栏重排后和弦避让也要重算
             snap.node.querySelectorAll('.sw-lrow').forEach(connectStrictBeams);   // 双栏重排后再排一次梁/弧
             layoutStrictArcsAll(snap.node);
             positionVoltaRails(snap.node);
+            choralLayoutExtras(snap.node);
+            exportForceLightLyricColors(snap.node);
+            resolveStrictLabelCollisions(snap.node);
+            layoutFreeSectionLabels(snap.node);
             const r2=snap.node.getBoundingClientRect();
             const cw2=Math.max(1,r2.width),ch2=Math.max(1,r2.height);
             const L=EXPORT_FIT.landscape;
@@ -4942,6 +5138,7 @@
     // 关详情页时把节拍器弹窗一并收起：详情体虽然每首歌重建，
     // 但同一首歌再打开时不该还停在上次开着的状态。
     detail.querySelectorAll('.ml-met-pop').forEach((p)=>{p.hidden=true;});
+    detail.querySelectorAll('[data-act="metro"].is-on').forEach((c)=>{c.classList.remove('is-on');});
     _mpSetExpanded(false);
     detail.classList.remove('open');
     root.classList.remove('ml-has-detail-open');
@@ -4952,6 +5149,7 @@
     if(overlay) overlay.style.opacity='';
     _detailStatePushed=false;
     _activeDetailSongId='';
+    _activeDetailKey='';
     _detailReturnPlayer=false;
     if(returnToPlayer){
       _mpExpanded=true;
@@ -5133,7 +5331,8 @@
       await cache.put(SONG_CATALOG_URL,new Response(JSON.stringify({v:1,entries}),{headers:{'Content-Type':'application/json'}}));
     }catch(_){} // Storage full/private browsing must not prevent listening or editing.
   }
-  async function fetchSongCatalog(files,previous){
+  async function fetchSongCatalog(files,previous,rawBase){
+    const base=rawBase||RAW_BASE;
     const cached=new Map(previous.map(entry=>[entry.name,entry]));
     const entries=new Array(files.length);
     let next=0;
@@ -5143,7 +5342,7 @@
         const index=next++,file=files[index],old=cached.get(file.name);
         if(old&&file.sha&&old.sha===file.sha){entries[index]=old;continue;}
         try{
-          const response=await fetch(RAW_BASE+file.name,{cache:'no-store'});
+          const response=await fetch(base+file.name,{cache:'no-store'});
           if(!response.ok)throw new Error('Song request failed');
           const song=await response.json();
           if(!song||typeof song.id!=='string'||!song.id)throw new Error('Invalid song');
@@ -5180,14 +5379,68 @@
         const cached=await readSongCatalog();
         if(cached.length)publishSongCatalog(cached,true);
       }
-      const res=await fetch(GITHUB_API+'?t='+Date.now(),{cache:'no-store'});
-      if(!res.ok)throw new Error('Song list request failed');
-      const files=await res.json();
+      let files=null,workerCommitSha='';
+      if(GITHUB_API.includes('api.github.com/repos/CYE04/songs')&&typeof location!=='undefined'&&/^https?:$/.test(location.protocol)){
+        try{
+          const ac=typeof AbortController!=='undefined'?new AbortController():null;
+          const t=ac?setTimeout(()=>ac.abort(),2500):0;
+          const mRes=await fetch('./api/catalog-meta'+(opts.refresh?'?refresh=1':''),{cache:opts.refresh?'no-store':'default',signal:ac?.signal});
+          if(t)clearTimeout(t);
+          if(mRes.ok){
+            const ct=mRes.headers.get('content-type')||'';
+            if(ct.includes('application/json')){
+              const meta=await mRes.json();
+              if(meta&&Array.isArray(meta.files)&&meta.files.length){
+                files=meta.files;
+                if(typeof meta.commitSha==='string'&&/^[0-9a-f]{40}$/i.test(meta.commitSha))workerCommitSha=meta.commitSha;
+              }
+            }
+          }
+        }catch(_){}
+      }
+      if(!files){
+        const res=await fetch(GITHUB_API+'?t='+Date.now(),{cache:'no-store'});
+        if(!res.ok)throw new Error('Song list request failed');
+        files=await res.json();
+      }
       const jsons=files.filter(f=>f.name.endsWith('.json')&&f.name!=='test.json');
-      const entries=await fetchSongCatalog(jsons,songCatalogEntries);
+      const prevMap=new Map(songCatalogEntries.map(e=>[e.name,e]));
+      const hasRealChanges=GITHUB_API.includes('api.github.com/repos/CYE04/songs')&&jsons.some(f=>f.sha&&/^[0-9a-f]{40}$/i.test(f.sha)&&(!prevMap.get(f.name)||prevMap.get(f.name).sha!==f.sha));
+      let rawBase=RAW_BASE;
+      if(hasRealChanges&&workerCommitSha){
+        rawBase='https://raw.githubusercontent.com/CYE04/songs/'+workerCommitSha+'/';
+      }else if(hasRealChanges){
+        try{
+          const cRes=await fetch('https://api.github.com/repos/CYE04/songs/commits/main?t='+Date.now(),{cache:'no-store'});
+          if(cRes.ok){
+            const cData=await cRes.json();
+            if(cData&&typeof cData.sha==='string'&&/^[0-9a-f]{40}$/i.test(cData.sha)){
+              rawBase='https://raw.githubusercontent.com/CYE04/songs/'+cData.sha+'/';
+            }
+          }
+        }catch(_){}
+      }
+      const activeId=(typeof _activeDetailSongId!=='undefined'&&_activeDetailSongId)?_activeDetailSongId:'';
+      const prevActive=activeId?songCatalogEntries.find(e=>e.song&&e.song.id===activeId):null;
+      const entries=await fetchSongCatalog(jsons,songCatalogEntries,rawBase);
       if(jsons.length&&!entries.length)throw new Error('No songs available');
+      loadSongs._lastSyncAt=Date.now();
       const changed=entries.length!==songCatalogEntries.length||entries.some((entry,i)=>entry!==songCatalogEntries[i]);
-      if(changed||!songs.length)publishSongCatalog(entries,!songs.length);
+      if(changed||!songs.length){
+        publishSongCatalog(entries,!songs.length);
+        if(activeId&&prevActive){
+          const nextActive=entries.find(e=>e.song&&e.song.id===activeId);
+          if(nextActive&&nextActive!==prevActive&&(nextActive.sha!==prevActive.sha||JSON.stringify(nextActive.song)!==JSON.stringify(prevActive.song))&&typeof detail!=='undefined'&&detail&&detail.classList.contains('open')&&typeof openDetail==='function'){
+            const updatedSong=songs.find(x=>x.id===activeId);
+            if(updatedSong){
+              const panelWasOpen=!!detail.querySelector('.sw-panel.open');
+              openDetail(updatedSong);
+              if(panelWasOpen)detail.querySelector('[data-act="key"]')?.click();
+              if(typeof showToast==='function')showToast('《'+updatedSong.title+'》已自动更新');
+            }
+          }
+        }
+      }
       void saveSongCatalog(entries);
       if(opts.refresh)showToast('诗歌库已刷新');
     }catch(e){
@@ -5210,7 +5463,7 @@
       for(const sec of s.sections||[]){
         const lanes=[];
         for(const line of sec.lines||[]){
-          const arr=Array.isArray(line)?line:(line.line||[]);
+          const arr=(typeof choralLineLyricSegs==='function')?choralLineLyricSegs(line):(Array.isArray(line)?line:(Array.isArray(line?.line)?line.line:[]));
           arr.forEach(seg=>songLyricKeys(seg).forEach((key,i)=>{
             const value=s.align==='strict'?CecpStrictAlign.strictLyricPlain(seg[key]):seg[key];
             lanes[i]=(lanes[i]||'')+norm(value);
@@ -5384,7 +5637,7 @@
     const strict=!!(song&&song.align==='strict');   // strict: 歌词里的 @ 是空位标记，展示前必须剥掉
     for(const sec of song.sections||[]){
       for(const line of sec.lines||[]){
-        const arr=Array.isArray(line)?line:(line.line||[]);
+        const arr=choralPrimaryLyricSegs(line);
         const text=arr.map(c=>{
           const raw=c.lyric||c.lyric2||'';
           return cleanText(strict?CecpStrictAlign.strictLyricPlain(raw):raw);
@@ -6228,6 +6481,48 @@
       if(img.complete&&img.naturalWidth===0) applyFallback();
     });
 
+    box.querySelectorAll('.ml-shelf-art img:not([data-art-initial])').forEach(img=>{
+      img.addEventListener('error',()=>{
+        if(!img.parentElement) return;
+        const span=document.createElement('span');
+        span.className='ml-art-fallback';
+        span.textContent='♪';
+        img.replaceWith(span);
+      },{once:true});
+    });
+
+    box.querySelectorAll('.ml-shelf').forEach(shelf=>{
+      const head=shelf.querySelector('.ml-shelf-head');
+      const row=shelf.querySelector('.ml-shelf-row');
+      const more=head?.querySelector('.ml-shelf-more');
+      if(!head||!row||!more||head.querySelector('.ml-shelf-head-actions')) return;
+      const actions=document.createElement('div');
+      actions.className='ml-shelf-head-actions';
+      const nav=document.createElement('div');
+      nav.className='ml-shelf-nav';
+      nav.innerHTML=`<button class="ml-shelf-scroll-btn" type="button" data-shelf-dir="-1" aria-label="向左浏览">${icon('chevronLeft',15)}</button><button class="ml-shelf-scroll-btn" type="button" data-shelf-dir="1" aria-label="向右浏览">${icon('chevronRight',15)}</button>`;
+      const prevBtn=nav.children[0],nextBtn=nav.children[1];
+      const syncScrollBtns=()=>{
+        const max=Math.max(0,row.scrollWidth-row.clientWidth);
+        nav.hidden=max<=8;
+        if(nav.hidden) return;
+        prevBtn.disabled=row.scrollLeft<=4;
+        nextBtn.disabled=row.scrollLeft>=max-4;
+      };
+      nav.addEventListener('click',e=>{
+        const btn=e.target.closest('.ml-shelf-scroll-btn');
+        if(!btn||btn.disabled) return;
+        const dir=Number(btn.dataset.shelfDir)||1;
+        const step=Math.max(240,Math.round(row.clientWidth*0.78));
+        row.scrollBy({left:dir*step,behavior:'smooth'});
+      });
+      row.addEventListener('scroll',syncScrollBtns,{passive:true});
+      window.addEventListener('resize',syncScrollBtns,{passive:true});
+      requestAnimationFrame(syncScrollBtns);
+      more.replaceWith(actions);
+      actions.append(nav,more);
+    });
+
     box.querySelectorAll('[data-shelf-filter]').forEach(btn=>{
       btn.addEventListener('click',()=>{
         setView('library');
@@ -6440,7 +6735,7 @@
     const theme=$('ml-dock-theme');
     if(theme){
       const name=uiText('theme.'+mode,mode==='system'?'跟随系统':mode==='light'?'浅色':'深色');
-      theme.innerHTML=icon(mode==='system'?'system':mode==='light'?'sun':'theme')+'<span>'+esc(name)+'</span>';
+      theme.innerHTML=icon(mode==='system'?'system':mode==='light'?'sun':'theme')+'<span>'+esc(name)+'</span>'+icon('chevronRight',14);
       theme.setAttribute('aria-label',uiText('nav.theme','主题')+' · '+name);
     }
     root.querySelectorAll('.ml-language-code').forEach(el=>{el.textContent=language==='zh'?'cn':language;});
@@ -6604,8 +6899,8 @@
     const toLibrary=mode==='library';
     syncNavActive(toLibrary?'library':'home');
     setView(toLibrary?'library':'home');
-    if(!toLibrary) mlScroller().scrollTo({top:0,behavior:'smooth'});
-    setIntentFilter('全部',{clearQuery:!toLibrary,resetSource:!toLibrary,scrollList:toLibrary});
+    mlScroller().scrollTo({top:0,behavior:toLibrary?'auto':'smooth'});
+    setIntentFilter('全部',{clearQuery:!toLibrary,resetSource:!toLibrary,scrollList:false});
   }
   function hi(t,q){
     if(!q||!t)return t||'';
@@ -7101,8 +7396,71 @@ function scoreHeightObstacles(row){
   });
   return rects;
 }
+function scoreHasVisibleText(str){
+  var s=String(str==null?'':str);
+  for(var i=0;i<s.length;i++){
+    var c=s.charCodeAt(i);
+    if(c>32&&c!==160&&c!==12288&&c!==12644)return true;
+  }
+  return false;
+}
+function scoreVoltaVerse(label){
+  var s=String(label||''),i,c,d='';
+  for(i=0;i<s.length;i++){
+    c=s.charCodeAt(i);
+    if(c>=49&&c<=57){
+      while(i<s.length){
+        c=s.charCodeAt(i);
+        if(c>=48&&c<=57){d+=s.charAt(i);i++;}
+        else break;
+      }
+      return d;
+    }
+  }
+  var idx=s.indexOf('第');
+  if(idx>=0&&idx+1<s.length){
+    var cn='一二三四五六七八九'.indexOf(s.charAt(idx+1));
+    if(cn>=0)return String(cn+1);
+  }
+  return '';
+}
+function scoreApplyVoltaVerse(house){
+  if(!house||!house.dataset)return;
+  var verse=house.hasAttribute('data-v')?scoreVoltaVerse(house.dataset.v):(house.dataset.verse||'');
+  if(!verse){
+    delete house.dataset.verse;
+    delete house.dataset.voltaMulti;
+    house.style.removeProperty('--volta-ink');
+    return;
+  }
+  house.dataset.verse=verse;
+  var hasPrimary=false,hasExtra=false;
+  [].forEach.call(house.querySelectorAll('.p-lyric'),function(el){
+    if(el.hasAttribute('data-lyric-pad')||!scoreHasVisibleText(el.textContent))return;
+    if(el.classList.contains('p-lyric2')||el.classList.contains('p-lyric3')||el.classList.contains('p-lyric4')||el.classList.contains('p-lyric-extra')){
+      hasExtra=true;
+    }else{
+      hasPrimary=true;
+    }
+  });
+  if(hasPrimary&&hasExtra)house.dataset.voltaMulti='1';
+  else delete house.dataset.voltaMulti;
+  var palette=getComputedStyle(house.closest('.prev-row')||house);
+  var n=parseInt(verse,10),ink='';
+  if(n===1){
+    ink=palette.getPropertyValue('--ym-ink').trim()||palette.getPropertyValue('--text').trim()||palette.getPropertyValue('--ink').trim();
+  }else if(n>=2&&n<=4){
+    ink=palette.getPropertyValue('--ym-ly'+n).trim()||palette.getPropertyValue('--ly'+n).trim();
+  }else if(n>=5){
+    var lgt=palette.getPropertyValue('--lyric-extra-lightness').trim()||'29%';
+    ink='hsl('+((25+(n-5)*53)%360)+',65%,'+lgt+')';
+  }
+  if(ink)house.style.setProperty('--volta-ink',ink);
+  else house.style.removeProperty('--volta-ink');
+}
 function scoreHeightHouses(row,obstacles){
   var rails=[],items=[];
+  [].forEach.call(row.querySelectorAll('.prev-volta,.jp-volta'),scoreApplyVoltaVerse);
   var houses=[].slice.call(row.querySelectorAll('.prev-volta,.jp-volta')).filter(function(h){
     return !h.parentElement||!h.parentElement.closest('.prev-volta,.jp-volta');
   });
@@ -7364,7 +7722,7 @@ layoutJpArcs=function(lane){jpResetNavigation(lane);jpBaseLayoutNoteArcs(lane);j
     s.style.width='1em';
     s.style.height='1em';
     if(sym==='-'){
-      s.style.fontSize='19px';
+      s.style.fontSize='calc(19px * var(--pl-n,1))';
       s.style.position='relative';
       s.style.top='-0.12em';
       s.style.lineHeight='1';
@@ -7396,11 +7754,11 @@ layoutJpArcs=function(lane){jpResetNavigation(lane);jpBaseLayoutNoteArcs(lane);j
   function styleJpAugEl(el){
     if(!el)return;
     el.style.position='absolute';
-    el.style.right='-5px';
-    el.style.top='50%';
-    el.style.transform='translateY(-50%) translateY(0.5px)';
-    el.style.width='4px';
-    el.style.height='4px';
+    el.style.right='calc(-5px * var(--pl-n,1))';
+    el.style.top='47%';
+    el.style.transform='translateY(-50%)';
+    el.style.width='calc(4px * var(--pl-n,1))';
+    el.style.height='calc(4px * var(--pl-n,1))';
     el.style.borderRadius='50%';
     el.style.background='currentColor';
     el.style.fontSize='0';
@@ -7423,8 +7781,8 @@ layoutJpArcs=function(lane){jpResetNavigation(lane);jpBaseLayoutNoteArcs(lane);j
     el.style.position='absolute';
     el.style.left='0.22em';
     el.style.right='0.22em';
-    el.style.top='50%';
-    el.style.height='1.5px';
+    el.style.top='52.5%';
+    el.style.height='calc(1.5px * var(--pl-n,1))';
     el.style.transform='translateY(-50%)';
     el.style.background='currentColor';
     el.style.borderRadius='2px';
@@ -8135,94 +8493,268 @@ var SEC_LABEL_TOP_GAP_PX=3;
    老格式的标记是 inline 挂在行里跟着音符走的(placeSecLabel 每次重排都会重新定位)，不用管。
    data-a4-l0/t0 = 第一次见到时的原始 dx/dy，resetScoreFit 每次先归位 —— 否则反复 fit 会把
    补偿量一次次叠上去(跟 justify 的 data-ml-just 幂等是同一个道理)。 */
-const secLabelTags=scope=>((scope&&scope.querySelectorAll)?scope.querySelectorAll('.strict-label-row .sec-label'):[]);
-const secLabelsReset=scope=>{
-  secLabelTags(scope).forEach(tag=>{
+function secLabelTags(scope){
+  return (scope&&scope.querySelectorAll)?scope.querySelectorAll('.strict-label-row .sec-label'):[];
+}
+function secLabelsReset(scope){
+  Array.prototype.forEach.call(secLabelTags(scope),function(tag){
     if(tag.parentElement&&tag.parentElement.classList.contains('strict-label-row'))tag.parentElement.style.height='';
     if(!tag.hasAttribute('data-a4-l0'))return;
     tag.style.left=tag.getAttribute('data-a4-l0')+'px';
     tag.style.top=tag.getAttribute('data-a4-t0')+'px';
   });
-};
-const secLabelsSnapshot=scope=>{
-  const marks=[];
-  secLabelTags(scope).forEach(tag=>{
-    const line=tag.closest?tag.closest('.sw-lline'):null;
-    const row=line?line.querySelector('.sw-lrow'):null;
+  if(scope&&scope.querySelectorAll){
+    scope.querySelectorAll('[data-sl-pad]').forEach(function(el){
+      el.style.paddingTop='';
+      el.style.paddingBottom='';
+      el.removeAttribute('data-sl-pad');
+    });
+  }
+}
+function secLabelInitMeta(tag,row){
+  if(!tag.hasAttribute('data-a4-l0')){
+    tag.setAttribute('data-a4-l0',(parseFloat(tag.style.left)||0));
+    tag.setAttribute('data-a4-t0',(parseFloat(tag.style.top)||0));
+  }
+  if(!tag.hasAttribute('data-sl-pos')){
+    var tr=tag.getBoundingClientRect(),rr=row.getBoundingClientRect();
+    var firstNote=row.querySelector('.jp-num,.jp-plain-sym')||row.querySelector('.p-n');
+    var nr=firstNote?firstNote.getBoundingClientRect():null;
+    var noteMid=nr?(nr.top+nr.bottom)/2:(rr.top+rr.height*0.45);
+    tag.setAttribute('data-sl-pos',((tr.top+tr.bottom)/2>noteMid)?'below':'above');
+  }
+}
+function secLabelsSnapshot(scope){
+  var marks=[];
+  Array.prototype.forEach.call(secLabelTags(scope),function(tag){
+    var line=tag.closest?tag.closest('.sw-lline'):null;
+    var row=line?line.querySelector('.sw-lrow'):null;
     if(!row)return;
-    if(!tag.hasAttribute('data-a4-l0')){
-      tag.setAttribute('data-a4-l0',(parseFloat(tag.style.left)||0));
-      tag.setAttribute('data-a4-t0',(parseFloat(tag.style.top)||0));
-    }
-    const rr=row.getBoundingClientRect(),tr=tag.getBoundingClientRect();
-    const x=tr.left-rr.left,w=tr.width;
-    const cols=row.querySelectorAll('.prev-seg');
-    let col=null,frac=0,cr;
-    for(let i=0;i<cols.length;i++){
+    secLabelInitMeta(tag,row);
+    var rr=row.getBoundingClientRect(),tr=tag.getBoundingClientRect();
+    var x=tr.left-rr.left,w=tr.width;
+    var cols=row.querySelectorAll('.prev-seg'),col=null,frac=0,i,cr;
+    for(i=0;i<cols.length;i++){
       cr=cols[i].getBoundingClientRect();
       if(cr.left-rr.left<=x||i===0)col=cols[i];else break;
     }
     if(col){cr=col.getBoundingClientRect();frac=cr.width?((x-(cr.left-rr.left))/cr.width):0;}
-    const isJump=tag.classList.contains('sec-label-jump');
-    const note=isJump?null:(row.querySelector('.jp-num,.jp-plain-sym')||row.querySelector('.p-n'));
-    let chordFloor=Infinity;
-    row.querySelectorAll('.p-chord:not(.empty)').forEach(ch=>{
-      const rg=document.createRange();rg.selectNodeContents(ch);const r=rg.getBoundingClientRect();
+    var isJump=tag.classList.contains('sec-label-jump');
+    var note=isJump?null:(row.querySelector('.jp-num,.jp-plain-sym')||row.querySelector('.p-n'));
+    var chordFloor=Infinity;
+    row.querySelectorAll('.p-chord:not(.empty)').forEach(function(ch){
+      var rg=document.createRange();rg.selectNodeContents(ch);var r=rg.getBoundingClientRect();
       if(r.height>0)chordFloor=Math.min(chordFloor,r.top);
     });
-    const refTop=isJump?(isFinite(chordFloor)?chordFloor:rr.top):(note?note.getBoundingClientRect().top:rr.top);
-    const prevLine=line.previousElementSibling;
-    marks.push({tag,line,prevLine,row,col,frac,x,w,rowW:row.offsetWidth||1,nearEnd:(x+w>=rr.width-24),
-                isJump,note,gap:tr.top-refTop});
+    var refTop=isJump?(isFinite(chordFloor)?chordFloor:rr.top):(note?note.getBoundingClientRect().top:rr.top);
+    var prevLine=line.previousElementSibling;
+    marks.push({tag:tag,line:line,prevLine:prevLine,row:row,col:col,frac:frac,x:x,w:w,rowW:row.offsetWidth||1,nearEnd:(x+w>=rr.width-24),
+                isJump:isJump,note:note,gap:tr.top-refTop});
   });
   return marks;
-};
-const secLabelsRestore=marks=>{
+}
+function secLabelHorizOverlap(a,b,pad){
+  return a.left<b.right+pad&&a.right>b.left-pad;
+}
+function secLabelHasVisibleText(s){
+  var str=String(s||'');
+  for(var i=0;i<str.length;i++){
+    var c=str.charCodeAt(i);
+    if(c>32&&c!==160&&c!==0x3164&&c!==0x3000)return true;
+  }
+  return false;
+}
+function secLabelCollectTextRects(container,sel){
+  if(!container)return [];
+  var out=[];
+  container.querySelectorAll(sel).forEach(function(el){
+    if(!secLabelHasVisibleText(el.textContent))return;
+    var rg=document.createRange();rg.selectNodeContents(el);
+    var r=rg.getBoundingClientRect();
+    if(r.width>0.5&&r.height>0.5)out.push(r);
+  });
+  return out;
+}
+function secLabelCollectBoxRects(container,sel){
+  if(!container)return [];
+  var out=[];
+  container.querySelectorAll(sel).forEach(function(el){
+    var r=el.getBoundingClientRect();
+    if(r.width>0.5&&r.height>0.5)out.push(r);
+  });
+  return out;
+}
+function secLabelCollectVoltaRects(row,sc){
+  if(!row)return [];
+  var out=[];
+  row.querySelectorAll('.prev-volta,.jp-volta').forEach(function(house){
+    var r=house.getBoundingClientRect();
+    var rail=getComputedStyle(house,'::before');
+    if(rail.content!=='none'&&r.width>0){
+      var top=r.top+(parseFloat(rail.top)||0)*sc;
+      var left=r.left+(parseFloat(rail.left)||0)*sc;
+      var right=r.right-(parseFloat(rail.right)||0)*sc;
+      var height=(parseFloat(rail.height)||10)*sc;
+      if(right>left)out.push({left:left,right:right,top:top,bottom:top+Math.max(height,12*sc)});
+    }
+  });
+  return out;
+}
+function secLabelRowAboveObstacles(row,sc){
+  if(!row)return [];
+  return secLabelCollectBoxRects(row,'.jp-num,.jp-plain-sym,.jp-dot-top > span,.jp-grace-num,.jp-grace-dot-top > span,.jp-barline,.jp-navmark svg,[data-jp-nav-above="1"] .jp-bar-top svg,.strict-arc-svg > div,.strict-arc-svg path,.strict-arc-svg text,.strict-arc-tup text')
+    .concat(secLabelCollectVoltaRects(row,sc))
+    .concat(secLabelCollectTextRects(row,'.p-chord:not(.empty)'));
+}
+function secLabelRowBottomObstacles(row){
+  if(!row)return [];
+  return secLabelCollectTextRects(row,'.p-lyric:not([data-lyric-pad])')
+    .concat(secLabelCollectBoxRects(row,'.jp-num,.jp-plain-sym,.jp-dot-bot > span,.jp-u1-line,.jp-u2-line,.jp-under,.jp-bar-bot,.jp-barline'));
+}
+function secLabelAddPadTop(el,px){
+  if(!el||!(px>0.2))return;
+  var cur=parseFloat(getComputedStyle(el).paddingTop)||0;
+  el.style.paddingTop=(cur+px).toFixed(1)+'px';
+  el.setAttribute('data-sl-pad','1');
+}
+/* 严格模式段落/跳转标记避让：保证标记永不压到本行音符/弧/房子/和弦/歌词或相邻行元素。
+   在 fitRows 最终测量之前调用，添加在行上的 paddingTop/Bottom 会计入 natural.height 并受 A4 缩放保护。 */
+function resolveStrictLabelCollisions(scope){
+  if(!scope||!scope.querySelectorAll)return;
+  var allLines=Array.prototype.slice.call(scope.querySelectorAll('.sw-lline'));
+  if(!allLines.length)return;
+  var sc=scoreHeightScale(scope)||1;
+  var GAP=3,X_PAD=3;
+  allLines.forEach(function(line,lineIdx){
+    var row=line.querySelector('.sw-lrow');
+    var tags=Array.prototype.slice.call(line.querySelectorAll('.strict-label-row .sec-label'));
+    if(!row||!tags.length)return;
+    tags.forEach(function(tag){secLabelInitMeta(tag,row);});
+    var aboveTags=tags.filter(function(t){return t.getAttribute('data-sl-pos')!=='below';});
+    var belowTags=tags.filter(function(t){return t.getAttribute('data-sl-pos')==='below';});
+    if(aboveTags.length){
+      aboveTags.sort(function(a,b){return b.getBoundingClientRect().top-a.getBoundingClientRect().top;});
+      var aboveObs=secLabelRowAboveObstacles(row,sc);
+      var placedAbove=[];
+      aboveTags.forEach(function(tag){
+        var tr=tag.getBoundingClientRect();
+        var floorY=Infinity;
+        aboveObs.concat(placedAbove).forEach(function(ob){
+          if(secLabelHorizOverlap(tr,ob,X_PAD*sc))floorY=Math.min(floorY,ob.top);
+        });
+        if(isFinite(floorY)&&tr.bottom>floorY-GAP*sc){
+          var shift=(tr.bottom-(floorY-GAP*sc))/sc;
+          tag.style.top=((parseFloat(tag.style.top)||0)-shift).toFixed(1)+'px';
+          tr=tag.getBoundingClientRect();
+        }
+        placedAbove.push(tr);
+      });
+      var upperObs=[];
+      var prevEl=line.previousElementSibling;
+      if(prevEl&&prevEl.classList.contains('sw-lsec-name')&&prevEl.offsetHeight>0){
+        upperObs.push(prevEl.getBoundingClientRect());
+      }
+      if(lineIdx>0){
+        var prevLine=allLines[lineIdx-1];
+        var prevRow=prevLine.querySelector('.sw-lrow');
+        if(prevRow)upperObs=upperObs.concat(secLabelRowBottomObstacles(prevRow));
+        prevLine.querySelectorAll('.strict-label-row .sec-label[data-sl-pos="below"]').forEach(function(bt){
+          var r=bt.getBoundingClientRect();
+          if(r.width>0.5&&r.height>0.5)upperObs.push(r);
+        });
+      }
+      var scopeTop=scope.getBoundingClientRect().top+2*sc;
+      var needPadTop=0;
+      aboveTags.forEach(function(tag){
+        var tr=tag.getBoundingClientRect();
+        var ceilY=scopeTop;
+        upperObs.forEach(function(ob){
+          if(secLabelHorizOverlap(tr,ob,X_PAD*sc))ceilY=Math.max(ceilY,ob.bottom+GAP*sc);
+        });
+        if(tr.top<ceilY)needPadTop=Math.max(needPadTop,(ceilY-tr.top)/sc);
+      });
+      secLabelAddPadTop(line,needPadTop);
+    }
+    if(belowTags.length){
+      belowTags.sort(function(a,b){return a.getBoundingClientRect().top-b.getBoundingClientRect().top;});
+      var botObs=secLabelRowBottomObstacles(row);
+      var placedBelow=[];
+      belowTags.forEach(function(tag){
+        var tr=tag.getBoundingClientRect();
+        var ceilY=-Infinity;
+        botObs.concat(placedBelow).forEach(function(ob){
+          if(secLabelHorizOverlap(tr,ob,X_PAD*sc))ceilY=Math.max(ceilY,ob.bottom);
+        });
+        if(isFinite(ceilY)&&tr.top<ceilY+GAP*sc){
+          var shift=(ceilY+GAP*sc-tr.top)/sc;
+          tag.style.top=((parseFloat(tag.style.top)||0)+shift).toFixed(1)+'px';
+          tr=tag.getBoundingClientRect();
+        }
+        placedBelow.push(tr);
+      });
+      if(lineIdx+1<allLines.length){
+        var nextLine=allLines[lineIdx+1];
+        var nextRow=nextLine.querySelector('.sw-lrow');
+        var nextObs=nextRow?secLabelRowAboveObstacles(nextRow,sc):[];
+        var nextPrevEl=nextLine.previousElementSibling;
+        var hasSecName=nextPrevEl&&nextPrevEl.classList.contains('sw-lsec-name')&&nextPrevEl.offsetHeight>0;
+        if(hasSecName)nextObs.push(nextPrevEl.getBoundingClientRect());
+        var needNextPT=0;
+        belowTags.forEach(function(tag){
+          var tr=tag.getBoundingClientRect();
+          var nextFloorY=Infinity;
+          nextObs.forEach(function(ob){
+            if(secLabelHorizOverlap(tr,ob,X_PAD*sc))nextFloorY=Math.min(nextFloorY,ob.top);
+          });
+          if(isFinite(nextFloorY)&&tr.bottom>nextFloorY-GAP*sc){
+            needNextPT=Math.max(needNextPT,(tr.bottom-(nextFloorY-GAP*sc))/sc);
+          }
+        });
+        secLabelAddPadTop(hasSecName?nextLine.parentElement:nextLine,needNextPT);
+      }else{
+        var needBot=0;
+        var lr=line.getBoundingClientRect();
+        belowTags.forEach(function(tag){
+          var tr=tag.getBoundingClientRect();
+          if(tr.bottom>lr.bottom-2*sc)needBot=Math.max(needBot,(tr.bottom-lr.bottom)/sc+2);
+        });
+        if(needBot>0.2){
+          var curPB=parseFloat(getComputedStyle(row).paddingBottom)||0;
+          row.style.paddingBottom=(curPB+needBot).toFixed(1)+'px';
+          row.setAttribute('data-sl-pad','1');
+        }
+      }
+    }
+  });
+}
+function secLabelsRestore(marks){
   if(!marks||!marks.length)return;
-  marks.forEach(m=>{
-    const rr=m.row.getBoundingClientRect();
-    let x=m.x;
-    if(m.col){const cr=m.col.getBoundingClientRect();x=(cr.left-rr.left)+m.frac*cr.width;}
-    else x=m.x*(m.row.offsetWidth||1)/m.rowW;
+  marks.forEach(function(m){
+    var rr=m.row.getBoundingClientRect(),x=m.x;
+    if(m.col){var cr=m.col.getBoundingClientRect();x=(cr.left-rr.left)+m.frac*cr.width;}
+    else x=m.x*(m.row.offsetWidth||1)/m.rowW;      // 没有音位列可锚(纯记号行)：按行宽等比挪
     if(m.nearEnd && x+(m.w||0)>rr.width) x=Math.max(0,rr.width-(m.w||0));
     m.tag.style.left=x.toFixed(1)+'px';
     if(m.gap!=null){
-      let refTop=rr.top;
+      var refTop=rr.top;
       if(m.isJump){
-        let chordFloor=Infinity;
-        m.row.querySelectorAll('.p-chord:not(.empty)').forEach(ch=>{
-          const rg=document.createRange();rg.selectNodeContents(ch);const r=rg.getBoundingClientRect();
+        var chordFloor=Infinity;
+        m.row.querySelectorAll('.p-chord:not(.empty)').forEach(function(ch){
+          var rg=document.createRange();rg.selectNodeContents(ch);var r=rg.getBoundingClientRect();
           if(r.height>0)chordFloor=Math.min(chordFloor,r.top);
         });
         refTop=isFinite(chordFloor)?chordFloor:rr.top;
       }else if(m.note){
         refTop=m.note.getBoundingClientRect().top;
       }
-      const now=m.tag.getBoundingClientRect().top-refTop;
-      let newTop=(parseFloat(m.tag.style.top)||0)+(m.gap-now);
+      var now=m.tag.getBoundingClientRect().top-refTop;
+      var newTop=(parseFloat(m.tag.style.top)||0)+(m.gap-now);
       m.tag.style.top=newTop.toFixed(1)+'px';
-      if(m.prevLine){
-        const tr=m.tag.getBoundingClientRect();
-        let prevBottom=-Infinity;
-        m.prevLine.querySelectorAll('.p-lyric:not([data-lyric-pad])').forEach(ly=>{
-          const rg=document.createRange();rg.selectNodeContents(ly);const r=rg.getBoundingClientRect();
-          if(r.width>0&&r.left<tr.right+4&&r.right>tr.left-4)prevBottom=Math.max(prevBottom,r.bottom);
-        });
-        if(isFinite(prevBottom)&&tr.top<prevBottom+3){
-          const need=prevBottom+3-tr.top;
-          if(m.isJump){
-            const lw=m.tag.parentElement;
-            if(lw&&lw.classList.contains('strict-label-row')){
-              lw.style.height=((parseFloat(getComputedStyle(lw).height)||0)+need).toFixed(1)+'px';
-            }
-          }else{
-            m.tag.style.top=(newTop+need).toFixed(1)+'px';
-          }
-        }
-      }
     }
   });
-};
+  var scope=marks[0].line&&(marks[0].line.closest('.sw-lb')||marks[0].line.parentElement);
+  if(scope)resolveStrictLabelCollisions(scope);
+}
 function segRenderLabelBlock(seg,row){
   var holder=document.createElement('span');
   holder.className='sec-label-holder';
@@ -8284,6 +8816,148 @@ function segRenderLabelBlock(seg,row){
     })();
   }
   return holder;
+}
+function normalizeSectionLabelItem(item){
+  if(!item||typeof item!=='object')return null;
+  var text=typeof item.label==='string'?item.label.trim():'';
+  if(!text)return null;
+  var sec=Math.max(0,parseInt(item.sec,10)||0);
+  var line=Math.max(0,parseInt(item.line,10)||0);
+  var x=Number(item.x);if(!isFinite(x))x=0;
+  x=Math.round(x*10000)/10000;
+  var dy=Number(item.dy);if(!isFinite(dy))dy=0;
+  dy=Math.round(dy);
+  var out={label:text,sec:sec,line:line,x:x,dy:dy};
+  if(item.style==='jump')out.style='jump';
+  return out;
+}
+function normalizeSectionLabels(list){
+  if(!Array.isArray(list))return [];
+  var out=[],i,n;
+  for(i=0;i<list.length;i++){
+    n=normalizeSectionLabelItem(list[i]);
+    if(n)out.push(n);
+  }
+  return out;
+}
+function createFreeSectionLabelEl(item){
+  var norm=normalizeSectionLabelItem(item);
+  if(!norm)return null;
+  var tag=document.createElement('span');
+  var jump=norm.style==='jump';
+  tag.className='sec-label sec-label-free'+(jump?' sec-label-jump':'');
+  var color=secLabelColor(norm.label);
+  var base='display:inline-block;position:absolute;left:0px;top:0px;white-space:nowrap;line-height:1.4;font-size:13px;padding:0 7px;border-radius:999px;box-sizing:border-box;letter-spacing:0.4px;z-index:6;';
+  if(jump){
+    tag.style.cssText=base+'font-style:italic;font-weight:600;color:'+color+';border:1px solid '+color+';background:transparent;opacity:0.92;';
+  }else{
+    tag.style.cssText=base+'font-weight:700;color:#ffffff;border:1px solid '+color+';background:'+color+';';
+  }
+  tag.textContent=norm.label;
+  tag.setAttribute('data-fl-sec',String(norm.sec));
+  tag.setAttribute('data-fl-line',String(norm.line));
+  tag.setAttribute('data-fl-x',String(norm.x));
+  tag.setAttribute('data-fl-dy',String(norm.dy));
+  return tag;
+}
+function measureRowContentSpan(row){
+  if(!row)return {originX:0,spanW:1,rect:null,scale:1};
+  var rr=row.getBoundingClientRect();
+  var scale=(row.offsetWidth&&rr.width)?(rr.width/row.offsetWidth):1;
+  if(!scale||!isFinite(scale))scale=1;
+  var segs=row.querySelectorAll('.prev-seg');
+  if(segs&&segs.length){
+    var firstR=segs[0].getBoundingClientRect();
+    var lastR=segs[segs.length-1].getBoundingClientRect();
+    return {
+      originX:(firstR.left-rr.left)/scale,
+      spanW:Math.max(1,(lastR.right-firstR.left)/scale),
+      rect:rr,
+      scale:scale
+    };
+  }
+  return {
+    originX:0,
+    spanW:Math.max(1,row.offsetWidth||(rr.width/scale)||1),
+    rect:rr,
+    scale:scale
+  };
+}
+function attachFreeSectionLabels(scope,list){
+  if(!scope||!scope.querySelectorAll)return;
+  var items=normalizeSectionLabels(list);
+  if(!items.length)return;
+  var lines=scope.querySelectorAll('.sw-lline');
+  if(!lines.length)return;
+  var byKey={},bySec={},i,lineEl,si,li,secList;
+  for(i=0;i<lines.length;i++){
+    lineEl=lines[i];
+    si=parseInt(lineEl.getAttribute('data-sec-idx'),10);
+    li=parseInt(lineEl.getAttribute('data-line-idx'),10);
+    if(!isNaN(si)&&!isNaN(li)){
+      byKey[si+'-'+li]=lineEl;
+      if(!bySec[si])bySec[si]=[];
+      bySec[si].push({li:li,el:lineEl});
+    }
+  }
+  for(i=0;i<items.length;i++){
+    var item=items[i];
+    var target=byKey[item.sec+'-'+item.line];
+    if(!target){
+      secList=bySec[item.sec];
+      if(secList&&secList.length){
+        var best=secList[0],bestD=Math.abs(secList[0].li-item.line),k,d;
+        for(k=1;k<secList.length;k++){
+          d=Math.abs(secList[k].li-item.line);
+          if(d<bestD){best=secList[k];bestD=d;}
+        }
+        target=best.el;
+      }else{
+        target=lines[Math.min(lines.length-1,Math.max(0,item.line))];
+      }
+    }
+    if(!target)continue;
+    target.style.position='relative';
+    var host=target.querySelector('.sec-free-host');
+    if(!host){
+      host=document.createElement('div');
+      host.className='sec-free-host';
+      host.setAttribute('aria-hidden','true');
+      host.style.cssText='position:absolute;left:0;top:0;width:0;height:0;overflow:visible;pointer-events:none;z-index:6;';
+      target.appendChild(host);
+    }
+    var tag=createFreeSectionLabelEl(item);
+    if(tag)host.appendChild(tag);
+  }
+}
+function layoutFreeSectionLabels(scope){
+  if(!scope||!scope.querySelectorAll)return;
+  var tags=scope.querySelectorAll('.sec-free-host .sec-label-free');
+  if(!tags.length)return;
+  var i,tag,lineEl,row,lr,span,rowOffL,rowOffT,x,dy;
+  for(i=0;i<tags.length;i++){
+    tag=tags[i];
+    lineEl=tag.closest?tag.closest('.sw-lline'):null;
+    row=lineEl?lineEl.querySelector('.sw-lrow'):null;
+    if(!lineEl||!row)continue;
+    lr=lineEl.getBoundingClientRect();
+    span=measureRowContentSpan(row);
+    if(!span.rect)continue;
+    rowOffL=(span.rect.left-lr.left)/span.scale;
+    rowOffT=(span.rect.top-lr.top)/span.scale;
+    x=Number(tag.getAttribute('data-fl-x'));if(!isFinite(x))x=0;
+    dy=Number(tag.getAttribute('data-fl-dy'));if(!isFinite(dy))dy=0;
+    tag.style.left=(rowOffL+span.originX+x*span.spanW).toFixed(1)+'px';
+    tag.style.top=(rowOffT+dy).toFixed(1)+'px';
+  }
+}
+function resetFreeSectionLabels(scope){
+  if(!scope||!scope.querySelectorAll)return;
+  var tags=scope.querySelectorAll('.sec-free-host .sec-label-free');
+  for(var i=0;i<tags.length;i++){
+    tags[i].style.left='0px';
+    tags[i].style.top='0px';
+  }
 }
 /* ═══════════ CECP-SONG-EXT v1 END ═══════════ */
 
@@ -8439,106 +9113,1703 @@ function chordChipDecorate(root){
    本块在以下三个文件中逐字节相同（权威版本 = shared/justify-rows.js）：
      musiclib/musiclib.js / youth-engine.js / musictool/musictool.js
    修改流程：先改 shared/justify-rows.js，再同步三处，diff 校验一致。
-   注意：本块内禁止出现反斜杠字符
+   注意：本块内禁止出现反斜杠字符、反引号、以及美元号紧跟大括号
    （musictool.js 的副本位于 jianpuHTML 模板字符串内，
    经 CMS 部署还会再丢一层反斜杠）。
-   硬性约束：只改 .prev-seg 的 inline margin-right，
+   硬性约束：只改 .prev-seg 的 inline marginLeft/marginRight/minWidth，
    绝不插入/删除/移动任何元素——musictool 点击定位用 data-loc，
    shared/lyric-hl.js 用 .prev-seg 的索引定位歌词高亮，
-   元素数量或顺序一旦变化全部错位。
+   元素数量或顺序一旦变化全部错位；也绝不碰 padding（chord-fit 专用）
+   及每行首列 marginLeft / 末列 marginRight（保住整首左右边缘齐平）。
    工作方式：在未缩放坐标系（transform:scale 之前）执行；
-   每次先按 data-ml-just 标记还原上次写入的 margin，再重新测量分摊，
-   保证 resize / 重渲染幂等，margin 不会叠加复利。
-   短行不拉伸：自然宽 < ratio*maxW（默认 0.62）的行保持左对齐，
-   类似文本 justify 对最后一行的惯例。 */
+   每次先按 data-ml-just 标记还原上次写入的样式，再重新测量分摊，
+   保证 resize / 重渲染幂等，不会叠加复利。
+   严格对位模式（.prev-seg.p-slot）：
+   - 目标宽度锚定在固定区间 [580px, 760px]（按合格行 P75 钳位，不低于物理不重叠底线）；
+   - 超宽行按「连续空歌词段 -> 普通音位空白 -> 小节线」分层压缩横向空隙，并重检和弦碰撞；
+   - 短行不拉伸门槛统一为 0.45，仅真正短尾句保持左对齐。
+   老格式歌（无 .prev-seg.p-slot）：保持原有单向拉伸 + 默认 0.62 门槛不变。 */
+var JUSTIFY_STRICT_MIN_W=580;
+var JUSTIFY_STRICT_MAX_W=760;
+var JUSTIFY_STRICT_RATIO=0.45;
+var JUSTIFY_STRICT_MIN_CAP=1.25;
+var JUSTIFY_EMPTY_RUN=4;
+var JUSTIFY_BLANKS=' '+String.fromCharCode(9)+String.fromCharCode(160)+String.fromCharCode(0x3164)+String.fromCharCode(0x3000);
+
 function justifyScoreRowsClear(scope){
   if(!scope||!scope.querySelectorAll)return;
   scope.querySelectorAll('[data-ml-just]').forEach(function(seg){
+    seg.style.marginLeft='';
     seg.style.marginRight='';
+    seg.style.minWidth='';
     seg.removeAttribute('data-ml-just');
   });
 }
+function justifyMeasureRowW(row){
+  var prev=row.style.display;
+  var prevW=row.style.width;
+  row.style.display='inline-flex';
+  row.style.width='max-content';
+  /* 必须用 offsetWidth：flex 容器的 scrollWidth 不含子项 margin，
+     而最终行宽是含 margin 的，两者不是同一个量。 */
+  var w=row.offsetWidth;
+  row.style.display=prev;
+  row.style.width=prevW;
+  return w;
+}
+function justifyIsBlankSlot(seg){
+  var ls=seg.querySelectorAll('.p-lyric'),i,j,t;
+  if(!ls.length)return true;
+  for(i=0;i<ls.length;i++){
+    t=String(ls[i].textContent||'');
+    for(j=0;j<t.length;j++){
+      if(JUSTIFY_BLANKS.indexOf(t.charAt(j))<0)return false;
+    }
+  }
+  return true;
+}
+function justifyMarkEmptyRuns(items){
+  var run=[],i,j;
+  function flush(){
+    if(run.length>=JUSTIFY_EMPTY_RUN){
+      for(j=0;j<run.length;j++)run[j].inEmptyRun=true;
+    }
+    run=[];
+  }
+  for(i=0;i<items.length;i++){
+    if(items[i].isBar)continue;
+    if(items[i].isBlank)run.push(items[i]);
+    else flush();
+  }
+  flush();
+}
+function justifyCompressRowBy(info,amount){
+  var rem=amount,changed=false;
+  if(rem<=0.01)return false;
+  var pools=[
+    info.items.filter(function(it){return it.inEmptyRun;}),
+    info.items.filter(function(it){return !it.isBar&&!it.inEmptyRun;}),
+    info.items.filter(function(it){return it.isBar;})
+  ];
+  pools.forEach(function(pool){
+    if(rem<=0.01||!pool.length)return;
+    var avail=0;
+    pool.forEach(function(it){
+      avail+=Math.max(0,it.curMW-it.minMW)+Math.max(0,it.curML-it.minML)+Math.max(0,it.curMR-it.minMR);
+    });
+    if(avail<=0.01)return;
+    var take=Math.min(rem,avail),ratioTake=take/avail;
+    pool.forEach(function(it){
+      var sMW=Math.max(0,it.curMW-it.minMW);
+      var sML=Math.max(0,it.curML-it.minML);
+      var sMR=Math.max(0,it.curMR-it.minMR);
+      if(sMW>0){
+        it.curMW=Math.max(it.minMW,it.curMW-sMW*ratioTake);
+        it.seg.style.minWidth=it.curMW.toFixed(2)+'px';
+        it.seg.setAttribute('data-ml-just','1');
+        changed=true;
+      }
+      if(sML>0){
+        it.curML=Math.max(it.minML,it.curML-sML*ratioTake);
+        it.seg.style.marginLeft=it.curML.toFixed(2)+'px';
+        it.seg.setAttribute('data-ml-just','1');
+        changed=true;
+      }
+      if(sMR>0){
+        it.curMR=Math.max(it.minMR,it.curMR-sMR*ratioTake);
+        it.seg.style.marginRight=it.curMR.toFixed(2)+'px';
+        it.seg.setAttribute('data-ml-just','1');
+        changed=true;
+      }
+    });
+    rem-=take;
+  });
+  return changed;
+}
 function justifyScoreRows(rowList,opts){
   opts=opts||{};
-  var ratio=(opts.ratio==null)?0.62:opts.ratio;
   var rows=Array.prototype.slice.call(rowList||[]);
   if(!rows.length)return 0;
-  /* 1. 还原上次 justify 写入的 margin（幂等基线） */
+  /* 1. 还原上次 justify 写入的样式（幂等基线） */
   rows.forEach(function(row){justifyScoreRowsClear(row);});
-  /* 2. inline-flex 测各行自然宽度（与 measureNaturalScore 同法） */
-  var widths=rows.map(function(row){
-    var prev=row.style.display;
+
+  var hasStrict=false,ri;
+  for(ri=0;ri<rows.length;ri++){
+    if(rows[ri].querySelector('.prev-seg.p-slot')){hasStrict=true;break;}
+  }
+
+  /* ── 老格式歌：保持既有单向拉伸与默认 0.62 门槛，一像素都不动 ── */
+  if(!hasStrict){
+    var legacyRatio=(opts.ratio==null)?0.62:opts.ratio;
+    var widths=rows.map(justifyMeasureRowW);
+    var maxW=0;
+    widths.forEach(function(w){if(w>maxW)maxW=w;});
+    if(opts.targetWidth && opts.targetWidth > maxW) maxW = opts.targetWidth;
+    if(!maxW)return 0;
+    var plans=[];
+    rows.forEach(function(row,idx){
+      var w=widths[idx];
+      var extra=maxW-w;
+      if(extra<=0||w<legacyRatio*maxW)return;
+      var segs=Array.prototype.slice.call(row.querySelectorAll('.prev-seg'));
+      if(segs.length<2)return;
+      segs.pop(); /* DOM 顺序最后一个 seg 不加 margin，保住行尾对齐 */
+      var total=0;
+      var items=segs.map(function(seg){
+        var sw=seg.offsetWidth;
+        total+=sw;
+        return {
+          seg:seg,
+          w:sw,
+          base:parseFloat(getComputedStyle(seg).marginRight)||0
+        };
+      });
+      if(total<=0)return;
+      plans.push({row:row,items:items,extra:extra,total:total});
+    });
+    plans.forEach(function(plan){
+      plan.items.forEach(function(item){
+        item.seg.style.marginRight=(item.base+plan.extra*item.w/plan.total)+'px';
+        item.seg.setAttribute('data-ml-just','1');
+      });
+    });
+    /* 收尾校正：写完之后逐行实测，把残差补到最后一个参与分摊的 seg 上。 */
+    plans.forEach(function(plan){
+      if(!plan.items.length)return;
+      var now=justifyMeasureRowW(plan.row);
+      var diff=maxW-now;
+      if(diff>0.5||diff<-0.5){
+        var last=plan.items[plan.items.length-1];
+        var v=(parseFloat(last.seg.style.marginRight)||0)+diff;
+        if(v<0)v=0;
+        last.seg.style.marginRight=v+'px';
+      }
+    });
+    return plans.length;
+  }
+
+  /* ── 严格对位（.prev-seg.p-slot）：固定区间 [MIN_W, MAX_W] + 双向压/拉 + 统一 0.45 ── */
+  var ratio=(opts.ratio==null)?JUSTIFY_STRICT_RATIO:opts.ratio;
+  var minW=(opts.minWidth==null)?JUSTIFY_STRICT_MIN_W:opts.minWidth;
+  var maxW=(opts.maxWidth==null)?JUSTIFY_STRICT_MAX_W:opts.maxWidth;
+
+  var infos=rows.map(function(row){
+    var prevDisp=row.style.display;
     var prevW=row.style.width;
     row.style.display='inline-flex';
     row.style.width='max-content';
-    /* 必须用 offsetWidth：flex 容器的 scrollWidth 不含子项 margin，
-       而最终行宽是含 margin 的，两者不是同一个量 -> 严格模式每列都有 margin
-       (列间距/悬挂标点间隙)，列数越多误差越大，各行拉不齐(实测差 15px)。 */
-    var w=row.offsetWidth;
-    row.style.display=prev;
-    row.style.width=prevW;
-    return w;
-  });
-  var maxW=0;
-  widths.forEach(function(w){if(w>maxW)maxW=w;});
-  if(opts.targetWidth && opts.targetWidth > maxW) maxW = opts.targetWidth;
-  if(!maxW)return 0;
-  /* 3. 先集中读（offsetWidth / computed margin），后集中写，避免逐格回流 */
-  var plans=[];
-  rows.forEach(function(row,idx){
-    var w=widths[idx];
-    var extra=maxW-w;
-    if(extra<=0||w<ratio*maxW)return;
+    var natW=row.offsetWidth;
     var segs=Array.prototype.slice.call(row.querySelectorAll('.prev-seg'));
-    if(segs.length<2)return;
-    segs.pop(); /* DOM 顺序最后一个 seg 不加 margin，保住行尾对齐 */
-    var total=0;
-    var items=segs.map(function(seg){
+    var items=[],totalSlack=0,prevHasBB=false,k;
+    for(k=0;k<segs.length;k++){
+      var seg=segs[k];
+      var cs=getComputedStyle(seg);
+      var baseML=parseFloat(cs.marginLeft)||0;
+      var baseMR=parseFloat(cs.marginRight)||0;
+      var baseMW=parseFloat(cs.minWidth)||0;
+      var padX=(parseFloat(cs.paddingLeft)||0)+(parseFloat(cs.paddingRight)||0);
+      var isBorderBox=(cs.boxSizing==='border-box');
       var sw=seg.offsetWidth;
-      total+=sw;
-      return {
-        seg:seg,
-        w:sw,
-        base:parseFloat(getComputedStyle(seg).marginRight)||0
-      };
-    });
-    if(total<=0)return;
-    plans.push({row:row,items:items,extra:extra,total:total});
-  });
-  plans.forEach(function(plan){
-    plan.items.forEach(function(item){
-      item.seg.style.marginRight=(item.base+plan.extra*item.w/plan.total)+'px';
-      item.seg.setAttribute('data-ml-just','1');
-    });
-  });
-  /* 收尾校正：写完之后逐行实测，把残差补到最后一个参与分摊的 seg 上。
-     「量」和「写」之间只要有任何东西改过宽度（网页字体晚到、谱图加载、
-     宿主容器重排），一次性按比例分摊就会不准，而且没人再纠正 ——
-     实测老格式歌各行会差十几 px，行尾参差不齐。
-     这一刀让本函数自己保证后置条件：该拉伸的行，右端严格对齐到同一个 maxW。 */
-  plans.forEach(function(plan){
-    if(!plan.items.length)return;
-    /* 只校正老格式行：严格对位行的 p-slot 列宽和弦避让已经由 strict 分支负责，
-       这里保持原来的 strict 水平布局不变。 */
-    if(plan.row.querySelector('.prev-seg.p-slot'))return;
-    var prev=plan.row.style.display;
-    var prevW=plan.row.style.width;
-    plan.row.style.display='inline-flex';
-    plan.row.style.width='max-content';
-    var now=plan.row.offsetWidth;
-    plan.row.style.display=prev;
-    plan.row.style.width=prevW;
-    var diff=maxW-now;
-    if(diff>0.5||diff<-0.5){
-      var last=plan.items[plan.items.length-1];
-      var v=(parseFloat(last.seg.style.marginRight)||0)+diff;
-      if(v<0)v=0;
-      last.seg.style.marginRight=v+'px';
+      var isBar=seg.classList.contains('p-barslot');
+      var hasBB=!!seg.getAttribute('data-bb');
+      var hasAug=!isBar&&!!seg.querySelector('.jp-aug');
+      var hasPunct=!isBar&&seg.classList.contains('p-punct-gap');
+      var isBlank=!isBar&&justifyIsBlankSlot(seg);
+      var minML=(k===0)?baseML:(prevHasBB?baseML:(isBar?Math.min(baseML,1):0));
+      var floorR=isBar?1:0;
+      if(hasBB)floorR=Math.max(floorR,5);
+      if(hasAug)floorR=Math.max(floorR,7);
+      if(hasPunct)floorR=Math.max(floorR,5);
+      var minMR=(k===segs.length-1)?baseMR:Math.min(baseMR,floorR);
+      var innerW=14.4,mwSlack=0,startMW=baseMW,minMW=baseMW;
+      if(isBlank&&!hasBB){
+        var pn=seg.querySelector('.p-n');
+        if(pn&&pn.offsetWidth>innerW)innerW=pn.offsetWidth;
+        var jn=seg.querySelector('.jp-num');
+        if(jn&&!seg.querySelector('.jp-sp')&&jn.offsetWidth>innerW)innerW=jn.offsetWidth;
+        var lys=seg.querySelectorAll('.p-lyric'),li;
+        for(li=0;li<lys.length;li++){
+          if(lys[li].offsetWidth>innerW)innerW=lys[li].offsetWidth;
+        }
+        var realFloorBoxW=Math.max(14.4,innerW+padX);
+        mwSlack=Math.max(0,sw-realFloorBoxW);
+        startMW=isBorderBox?sw:Math.max(0,sw-padX);
+        minMW=Math.max(0,startMW-mwSlack);
+      }
+      totalSlack+=mwSlack+Math.max(0,baseML-minML)+Math.max(0,baseMR-minMR);
+      items.push({
+        seg:seg,isBar:isBar,hasBB:hasBB,isBlank:isBlank,inEmptyRun:false,
+        isBorderBox:isBorderBox,innerW:innerW,
+        baseML:baseML,baseMR:baseMR,curML:baseML,curMR:baseMR,minML:minML,minMR:minMR,
+        startMW:startMW,curMW:startMW,minMW:minMW
+      });
+      prevHasBB=hasBB;
     }
+    row.style.display=prevDisp;
+    row.style.width=prevW;
+    justifyMarkEmptyRuns(items);
+    var floorW=Math.max(0,natW-totalSlack);
+    return {row:row,segs:segs,items:items,natW:natW,curW:natW,floorW:floorW,compressed:false};
   });
-  return plans.length;
+
+  var musicRows=infos.filter(function(info){return info.segs.length>=2&&info.natW>0;});
+  if(!musicRows.length)return 0;
+
+  var rawMaxW=0,maxFloorW=0;
+  musicRows.forEach(function(info){
+    if(info.natW>rawMaxW)rawMaxW=info.natW;
+    if(info.floorW>maxFloorW)maxFloorW=info.floorW;
+  });
+
+  var targetW=0;
+  if(musicRows.length<2){
+    targetW=Math.min(rawMaxW,maxW);
+  }else{
+    var eligible=musicRows.filter(function(info){return info.natW>=rawMaxW*ratio;})
+      .map(function(info){return info.natW;})
+      .sort(function(a,b){return a-b;});
+    if(!eligible.length){
+      eligible=musicRows.map(function(info){return info.natW;}).sort(function(a,b){return a-b;});
+    }
+    var p75W=eligible[Math.round((eligible.length-1)*0.75)];
+    var effMinW=Math.min(minW,rawMaxW*JUSTIFY_STRICT_MIN_CAP);
+    targetW=Math.max(effMinW,Math.min(maxW,p75W));
+  }
+  if(opts.targetWidth&&opts.targetWidth>targetW)targetW=opts.targetWidth;
+  if(maxFloorW>targetW)targetW=maxFloorW;
+  if(!targetW)return 0;
+
+  /* 2. 超宽行分层压缩 + 和弦碰撞重检 */
+  infos.forEach(function(info){
+    if(info.segs.length<2||info.natW<=targetW+0.5)return;
+    if(justifyCompressRowBy(info,info.natW-targetW))info.compressed=true;
+    if(typeof layoutStrictChords==='function')layoutStrictChords(info.row,false);
+    var nowW=justifyMeasureRowW(info.row);
+    for(var trimPass=0;trimPass<3&&nowW>targetW+0.5;trimPass++){
+      info.items.forEach(function(it){
+        if(!it.isBlank||it.hasBB)return;
+        var cs=getComputedStyle(it.seg);
+        var padX=(parseFloat(cs.paddingLeft)||0)+(parseFloat(cs.paddingRight)||0);
+        var boxFloor=Math.max(14.4,it.innerW+padX);
+        it.minMW=it.isBorderBox?boxFloor:Math.max(0,boxFloor-padX);
+        if(it.curMW<it.minMW)it.curMW=it.minMW;
+      });
+      if(!justifyCompressRowBy(info,nowW-targetW))break;
+      info.compressed=true;
+      if(typeof layoutStrictChords==='function')layoutStrictChords(info.row,false);
+      nowW=justifyMeasureRowW(info.row);
+    }
+    info.curW=nowW;
+  });
+
+  var finalTargetW=targetW;
+  infos.forEach(function(info){
+    if(info.curW>finalTargetW)finalTargetW=info.curW;
+  });
+
+  /* 3. 短于 finalTargetW 的合格行等比拉齐 + 收尾校正 */
+  var modifiedCount=0;
+  infos.forEach(function(info){
+    if(info.compressed)modifiedCount++;
+    if(info.segs.length<2)return;
+    var extra=finalTargetW-info.curW;
+    if(extra<=0.5)return;
+    if(!info.compressed&&info.natW<ratio*finalTargetW)return;
+    var stretchItems=info.items.slice(0,-1);
+    var total=0;
+    var prevDisp=info.row.style.display,prevW=info.row.style.width;
+    info.row.style.display='inline-flex';
+    info.row.style.width='max-content';
+    stretchItems.forEach(function(it){
+      it.swNow=it.seg.offsetWidth;
+      total+=it.swNow;
+    });
+    info.row.style.display=prevDisp;
+    info.row.style.width=prevW;
+    if(total<=0)return;
+    stretchItems.forEach(function(it){
+      var mr=it.curMR+extra*it.swNow/total;
+      it.curMR=mr;
+      it.seg.style.marginRight=mr.toFixed(2)+'px';
+      it.seg.setAttribute('data-ml-just','1');
+    });
+    var now=justifyMeasureRowW(info.row);
+    var diff=finalTargetW-now;
+    if(diff>0.5||diff<-0.5){
+      var remD=diff,idx;
+      for(idx=stretchItems.length-1;idx>=0&&(remD>0.5||remD<-0.5);idx--){
+        var last=stretchItems[idx];
+        var nextMR=last.curMR+remD;
+        if(nextMR<last.minMR){
+          remD-=(last.minMR-last.curMR);
+          last.curMR=last.minMR;
+        }else{
+          last.curMR=nextMR;
+          remD=0;
+        }
+        last.seg.style.marginRight=last.curMR.toFixed(2)+'px';
+        last.seg.setAttribute('data-ml-just','1');
+      }
+    }
+    if(!info.compressed)modifiedCount++;
+  });
+  return modifiedCount;
 }
 /* ═══════════ CECP-JUSTIFY-ROWS v1 END ═══════════ */
+
+/* ═══════════ CECP-CHORAL-LAYOUT v1 BEGIN ═══════════
+   共享模块：多声部 / 四声部（SATB）简谱网格排版 + 弧线 / 连梁 / 括弧渲染。
+   本块在以下文件中逐字节相同（权威版本 = shared/choral-layout.js）：
+     musiclib-react-migration/public/musiclib.js / youth-engine.js / musictool/musictool.js
+   修改流程：先改 shared/choral-layout.js，再同步三处，跑 tools/choral-conformance.js 校验。
+   硬性约束：本块位于 musictool.js jianpuHTML 模板字符串内，严禁出现反斜杠、反引号及美元大括号！
+   全部转义用 String.fromCharCode 或字符遍历。 */
+var CHORAL_TICK_Q = 240;
+
+function choralIsMultiPartLine(line) {
+  return !!(line && !Array.isArray(line) && Array.isArray(line.parts) && line.parts.length > 0);
+}
+
+function choralVisibleParts(line) {
+  if (!choralIsMultiPartLine(line)) return [];
+  var all = line.parts, voc = [], i;
+  for (i = 0; i < all.length; i++) {
+    if (all[i] && all[i].group !== 'piano') voc.push(all[i]);
+  }
+  return voc.length ? voc : all.slice();
+}
+
+function choralPartSegs(part) {
+  if (!part || typeof part !== 'object') return [];
+  if (Array.isArray(part.segs)) return part.segs;
+  return [part];
+}
+
+function choralLineLyricSegs(line) {
+  if (!line) return [];
+  if (Array.isArray(line)) return line;
+  if (choralIsMultiPartLine(line)) {
+    var vParts = choralVisibleParts(line), out = [], i, j, ps;
+    for (i = 0; i < vParts.length; i++) {
+      ps = choralPartSegs(vParts[i]);
+      for (j = 0; j < ps.length; j++) out.push(ps[j]);
+    }
+    return out;
+  }
+  return Array.isArray(line.line) ? line.line : [];
+}
+
+function choralPlainLen(str) {
+  var s = String(str || ''), n = 0, i, ch;
+  for (i = 0; i < s.length; i++) {
+    ch = s.charAt(i);
+    if (ch !== '@' && ch !== ' ' && ch !== String.fromCharCode(9) && ch !== String.fromCharCode(160) && ch !== String.fromCharCode(0x3164) && ch !== String.fromCharCode(0x3000)) n++;
+  }
+  return n;
+}
+
+function choralPrimaryLyricSegs(line) {
+  if (!choralIsMultiPartLine(line)) return choralLineLyricSegs(line);
+  var vParts = choralVisibleParts(line);
+  var best = null, bestScore = -1, i, j, p, segs, score, keys, k;
+  for (i = 0; i < vParts.length; i++) {
+    p = vParts[i];
+    segs = choralPartSegs(p);
+    score = 0;
+    for (j = 0; j < segs.length; j++) {
+      keys = Object.keys(segs[j] || {});
+      for (k = 0; k < keys.length; k++) {
+        if (keys[k] === 'lyric' || keys[k].indexOf('lyric') === 0) score += choralPlainLen(segs[j][keys[k]]);
+      }
+    }
+    if (p && p.group !== 'solo' && score > 0) score += 0.5;
+    if (score > bestScore) { bestScore = score; best = segs; }
+  }
+  return best || choralPartSegs(vParts[0]);
+}
+
+function choralStripGrace(tok) {
+  var s = String(tok || '').trim();
+  if (s.charAt(0) === '{') {
+    var end = s.indexOf('}');
+    if (end > 1) s = s.slice(end + 1).trim();
+  }
+  return s;
+}
+
+function choralStripCueParens(tok) {
+  var s = String(tok || '').trim();
+  if (s.length >= 3 && s.charAt(0) === '(' && s.charAt(s.length - 1) === ')') return s.slice(1, -1);
+  return s;
+}
+
+function choralSingleAtomTicks(atom) {
+  var t = choralStripCueParens(choralStripGrace(atom));
+  if (!t) return CHORAL_TICK_Q;
+  if (t === '-') return CHORAL_TICK_Q;
+  if (t === 'sp' || t === 'sp_' || t === 'sp__') return 0;
+  if (t.slice(-1) === '^') t = t.slice(0, -1);
+  var u = 0;
+  if (t.slice(-2) === '__') { u = 2; t = t.slice(0, -2); }
+  else if (t.slice(-1) === '_') { u = 1; t = t.slice(0, -1); }
+  var midDot = String.fromCharCode(0x00B7);
+  var dotted = t.indexOf(midDot) >= 0;
+  var ticks = CHORAL_TICK_Q >> u;
+  if (dotted) ticks = Math.round(ticks * 1.5);
+  return ticks;
+}
+
+function choralSlotTicks(tok) {
+  var raw = String(tok || '').split(String.fromCharCode(0xFF0F)).join('/');
+  var slash = raw.indexOf('/');
+  if (slash >= 0 && slash === raw.lastIndexOf('/')) {
+    var top = raw.slice(0, slash).trim();
+    var bot = raw.slice(slash + 1).trim();
+    if (bot && bot !== 'sp' && bot !== 'sp_' && bot !== 'sp__') return choralSingleAtomTicks(bot);
+    if (top && top !== 'sp' && top !== 'sp_' && top !== 'sp__') return choralSingleAtomTicks(top);
+    return 0;
+  }
+  return choralSingleAtomTicks(raw);
+}
+
+function choralSplitBarNav(tk) {
+  var BARS = { '|': 1, '||': 1, '||/': 1, '|]': 1, '|:': 1, ':|': 1, '|:|': 1 };
+  var t = String(tk || '');
+  if (BARS[t]) return { bar: t, nav: null };
+  var NAVS = ['fine', 'dc', 'ds', 'coda', 'segno'];
+  var i, n, pre;
+  for (i = 0; i < NAVS.length; i++) {
+    n = NAVS[i];
+    if (t.length >= n.length && t.slice(-n.length).toLowerCase() === n) {
+      pre = t.slice(0, t.length - n.length);
+      if (pre === '' || BARS[pre]) return { bar: pre || null, nav: n };
+      if (pre === '*') return { bar: null, nav: n };
+    }
+  }
+  return { bar: null, nav: null };
+}
+
+function choralExtractInlineTs(tk) {
+  var s = String(tk || '').trim();
+  if (s.charAt(0) !== '[' || s.charAt(s.length - 1) !== ']') return '';
+  var inner = s.slice(1, -1), colon = inner.indexOf(':');
+  if (colon < 0) return '';
+  var prefix = inner.slice(0, colon).toLowerCase();
+  if (prefix !== 'ts' && prefix !== 'timesign' && prefix !== 'meter') return '';
+  var val = inner.slice(colon + 1).split(String.fromCharCode(0xFF0F)).join('/').split(' ').join('');
+  var parts = val.split('/');
+  if (parts.length !== 2) return '';
+  var a = parseInt(parts[0], 10), b = parseInt(parts[1], 10);
+  if (!(a > 0 && b > 0)) return '';
+  return a + '/' + b;
+}
+
+function choralParseTieSpan(tk) {
+  var s = String(tk || '');
+  if (!s || s.charAt(0) !== '~') return 0;
+  if (s.length === 1) return 1;
+  var allTilde = true, i;
+  for (i = 0; i < s.length; i++) { if (s.charAt(i) !== '~') { allTilde = false; break; } }
+  if (allTilde) return s.length;
+  var n = parseInt(s.slice(1), 10);
+  return (n > 0 && String(n) === s.slice(1)) ? n : 0;
+}
+
+function choralDefaultTokenizeN(nStr) {
+  var s = String(nStr || ''), clean = [], buf = '', i, c;
+  for (i = 0; i < s.length; i++) {
+    c = s.charCodeAt(i);
+    if (c === 32 || c === 9 || c === 10 || c === 13 || c === 0x3000) {
+      if (buf) { clean.push(buf); buf = ''; }
+    } else {
+      buf += s.charAt(i);
+    }
+  }
+  if (buf) clean.push(buf);
+  var toks = [];
+  i = 0;
+  while (i < clean.length) {
+    if (i + 2 < clean.length && (clean[i + 1] === '/' || clean[i + 1] === String.fromCharCode(0xFF0F)) && choralDefaultIsDualAtom(clean[i]) && choralDefaultIsDualAtom(clean[i + 2])) {
+      toks.push(clean[i] + '/' + clean[i + 2]);
+      i += 3;
+      continue;
+    }
+    toks.push(clean[i]);
+    i++;
+  }
+  return toks;
+}
+
+function choralDefaultIsDualAtom(tk) {
+  if (!tk || tk === '/' || tk === String.fromCharCode(0xFF0F) || tk === '!' || tk.charAt(0) === '~' || tk.charAt(0) === '*') return false;
+  if (tk === '(' || tk === ')' || tk === '([' || tk === '])' || tk === '}' || tk === '[v1' || tk === '[v2' || tk === ']v') return false;
+  if (choralSplitBarNav(tk).bar || choralSplitBarNav(tk).nav) return false;
+  if (tk === '{3' || tk === '{5') return false;
+  if (choralExtractInlineTs(tk)) return false;
+  if (tk.slice(0, 3) === '[v:' && tk.slice(-1) === ']') return false;
+  return true;
+}
+
+function choralParsePartMeasures(partObj, ctx) {
+  ctx = ctx || {};
+  var tokFn = ctx.tokenizeN || (typeof CecpStrictAlign !== 'undefined' && CecpStrictAlign.tokenizeN) || choralDefaultTokenizeN;
+  var atomFn = ctx.isDualAtom || (typeof CecpStrictAlign !== 'undefined' && CecpStrictAlign.isDualAtom) || choralDefaultIsDualAtom;
+  var alignFn = ctx.alignRow || (typeof CecpStrictAlign !== 'undefined' && CecpStrictAlign.alignRow);
+  var lyRowsFn = ctx.songLyricRows || function (seg) {
+    var keys = [], i, out = [];
+    if (seg && seg.lyric !== undefined) keys.push('lyric');
+    for (i = 2; i <= 12; i++) { if (seg && seg['lyric' + i] !== undefined) keys.push('lyric' + i); }
+    for (i = 0; i < keys.length; i++) out.push(seg[keys[i]] == null ? '' : String(seg[keys[i]]));
+    return out;
+  };
+  var segs = choralPartSegs(partObj);
+  var measures = [];
+  var cur = { openBar: null, closeBar: null, items: [], totalTicks: 0 };
+  var offset = 0, tupNum = 1, tupDen = 1;
+  var pendingSlurOpen = 0, pendingCrossOpen = 0, pendingTupletN = 0, pendingTieClose = 0, pendingTs = null;
+  var globalNoteSlots = [], slurStack = [], tieStack = [], tupletStack = [];
+  var slurGroups = [], tieGroups = [], tupletGroups = [], danglingOpens = [];
+  var lastItem = null, maxLyrics = 0;
+
+  function pushMeasure(closeBarTok, nextOpenBar) {
+    cur.closeBar = closeBarTok || null;
+    cur.totalTicks = offset;
+    measures.push(cur);
+    cur = { openBar: nextOpenBar || null, closeBar: null, items: [], totalTicks: 0 };
+    offset = 0;
+  }
+
+  for (var si = 0; si < segs.length; si++) {
+    var seg = segs[si];
+    if (!seg || typeof seg !== 'object' || typeof seg.label === 'string') continue;
+    var nStr = String(seg.n || '');
+    var toks = tokFn(nStr);
+    var lyFields = lyRowsFn(seg);
+    if (lyFields.length > maxLyrics) maxLyrics = lyFields.length;
+    var aligned = alignFn ? alignFn(nStr, seg.chord || '', lyFields) : { chords: [], lyrics: [] };
+    var slotIdx = 0;
+
+    for (var ti = 0; ti < toks.length; ti++) {
+      var tk = toks[ti];
+      if (tk === '!') {
+        if (lastItem) lastItem.bb = true;
+        continue;
+      }
+      if (tk.charAt(0) === '*') {
+        if (lastItem) lastItem.noteNav = tk.slice(1).toLowerCase();
+        continue;
+      }
+      if (atomFn(tk)) {
+        var rawTicks = choralSlotTicks(tk);
+        var ticks = (tupDen === 1) ? rawTicks : Math.round(rawTicks * tupNum / tupDen);
+        var isSp = (tk === 'sp' || tk === 'sp_' || tk === 'sp__');
+        var lys = [];
+        for (var lj = 0; lj < (aligned.lyrics ? aligned.lyrics.length : 0); lj++) {
+          lys.push(aligned.lyrics[lj][slotIdx] == null ? null : aligned.lyrics[lj][slotIdx]);
+        }
+        var chVal = (aligned.chords && aligned.chords[slotIdx]) || null;
+        var noteGlobalIdx = globalNoteSlots.length;
+        var item = {
+          kind: 'slot',
+          tok: tk,
+          isSp: isSp,
+          offset: offset,
+          ticks: ticks,
+          chord: chVal,
+          lyrics: lys,
+          inlineTs: pendingTs,
+          bb: false,
+          noteNav: null,
+          noteGlobalIdx: isSp ? -1 : noteGlobalIdx,
+          slurOpen: pendingSlurOpen + pendingCrossOpen,
+          slurClose: 0,
+          tieOpen: 0,
+          tieClose: 0,
+          tupletOpen: pendingTupletN,
+          tupletClose: false,
+          segIdx: si
+        };
+        pendingTs = null;
+        if (!isSp) {
+          globalNoteSlots.push(item);
+          for (var k = 0; k < pendingSlurOpen; k++) slurStack.push({ idx: noteGlobalIdx, cross: false });
+          for (var k2 = 0; k2 < pendingCrossOpen; k2++) slurStack.push({ idx: noteGlobalIdx, cross: true });
+          pendingSlurOpen = 0;
+          pendingCrossOpen = 0;
+          for (var tc = 0; tc < pendingTieClose; tc++) {
+            if (tieStack.length) {
+              var tsIdx = tieStack.pop();
+              tieGroups.push({ s: tsIdx, e: noteGlobalIdx, tie: 1 });
+              item.tieClose++;
+            }
+          }
+          pendingTieClose = 0;
+          if (pendingTupletN) {
+            tupletStack.push({ idx: noteGlobalIdx, n: pendingTupletN });
+            pendingTupletN = 0;
+          }
+        }
+        cur.items.push(item);
+        lastItem = item;
+        offset += ticks;
+        slotIdx++;
+        continue;
+      }
+      var its = choralExtractInlineTs(tk);
+      if (its) { pendingTs = its; continue; }
+      if (tk === '(') { pendingSlurOpen++; continue; }
+      if (tk === '([') { pendingCrossOpen++; continue; }
+      if (tk === ')' || tk === '])') {
+        if (lastItem && !lastItem.isSp && slurStack.length) {
+          var so = slurStack.pop();
+          slurGroups.push({ s: so.idx, e: lastItem.noteGlobalIdx });
+          lastItem.slurClose++;
+        }
+        continue;
+      }
+      if (tk === '{3' || tk === '{5') {
+        var tn = parseInt(tk.slice(1), 10);
+        pendingTupletN = tn;
+        tupNum = (tn === 3) ? 2 : 4;
+        tupDen = tn;
+        continue;
+      }
+      if (tk === '}') {
+        if (lastItem && !lastItem.isSp && tupletStack.length) {
+          var tup = tupletStack.pop();
+          tupletGroups.push({ s: tup.idx, e: lastItem.noteGlobalIdx, n: tup.n });
+          lastItem.tupletClose = true;
+        }
+        tupNum = 1; tupDen = 1;
+        continue;
+      }
+      if (tk.charAt(0) === '~') {
+        var span = choralParseTieSpan(tk) || 1;
+        var tieStartIdx = globalNoteSlots.length - span;
+        if (tieStartIdx >= 0 && globalNoteSlots[tieStartIdx]) {
+          globalNoteSlots[tieStartIdx].tieOpen++;
+          tieStack.push(tieStartIdx);
+          pendingTieClose++;
+        }
+        continue;
+      }
+      var bn = choralSplitBarNav(tk);
+      if (bn.bar || bn.nav) {
+        if (tk === '|:' && cur.items.length === 0 && !cur.openBar) {
+          cur.openBar = tk;
+        } else if (cur.items.length === 0 && !cur.openBar && measures.length === 0) {
+          cur.openBar = tk;
+        } else if (cur.items.length > 0 || cur.openBar) {
+          pushMeasure(tk, tk === '|:|' ? '|:' : null);
+        }
+        continue;
+      }
+    }
+  }
+  if (cur.items.length > 0 || cur.openBar) pushMeasure(null, null);
+  while (slurStack.length) danglingOpens.push({ s: slurStack.pop().idx });
+  while (tieStack.length) danglingOpens.push({ s: tieStack.pop(), tie: 1 });
+  return {
+    measures: measures,
+    slots: globalNoteSlots,
+    slurGroups: slurGroups,
+    tieGroups: tieGroups,
+    tupletGroups: tupletGroups,
+    danglingOpens: danglingOpens,
+    maxLyrics: maxLyrics
+  };
+}
+
+function choralComputeMeasureGrid(parsedParts) {
+  var nParts = parsedParts.length;
+  var maxM = 0, pi, mi;
+  for (pi = 0; pi < nParts; pi++) {
+    if (parsedParts[pi].measures.length > maxM) maxM = parsedParts[pi].measures.length;
+  }
+  var columns = [];
+  var mismatches = [];
+  var countMismatch = false;
+  for (pi = 1; pi < nParts; pi++) {
+    if (parsedParts[pi].measures.length !== parsedParts[0].measures.length) { countMismatch = true; break; }
+  }
+
+  for (mi = 0; mi < maxM; mi++) {
+    var openBar = null, closeBar = null, inlineTs = null;
+    var barBeats = [], maxTicks = 0;
+    for (pi = 0; pi < nParts; pi++) {
+      var m = parsedParts[pi].measures[mi];
+      if (!m) { barBeats.push(null); continue; }
+      if (!openBar && m.openBar) openBar = m.openBar;
+      if (!closeBar && m.closeBar) closeBar = m.closeBar;
+      for (var ii = 0; ii < m.items.length; ii++) {
+        if (!inlineTs && m.items[ii].inlineTs) inlineTs = m.items[ii].inlineTs;
+      }
+      if (m.totalTicks > maxTicks) maxTicks = m.totalTicks;
+      barBeats.push(m.totalTicks);
+    }
+    var refT = barBeats[0];
+    for (pi = 1; pi < nParts; pi++) {
+      if (barBeats[pi] == null || refT == null || Math.abs(barBeats[pi] - refT) > 4) {
+        mismatches.push({ measureIdx: mi, ticks: barBeats.slice() });
+        break;
+      }
+    }
+    if (openBar) {
+      var prevIsSameBar = columns.length > 0 && columns[columns.length - 1].kind === 'bar' && columns[columns.length - 1].barTok === openBar;
+      if (!prevIsSameBar) columns.push({ kind: 'bar', measureIdx: mi, barTok: openBar });
+    }
+    if (inlineTs) columns.push({ kind: 'ts', measureIdx: mi, ts: inlineTs });
+
+    var offsetMap = {}, offsets = [];
+    for (pi = 0; pi < nParts; pi++) {
+      var pm = parsedParts[pi].measures[mi];
+      if (!pm) continue;
+      for (var j = 0; j < pm.items.length; j++) {
+        var off = pm.items[j].offset;
+        if (!offsetMap[off]) { offsetMap[off] = true; offsets.push(off); }
+      }
+    }
+    offsets.sort(function (a, b) { return a - b; });
+    for (var oi = 0; oi < offsets.length; oi++) {
+      var oVal = offsets[oi];
+      var nextOff = (oi + 1 < offsets.length) ? offsets[oi + 1] : (maxTicks > oVal ? maxTicks : (oVal + CHORAL_TICK_Q));
+      var spanTicks = Math.max(30, nextOff - oVal);
+      var weight = Math.max(8, Math.round(Math.sqrt(spanTicks / 30) * 6));
+      columns.push({ kind: 'slot', measureIdx: mi, offset: oVal, ticks: spanTicks, weight: weight });
+    }
+    if (closeBar) columns.push({ kind: 'bar', measureIdx: mi, barTok: closeBar });
+  }
+  return {
+    columns: columns,
+    measureCount: maxM,
+    countMismatch: countMismatch,
+    mismatches: mismatches,
+    ok: !countMismatch && mismatches.length === 0
+  };
+}
+
+function choralFormatPartLabel(label) {
+  var wrap = document.createElement('span');
+  wrap.className = 'ch-part-lbl';
+  var raw = String(label || '').trim();
+  if (!raw) return wrap;
+  var slash = raw.indexOf('/');
+  if (slash > 0 && slash < raw.length - 1) {
+    wrap.className += ' is-stacked';
+    var top = document.createElement('span');
+    top.className = 'ch-part-line';
+    top.textContent = raw.slice(0, slash);
+    var bot = document.createElement('span');
+    bot.className = 'ch-part-line';
+    bot.textContent = raw.slice(slash + 1);
+    wrap.appendChild(top);
+    wrap.appendChild(bot);
+    return wrap;
+  }
+  var lastCh = raw.charAt(raw.length - 1);
+  if (raw.length >= 2 && lastCh >= '0' && lastCh <= '9') {
+    var main = document.createElement('span');
+    main.textContent = raw.slice(0, -1);
+    var sub = document.createElement('sub');
+    sub.className = 'ch-part-sub';
+    sub.textContent = lastCh;
+    wrap.appendChild(main);
+    wrap.appendChild(sub);
+    return wrap;
+  }
+  wrap.textContent = raw;
+  return wrap;
+}
+
+function choralEnsureCss() {
+  if (typeof document === 'undefined' || document.getElementById('cecp-choral-css')) return;
+  var s = document.createElement('style');
+  s.id = 'cecp-choral-css';
+  s.textContent = [
+    '#music-library .sw-choral-row,.sw-choral-row{display:flex;flex-direction:column;align-items:stretch;width:100%;overflow:visible;margin-bottom:8px;position:relative;padding-top:2px;padding-bottom:0;}',
+    '#music-library .choral-grid,.choral-grid{display:grid;position:relative;align-items:end;width:max-content;min-width:100%;box-sizing:border-box;overflow:visible;}',
+    '#music-library .ch-gutter-cell,.ch-gutter-cell{grid-column:1;display:flex;align-items:center;justify-content:flex-end;padding-right:5px;padding-left:10px;min-height:100%;box-sizing:border-box;position:relative;z-index:2;user-select:none;}',
+    '#music-library .ch-part-lbl,.ch-part-lbl{display:inline-flex;align-items:baseline;justify-content:flex-end;font-family:"Space Mono","DM Mono",monospace;font-size:12px;font-weight:700;line-height:1;letter-spacing:-0.02em;color:currentColor;opacity:0.88;}',
+    '#music-library .ch-part-lbl.is-stacked,.ch-part-lbl.is-stacked{flex-direction:column;align-items:center;justify-content:center;font-size:10.5px;line-height:1.05;gap:1px;}',
+    '#music-library .ch-part-sub,.ch-part-sub{font-size:9px;line-height:0;vertical-align:sub;margin-left:0.5px;}',
+    '#music-library .ch-bar-no,.ch-bar-no{position:absolute;top:-14px;left:2px;font-family:"Space Mono","DM Mono",monospace;font-size:10px;font-weight:600;line-height:1;color:currentColor;opacity:0.58;pointer-events:none;white-space:nowrap;}',
+    '#music-library .ch-note-cell,.ch-note-cell{display:flex;align-items:flex-end;justify-content:center;position:relative;padding:0 1px;box-sizing:border-box;}',
+    '#music-library .ch-note-cell.has-aug,.ch-note-cell.has-aug{padding-right:6px;}',
+    '#music-library .sw-choral-row .jp-num,.sw-choral-row .jp-num{font-size:20px;}',
+    '#music-library .sw-choral-row .jp-plain-top,.sw-choral-row .jp-plain-top{height:6px;}',
+    '#music-library .sw-choral-row .jp-plain-bot,.sw-choral-row .jp-plain-bot{height:9px;}',
+    '#music-library .sw-choral-row .jp-dot-top,.sw-choral-row .jp-dot-top{height:6px;top:-1px;}',
+    '#music-library .sw-choral-row .jp-dot-bot,.sw-choral-row .jp-dot-bot{height:6px;}',
+    '#music-library .sw-choral-row .jp-lines-wrap,.sw-choral-row .jp-lines-wrap{padding-bottom:3px;}',
+    '#music-library .sw-choral-row .jp-num-row,.sw-choral-row .jp-num-row{padding-bottom:2px;}',
+    '#music-library .sw-choral-row .jp-wrap .jp-dot-bot,.sw-choral-row .jp-wrap .jp-dot-bot{top:-7.5px;}',
+    '#music-library .sw-choral-row .jp-wrap:has(.jp-u1-line) .jp-dot-bot,.sw-choral-row .jp-wrap:has(.jp-u1-line) .jp-dot-bot{top:-0.5px;}',
+    '#music-library .sw-choral-row .jp-wrap:has(.jp-u2-line) .jp-dot-bot,.sw-choral-row .jp-wrap:has(.jp-u2-line) .jp-dot-bot{top:2px;}',
+    '#music-library .ch-chord-cell,.ch-chord-cell{display:flex;align-items:flex-end;justify-content:center;font-size:13.5px;min-height:13px;padding:0 1px;white-space:nowrap;overflow:visible;}',
+    '#music-library .ch-chord-cell .chord-chip,.ch-chord-cell .chord-chip{font-size:0.86em;}',
+    '#music-library .ch-ly-cell,.ch-ly-cell{display:flex;align-items:flex-start;justify-content:center;text-align:center;min-height:0 !important;padding:0 1px 1px;line-height:1.12;white-space:nowrap;}',
+    '#music-library .ch-ly-cell.has-punct,.ch-ly-cell.has-punct{padding-right:6px;}',
+    '#music-library .ch-ly-cell .p-punct,.ch-ly-cell .p-punct{display:inline-block;width:0;overflow:visible;white-space:pre;pointer-events:none;}',
+    '#music-library .ch-ly-prefix,.ch-ly-prefix{grid-column:1;display:flex;align-items:flex-start;justify-content:flex-end;padding:0 5px 1px 10px;line-height:1.12;font-family:"Noto Serif SC",serif;font-size:15px;font-weight:600;white-space:nowrap;user-select:none;opacity:0.85;}',
+    '#music-library .ch-part-gap,.ch-part-gap{padding-bottom:3px;}',
+    '#music-library .ch-part-gap-solo,.ch-part-gap-solo{padding-bottom:5px;}',
+    '#music-library .ch-bar-span,.ch-bar-span{display:flex;align-items:stretch;justify-content:center;align-self:stretch;position:relative;z-index:2;padding:0 1px;box-sizing:border-box;pointer-events:none;}',
+    '#music-library .ch-bar-inner,.ch-bar-inner{display:inline-flex;align-items:stretch;height:100%;position:relative;}',
+    '#music-library .ch-bar-line,.ch-bar-line{display:block;height:100%;background:currentColor;flex-shrink:0;}',
+    '#music-library .ch-bar-gap,.ch-bar-gap{display:block;flex-shrink:0;}',
+    '#music-library .ch-bar-dots-col,.ch-bar-dots-col{position:relative;width:5px;flex-shrink:0;height:100%;}',
+    '#music-library .ch-bar-dot,.ch-bar-dot{position:absolute;left:1px;width:3px;height:3px;border-radius:50%;background:currentColor;}',
+    '#music-library .ch-ts-cell,.ch-ts-cell{display:flex;align-items:center;justify-content:center;padding:0 3px;}',
+    '#music-library .ch-bracket-svg,.ch-bracket-svg{position:absolute;left:0;top:0;width:14px;height:100%;overflow:visible;pointer-events:none;z-index:3;color:currentColor;}',
+    '#music-library .ch-arc-layer,.ch-arc-layer{position:absolute;left:0;top:0;width:0;height:0;overflow:visible;pointer-events:none;z-index:4;color:currentColor;}',
+    '#music-library .ch-prefix-col,.ch-prefix-col{display:inline-flex;flex-direction:column;align-items:flex-end;flex-shrink:0;margin-right:6px;padding-left:2px;position:relative;}',
+    '#music-library .ch-prefix-chord,.ch-prefix-chord{min-height:15px;visibility:hidden;}',
+    '#music-library .ch-prefix-n,.ch-prefix-n{height:var(--row-note-height,0px);min-height:42px;position:relative;width:100%;}',
+    '#music-library .ch-prefix-ly,.ch-prefix-ly{white-space:nowrap;display:flex;align-items:center;justify-content:flex-end;font-family:"Noto Serif SC",serif;font-size:15px;font-weight:600;line-height:1.2;text-align:right;min-height:var(--row-lyric-height,0px);}',
+    '#music-library .ch-suffix-col,.ch-suffix-col{display:inline-flex;flex-direction:column;align-items:flex-start;flex-shrink:0;margin-left:8px;}',
+    '#music-library .ch-suffix-ly,.ch-suffix-ly{white-space:nowrap;display:flex;align-items:center;font-family:"Noto Serif SC",serif;font-size:14px;font-weight:500;line-height:1.2;min-height:var(--row-lyric-height,0px);opacity:0.88;}',
+    '#music-library .jp-dual-bot .jp-lines-wrap,#music-library .jp-dual-bot .jp-num-row,#music-library .jp-dual-bot .jp-num,.jp-dual-bot .jp-lines-wrap,.jp-dual-bot .jp-num-row,.jp-dual-bot .jp-num{width:auto;min-width:1em;white-space:nowrap;}',
+    '#music-library .sw-page .sw-lb.sw-a4-tight .sw-choral-row{margin-bottom:5px;}',
+    '#music-library .sw-page .sw-lb.sw-a4-tight .ch-part-gap{padding-bottom:1px;}',
+    '#music-library .sw-page .sw-lb.sw-a4-tight .ch-part-gap-solo{padding-bottom:2px;}'
+  ].join('');
+  (document.head || document.documentElement).appendChild(s);
+}
+
+function choralBuildLyricPrefixCol(prefixes, showChord, nLy, bold) {
+  choralEnsureCss();
+  var NB = String.fromCharCode(160);
+  var col = document.createElement('div');
+  col.className = 'ch-prefix-col';
+  if (showChord) {
+    var ch = document.createElement('div');
+    ch.className = 'ch-prefix-chord';
+    ch.textContent = NB;
+    col.appendChild(ch);
+  }
+  var nBox = document.createElement('div');
+  nBox.className = 'ch-prefix-n';
+  col.appendChild(nBox);
+  var count = Math.max(nLy || 0, prefixes ? prefixes.length : 0);
+  for (var j = 0; j < count; j++) {
+    var ly = document.createElement('div');
+    ly.className = 'ch-prefix-ly p-lyric' + (j ? ' p-lyric' + (j + 1) : '') + (j >= 4 ? ' p-lyric-extra' : '') + (bold ? ' bold' : '');
+    ly.textContent = (prefixes && prefixes[j]) ? prefixes[j] : NB;
+    col.appendChild(ly);
+  }
+  return col;
+}
+
+function choralBuildLyricSuffixCol(suffixes, showChord, nLy, bold) {
+  choralEnsureCss();
+  var NB = String.fromCharCode(160);
+  var col = document.createElement('div');
+  col.className = 'ch-suffix-col';
+  if (showChord) {
+    var ch = document.createElement('div');
+    ch.className = 'ch-prefix-chord';
+    ch.textContent = NB;
+    col.appendChild(ch);
+  }
+  var nBox = document.createElement('div');
+  nBox.className = 'ch-prefix-n';
+  col.appendChild(nBox);
+  var count = Math.max(nLy || 0, suffixes ? suffixes.length : 0);
+  for (var j = 0; j < count; j++) {
+    var ly = document.createElement('div');
+    ly.className = 'ch-suffix-ly p-lyric' + (j ? ' p-lyric' + (j + 1) : '') + (j >= 4 ? ' p-lyric-extra' : '') + (bold ? ' bold' : '');
+    ly.textContent = (suffixes && suffixes[j]) ? suffixes[j] : NB;
+    col.appendChild(ly);
+  }
+  return col;
+}
+
+function choralAttachBarNo(row, barNo) {
+  if (!row || barNo == null || barNo === '') return;
+  choralEnsureCss();
+  var prevTags = row.querySelectorAll('.ch-bar-no');
+  for (var i = 0; i < prevTags.length; i++) prevTags[i].remove();
+  var tag = document.createElement('span');
+  tag.className = 'ch-bar-no';
+  tag.textContent = String(barNo);
+  var prefix = row.querySelector('.ch-prefix-col .ch-prefix-n');
+  if (prefix) {
+    tag.style.top = '0px';
+    tag.style.left = '0px';
+    prefix.appendChild(tag);
+  } else {
+    row.style.position = 'relative';
+    tag.style.top = '4px';
+    tag.style.left = '-4px';
+    row.appendChild(tag);
+  }
+}
+
+function choralMakeSpanBar(barTok) {
+  var bn = choralSplitBarNav(barTok);
+  var bar = bn.bar || '|';
+  var wrap = document.createElement('div');
+  wrap.className = 'ch-bar-span';
+  wrap.setAttribute('data-bar', bar);
+  var inner = document.createElement('div');
+  inner.className = 'ch-bar-inner';
+  function mkLine(wPx) {
+    var el = document.createElement('span');
+    el.className = 'ch-bar-line';
+    el.style.width = wPx + 'px';
+    return el;
+  }
+  function mkGap(wPx) {
+    var g = document.createElement('span');
+    g.className = 'ch-bar-gap';
+    g.style.width = wPx + 'px';
+    return g;
+  }
+  function mkDots(side) {
+    var d = document.createElement('span');
+    d.className = 'ch-bar-dots-col';
+    d.setAttribute('data-dot-side', side);
+    return d;
+  }
+  if (bar === '|') { inner.appendChild(mkLine(1.3)); }
+  else if (bar === '||') { inner.appendChild(mkLine(1.3)); inner.appendChild(mkGap(2)); inner.appendChild(mkLine(1.3)); }
+  else if (bar === '||/' || bar === '|]') { inner.appendChild(mkLine(1.3)); inner.appendChild(mkGap(2.2)); inner.appendChild(mkLine(3.2)); }
+  else if (bar === '|:') { inner.appendChild(mkLine(3.2)); inner.appendChild(mkGap(1.5)); inner.appendChild(mkLine(1.3)); inner.appendChild(mkGap(2)); inner.appendChild(mkDots('r')); }
+  else if (bar === ':|') { inner.appendChild(mkDots('l')); inner.appendChild(mkGap(2)); inner.appendChild(mkLine(1.3)); inner.appendChild(mkGap(1.5)); inner.appendChild(mkLine(3.2)); }
+  else if (bar === '|:|') { inner.appendChild(mkDots('l')); inner.appendChild(mkGap(2)); inner.appendChild(mkLine(1.3)); inner.appendChild(mkGap(1.5)); inner.appendChild(mkLine(3.2)); inner.appendChild(mkGap(2)); inner.appendChild(mkLine(3.2)); inner.appendChild(mkGap(1.5)); inner.appendChild(mkLine(1.3)); inner.appendChild(mkGap(2)); inner.appendChild(mkDots('r')); }
+  else { inner.appendChild(mkLine(1.3)); }
+  wrap.appendChild(inner);
+  return wrap;
+}
+
+function choralBuildLineRow(line, ctx) {
+  choralEnsureCss();
+  ctx = ctx || {};
+  var NB = String.fromCharCode(160);
+  var show = ctx.show || { chord: true, jianpu: true, lyric: true, pinyin: false };
+  var bold = (ctx.bold != null) ? !!ctx.bold : !!(line && line.b);
+  var st = ctx.st || 0;
+  var useFlat = !!ctx.useFlat;
+  var trChordFn = ctx.trChord || function (c) { return c; };
+  var setChordFn = ctx.setChordContent || function (el, tx) { el.textContent = String(tx || ''); };
+  var setLyricFn = ctx.setLyricContent || function (el, tx) { el.textContent = String(tx || ''); };
+  var splitChordFn = ctx.splitChordStack || (typeof CecpStrictAlign !== 'undefined' && CecpStrictAlign.splitChordStack) || function (t) { return t ? String(t).split(',') : []; };
+  var splitPunctFn = ctx.splitTrailingPunct || (typeof CecpStrictAlign !== 'undefined' && CecpStrictAlign.splitTrailingPunct) || function (s) { return { base: String(s || ''), punct: '' }; };
+  var normLyricFn = ctx.normLyricText || function (s) { return String(s || ''); };
+  var parseTokenFn = ctx.parseJpToken || function (t) { var sp = document.createElement('span'); sp.textContent = t; return sp; };
+  var mkTsFn = ctx.makeTimeSignature || function (ts) { var sp = document.createElement('span'); sp.textContent = ts; return sp; };
+
+  var parts = choralVisibleParts(line);
+  var parsedParts = [];
+  var pi;
+  for (pi = 0; pi < parts.length; pi++) parsedParts.push(choralParsePartMeasures(parts[pi], ctx));
+  var gridSpec = choralComputeMeasureGrid(parsedParts);
+
+  var row = document.createElement('div');
+  row.className = 'sw-lrow prev-row sw-choral-row' + (bold ? ' bold' : '');
+  var grid = document.createElement('div');
+  grid.className = 'choral-grid';
+
+  var naturalCols = ['auto'];
+  var stretchCols = ['auto'];
+  var evenCols = ['auto'];
+  var colToGridCol = [];
+  for (var ci = 0; ci < gridSpec.columns.length; ci++) {
+    var col = gridSpec.columns[ci];
+    colToGridCol.push(naturalCols.length + 1);
+    if (col.kind === 'bar' || col.kind === 'ts') {
+      naturalCols.push('auto');
+      stretchCols.push('auto');
+      evenCols.push('auto');
+    } else {
+      naturalCols.push('auto');
+      stretchCols.push('minmax(max-content,' + col.weight + 'fr)');
+      evenCols.push('minmax(max-content,1fr)');
+    }
+  }
+  grid._choralNaturalCols = naturalCols.join(' ');
+  grid._choralStretchCols = stretchCols.join(' ');
+  grid._choralEvenCols = evenCols.join(' ');
+  grid.style.gridTemplateColumns = grid._choralNaturalCols;
+
+  var partMeta = [];
+  var curRow = 1;
+  var firstNoteRow = -1, lastNoteRow = -1;
+
+  for (pi = 0; pi < parts.length; pi++) {
+    var partObj = parts[pi];
+    var parsed = parsedParts[pi];
+    var hasAnyChord = false;
+    if (show.chord) {
+      for (var s0 = 0; s0 < parsed.slots.length; s0++) {
+        if (parsed.slots[s0].chord) { hasAnyChord = true; break; }
+      }
+    }
+    var nLy = show.lyric ? parsed.maxLyrics : 0;
+    var hasAnyLyric = false;
+    if (nLy > 0) {
+      for (var s1 = 0; s1 < parsed.slots.length && !hasAnyLyric; s1++) {
+        for (var l1 = 0; l1 < nLy; l1++) {
+          if (parsed.slots[s1].lyrics[l1] != null) { hasAnyLyric = true; break; }
+        }
+      }
+      if (!hasAnyLyric) nLy = 0;
+    }
+
+    var chordRow = hasAnyChord ? curRow++ : -1;
+    var noteRow = curRow++;
+    if (firstNoteRow < 0) firstNoteRow = noteRow;
+    lastNoteRow = noteRow;
+    var lyricRows = [];
+    for (var l2 = 0; l2 < nLy; l2++) lyricRows.push(curRow++);
+    var gapRow = (pi < parts.length - 1) ? curRow++ : -1;
+
+    var slotLookup = {};
+    for (var mi = 0; mi < parsed.measures.length; mi++) {
+      var mItems = parsed.measures[mi].items;
+      for (var ii = 0; ii < mItems.length; ii++) {
+        slotLookup[mi + ':' + mItems[ii].offset] = mItems[ii];
+      }
+    }
+
+    partMeta.push({
+      pi: pi,
+      group: (partObj && partObj.group === 'solo') ? 'solo' : 'choir',
+      label: (partObj && partObj.part) || '',
+      chordRow: chordRow,
+      noteRow: noteRow,
+      lyricRows: lyricRows,
+      gapRow: gapRow,
+      parsed: parsed
+    });
+
+    var gutter = document.createElement('div');
+    gutter.className = 'ch-gutter-cell';
+    gutter.style.gridRow = String(noteRow);
+    gutter.setAttribute('data-ch-gutter-part', String(pi));
+    gutter.setAttribute('data-ch-group', (partObj && partObj.group === 'solo') ? 'solo' : 'choir');
+    gutter.appendChild(choralFormatPartLabel(partObj && partObj.part));
+    if (pi === 0 && line && line.barNo != null && line.barNo !== '') {
+      var bno = document.createElement('span');
+      bno.className = 'ch-bar-no';
+      bno.textContent = String(line.barNo);
+      gutter.appendChild(bno);
+    }
+    grid.appendChild(gutter);
+    if (lyricRows.length && Array.isArray(partObj && partObj.lyricPrefix) && partObj.lyricPrefix.length) {
+      for (var lpi = 0; lpi < lyricRows.length; lpi++) {
+        var lpTxt = partObj.lyricPrefix[lpi];
+        if (lpTxt == null || lpTxt === '') continue;
+        var lpEl = document.createElement('div');
+        lpEl.className = 'ch-ly-prefix p-lyric' + (lpi ? ' p-lyric' + (lpi + 1) : '') + (lpi >= 4 ? ' p-lyric-extra' : '') + (bold ? ' bold' : '');
+        lpEl.style.gridColumn = '1';
+        lpEl.style.gridRow = String(lyricRows[lpi]);
+        lpEl.textContent = String(lpTxt);
+        grid.appendChild(lpEl);
+      }
+    }
+
+    for (var c2 = 0; c2 < gridSpec.columns.length; c2++) {
+      var gCol = gridSpec.columns[c2];
+      var gColNum = colToGridCol[c2];
+      if (gCol.kind === 'ts') {
+        var tsCell = document.createElement('div');
+        tsCell.className = 'ch-ts-cell';
+        tsCell.style.gridColumn = String(gColNum);
+        tsCell.style.gridRow = String(noteRow);
+        tsCell.appendChild(mkTsFn(gCol.ts));
+        grid.appendChild(tsCell);
+        continue;
+      }
+      if (gCol.kind !== 'slot') continue;
+      var item = slotLookup[gCol.measureIdx + ':' + gCol.offset] || null;
+      if (!item) continue;
+
+      if (chordRow > 0) {
+        var chCell = document.createElement('div');
+        chCell.className = 'ch-chord-cell';
+        chCell.style.gridColumn = String(gColNum);
+        chCell.style.gridRow = String(chordRow);
+        chCell.setAttribute('data-ch-part', String(pi));
+        if (item.chord) {
+          var stks = splitChordFn(item.chord);
+          if (stks.length <= 1) {
+            setChordFn(chCell, trChordFn(item.chord, st, useFlat));
+            if (ctx.chordChipDecorate) ctx.chordChipDecorate(chCell);
+          } else {
+            for (var sk = stks.length - 1; sk >= 0; sk--) {
+              var stkEl = document.createElement('div');
+              stkEl.className = 'p-chord-stk';
+              setChordFn(stkEl, trChordFn(stks[sk], st, useFlat));
+              if (ctx.chordChipDecorate) ctx.chordChipDecorate(stkEl);
+              chCell.appendChild(stkEl);
+            }
+          }
+        } else {
+          chCell.textContent = NB;
+          chCell.style.visibility = 'hidden';
+        }
+        grid.appendChild(chCell);
+      }
+
+      var nCell = document.createElement('div');
+      nCell.className = 'ch-note-cell' + (item.tok.indexOf(String.fromCharCode(0x00B7)) >= 0 ? ' has-aug' : '');
+      nCell.style.gridColumn = String(gColNum);
+      nCell.style.gridRow = String(noteRow);
+      nCell.style.minWidth = (gCol.ticks >= 360 ? 28 : gCol.ticks >= 240 ? 24 : gCol.ticks >= 120 ? 20 : 17) + 'px';
+      nCell.setAttribute('data-ch-part', String(pi));
+      if (item.noteGlobalIdx >= 0) nCell.setAttribute('data-ch-nidx', String(item.noteGlobalIdx));
+      if (item.isSp) nCell.setAttribute('data-sp', '1');
+      if (item.bb) nCell.setAttribute('data-bb', '1');
+      if (ctx.onSlotClick) {
+        var clickPartIdx = (line && Array.isArray(line.parts)) ? line.parts.indexOf(partObj) : pi;
+        if (clickPartIdx < 0) clickPartIdx = pi;
+        (function (pIdx, segIdx) {
+          nCell.addEventListener('click', function () { ctx.onSlotClick(pIdx, segIdx); });
+        })(clickPartIdx, item.segIdx);
+      }
+      if (show.jianpu) nCell.appendChild(parseTokenFn(item.tok));
+      grid.appendChild(nCell);
+
+      for (var lr = 0; lr < lyricRows.length; lr++) {
+        var lv = item.lyrics[lr];
+        var lCell = document.createElement('div');
+        lCell.className = 'ch-ly-cell p-lyric' + (lr ? ' p-lyric' + (lr + 1) : '') + (lr >= 4 ? ' p-lyric-extra' : '') + (show.pinyin ? ' p-lyric-py' : '') + (bold ? ' bold' : '');
+        lCell.style.gridColumn = String(gColNum);
+        lCell.style.gridRow = String(lyricRows[lr]);
+        if (lv == null) {
+          setLyricFn(lCell, NB);
+        } else {
+          var lsp = splitPunctFn(lv);
+          if (lsp.punct) {
+            lCell.className += ' has-punct';
+            setLyricFn(lCell, normLyricFn(lsp.base || NB));
+            var pEl = document.createElement('span');
+            pEl.className = 'p-punct';
+            pEl.textContent = lsp.punct;
+            lCell.appendChild(pEl);
+          } else {
+            setLyricFn(lCell, normLyricFn(lv));
+          }
+        }
+        grid.appendChild(lCell);
+      }
+    }
+
+    if (gapRow > 0) {
+      var gapEl = document.createElement('div');
+      gapEl.className = (partObj && partObj.group === 'solo') ? 'ch-part-gap-solo' : 'ch-part-gap';
+      gapEl.style.gridColumn = '1';
+      gapEl.style.gridRow = String(gapRow);
+      grid.appendChild(gapEl);
+    }
+  }
+
+  for (var bIdx = 0; bIdx < gridSpec.columns.length; bIdx++) {
+    var bCol = gridSpec.columns[bIdx];
+    if (bCol.kind !== 'bar') continue;
+    var spanBar = choralMakeSpanBar(bCol.barTok);
+    spanBar.style.gridColumn = String(colToGridCol[bIdx]);
+    spanBar.style.gridRow = firstNoteRow + ' / ' + (lastNoteRow + 1);
+    grid.appendChild(spanBar);
+  }
+
+  row._choralMeta = partMeta;
+  row.appendChild(grid);
+  return row;
+}
+
+function choralComputeArcLifts(groups, tups) {
+  var i, j, g, h, t, maxD = 0, minL;
+  for (i = 0; i < groups.length; i++) {
+    g = groups[i];
+    g._d = 0;
+    for (j = 0; j < groups.length; j++) {
+      h = groups[j];
+      if (h !== g && h.s <= g.s && g.e <= h.e && (h.e - h.s) > (g.e - g.s)) g._d++;
+    }
+    if (g._d > maxD) maxD = g._d;
+  }
+  for (i = 0; i < groups.length; i++) groups[i]._lift = maxD - groups[i]._d;
+  for (i = 0; i < tups.length; i++) {
+    t = tups[i];
+    minL = 0;
+    for (j = 0; j < groups.length; j++) {
+      g = groups[j];
+      if (g.tie && t.s < g.e && g.s < t.e) minL = Math.max(minL, g._lift + 1);
+      else if (!g.tie && t.s <= g.s && g.e <= t.e && (t.e - t.s) > (g.e - g.s)) minL = Math.max(minL, g._lift + 1);
+    }
+    t._lift = minL;
+  }
+  return maxD;
+}
+
+function choralResetLayout(scope) {
+  if (!scope || !scope.querySelectorAll) return;
+  choralEnsureCss();
+  var choralRows = scope.querySelectorAll('.sw-choral-row');
+  for (var i = 0; i < choralRows.length; i++) {
+    var grid = choralRows[i].querySelector('.choral-grid');
+    if (!grid) continue;
+    grid.style.width = '';
+    if (grid._choralNaturalCols) grid.style.gridTemplateColumns = grid._choralNaturalCols;
+    var oldBr = grid.querySelector('.ch-bracket-svg');
+    if (oldBr) oldBr.remove();
+    var oldArc = grid.querySelector('.ch-arc-layer');
+    if (oldArc) oldArc.remove();
+    var uLines = grid.querySelectorAll('.jp-u1-line,.jp-u2-line');
+    for (var u0 = 0; u0 < uLines.length; u0++) { uLines[u0].style.right = ''; uLines[u0].style.left = ''; }
+    var nCells = grid.querySelectorAll('.ch-note-cell');
+    for (var nc0 = 0; nc0 < nCells.length; nc0++) nCells[nc0].style.paddingTop = '';
+    var cCells = grid.querySelectorAll('.ch-chord-cell');
+    for (var cc0 = 0; cc0 < cCells.length; cc0++) cCells[cc0].style.marginBottom = '';
+    var bSpans = grid.querySelectorAll('.ch-bar-span');
+    for (var bs0 = 0; bs0 < bSpans.length; bs0++) { bSpans[bs0].style.paddingTop = ''; bSpans[bs0].style.paddingBottom = ''; }
+    var dotCols = grid.querySelectorAll('.ch-bar-dots-col');
+    for (var dc0 = 0; dc0 < dotCols.length; dc0++) dotCols[dc0].innerHTML = '';
+  }
+}
+
+function choralMeasureNaturalMaxWidth(scope) {
+  if (!scope || !scope.querySelectorAll) return 0;
+  var choralRows = scope.querySelectorAll('.sw-choral-row');
+  if (!choralRows.length) return 0;
+  var maxW = 0;
+  for (var i = 0; i < choralRows.length; i++) {
+    var row = choralRows[i];
+    var grid = row.querySelector('.choral-grid');
+    var prevGridW = grid ? grid.style.width : '';
+    var prevGridCols = grid ? grid.style.gridTemplateColumns : '';
+    if (grid) {
+      grid.style.width = '';
+      if (grid._choralNaturalCols) grid.style.gridTemplateColumns = grid._choralNaturalCols;
+    }
+    var pd = row.style.display, pw = row.style.width;
+    row.style.display = 'inline-flex';
+    row.style.width = 'max-content';
+    var w = Math.max(row.scrollWidth, row.offsetWidth);
+    if (w > maxW) maxW = w;
+    row.style.display = pd;
+    row.style.width = pw;
+    if (grid) {
+      grid.style.width = prevGridW;
+      grid.style.gridTemplateColumns = prevGridCols;
+    }
+  }
+  return maxW;
+}
+
+function choralLayoutExtras(scope, opts) {
+  if (!scope || !scope.querySelectorAll) return;
+  opts = opts || {};
+  choralEnsureCss();
+  var choralRows = scope.querySelectorAll('.sw-choral-row');
+  var hasPrefixOrSuffix = scope.querySelector('.ch-prefix-col,.ch-suffix-col');
+  if (!choralRows.length && !hasPrefixOrSuffix) return;
+
+  choralResetLayout(scope);
+
+  var i, row, grid;
+  var targetW = opts.targetWidth || 0;
+  var allRows = scope.querySelectorAll('.sw-lrow');
+  for (i = 0; i < allRows.length; i++) {
+    var ar = allRows[i];
+    var pd = ar.style.display, pw = ar.style.width;
+    ar.style.display = 'inline-flex';
+    ar.style.width = 'max-content';
+    var aw = Math.max(ar.scrollWidth, ar.offsetWidth);
+    if (aw > targetW) targetW = aw;
+    ar.style.display = pd;
+    ar.style.width = pw;
+  }
+
+  for (i = 0; i < choralRows.length; i++) {
+    row = choralRows[i];
+    grid = row.querySelector('.choral-grid');
+    if (!grid) continue;
+    var natGridW = grid.scrollWidth;
+    if (targetW > natGridW + 2) {
+      if (grid._choralStretchCols) grid.style.gridTemplateColumns = grid._choralStretchCols;
+      grid.style.width = targetW + 'px';
+      if (grid.scrollWidth > targetW + 4 && grid._choralEvenCols) {
+        grid.style.gridTemplateColumns = grid._choralEvenCols;
+        grid.style.width = targetW + 'px';
+        if (grid.scrollWidth > targetW + 4 && grid._choralNaturalCols) {
+          grid.style.gridTemplateColumns = grid._choralNaturalCols;
+          grid.style.width = Math.max(targetW, grid.scrollWidth) + 'px';
+        }
+      }
+    } else if (targetW > 0) {
+      grid.style.width = Math.max(targetW, natGridW) + 'px';
+    }
+    var meta = row._choralMeta || [];
+    var arcHost = document.createElement('div');
+    arcHost.className = 'ch-arc-layer';
+    var probe = grid.querySelector('.jp-num');
+    var scale = 1;
+    if (probe && probe.offsetWidth) {
+      var pr = probe.getBoundingClientRect();
+      if (pr.width > 0) scale = pr.width / probe.offsetWidth;
+    }
+    if (!scale) scale = 1;
+
+    var ARCH = 6.5, STK = 1.4, GAP = 0.5, ASTEP = 5;
+    for (var pi = 0; pi < meta.length; pi++) {
+      var pm = meta[pi];
+      var parsed = pm.parsed;
+      var partCells = grid.querySelectorAll('.ch-note-cell[data-ch-part="' + pi + '"]');
+      var cellByNidx = {};
+      var cellGridCols = {};
+      for (var k = 0; k < partCells.length; k++) {
+        var ni = partCells[k].getAttribute('data-ch-nidx');
+        if (ni != null && ni !== '') {
+          cellByNidx[ni] = partCells[k];
+          cellGridCols[ni] = parseInt(partCells[k].style.gridColumn, 10) || 0;
+        }
+      }
+
+      var barColsSet = {};
+      var barEls = grid.querySelectorAll('.ch-bar-span');
+      for (var bi = 0; bi < barEls.length; bi++) {
+        barColsSet[parseInt(barEls[bi].style.gridColumn, 10) || 0] = true;
+      }
+
+      var groups = (parsed.slurGroups || []).concat(parsed.tieGroups || []);
+      var tups = parsed.tupletGroups || [];
+      var dangles = parsed.danglingOpens || [];
+      var allGroups = [];
+      for (var gi = 0; gi < groups.length; gi++) allGroups.push({ s: groups[gi].s, e: groups[gi].e, tie: groups[gi].tie });
+      for (var di = 0; di < dangles.length; di++) allGroups.push({ s: dangles[di].s, e: dangles[di].s, tie: dangles[di].tie, dangle: true });
+      choralComputeArcLifts(allGroups, tups);
+
+      var reserve = 0;
+      for (var ai = 0; ai < allGroups.length; ai++) reserve = Math.max(reserve, 9 + (allGroups[ai]._lift || 0) * ASTEP);
+      for (var ti = 0; ti < tups.length; ti++) reserve = Math.max(reserve, 14 + (tups[ti]._lift || 0) * ASTEP);
+      var partChords = pm.chordRow > 0 ? grid.querySelectorAll('.ch-chord-cell[data-ch-part="' + pi + '"]') : [];
+      if (reserve > 0) {
+        if (pm.chordRow > 0) {
+          for (var ci = 0; ci < partChords.length; ci++) partChords[ci].style.marginBottom = reserve + 'px';
+        } else {
+          for (var nci = 0; nci < partCells.length; nci++) partCells[nci].style.paddingTop = reserve + 'px';
+        }
+      }
+
+      var gridRect = grid.getBoundingClientRect();
+      function measureNoteBox(col) {
+        var el = col.querySelector('.jp-num') || col.querySelector('.jp-plain-sym') || col.querySelector('.jp-wrap') || col;
+        var r = el.getBoundingClientRect();
+        var od = col.querySelector('.jp-dot-top');
+        var or = (od && od.getBoundingClientRect().height) ? od.getBoundingClientRect() : null;
+        var topPx = (or && or.top < r.top) ? or.top : (r.top + Math.min(2.5, r.height * 0.12));
+        return { cx: (r.left + r.width / 2 - gridRect.left) / scale, top: (topPx - gridRect.top) / scale, r: (r.right - gridRect.left) / scale };
+      }
+
+      function measurePrevLyricBot() {
+        var maxB = -Infinity;
+        if (pi > 0) {
+          var prevPm = meta[pi - 1];
+          if (prevPm && prevPm.lyricRows && prevPm.lyricRows.length) {
+            var rowSet = {};
+            for (var pri = 0; pri < prevPm.lyricRows.length; pri++) rowSet[String(prevPm.lyricRows[pri])] = true;
+            var lyCells = grid.querySelectorAll('.ch-ly-cell');
+            for (var lci = 0; lci < lyCells.length; lci++) {
+              if (!rowSet[String(lyCells[lci].style.gridRow)]) continue;
+              var lr = lyCells[lci].getBoundingClientRect();
+              if (lr.height > 0) maxB = Math.max(maxB, (lr.bottom - gridRect.top) / scale);
+            }
+          } else {
+            var prevNotes = grid.querySelectorAll('.ch-note-cell[data-ch-part="' + (pi - 1) + '"]');
+            for (var pni = 0; pni < prevNotes.length; pni++) {
+              var pnr = prevNotes[pni].getBoundingClientRect();
+              if (pnr.height > 0) maxB = Math.max(maxB, (pnr.bottom - gridRect.top) / scale);
+            }
+          }
+        } else if (row.previousElementSibling) {
+          var prevEls = row.previousElementSibling.querySelectorAll('.p-lyric,.ch-ly-cell');
+          for (var pei = 0; pei < prevEls.length; pei++) {
+            var pr2 = prevEls[pei].getBoundingClientRect();
+            if (pr2.height > 0) maxB = Math.max(maxB, (pr2.bottom - gridRect.top) / scale);
+          }
+        }
+        return maxB;
+      }
+
+      var prevLyBot = measurePrevLyricBot();
+      if (isFinite(prevLyBot) && (allGroups.length || tups.length)) {
+        var minArcTop = Infinity;
+        for (var ag0 = 0; ag0 < allGroups.length; ag0++) {
+          var g0 = allGroups[ag0];
+          var a0 = cellByNidx[g0.s], b0 = cellByNidx[g0.e];
+          if (!a0 || !b0) continue;
+          var nt0 = Math.min(measureNoteBox(a0).top, measureNoteBox(b0).top);
+          for (var m0 = g0.s + 1; m0 < g0.e; m0++) { if (cellByNidx[m0]) nt0 = Math.min(nt0, measureNoteBox(cellByNidx[m0]).top); }
+          minArcTop = Math.min(minArcTop, nt0 - GAP - ARCH - (g0._lift || 0) * ASTEP);
+        }
+        for (var tg0 = 0; tg0 < tups.length; tg0++) {
+          var t0 = tups[tg0];
+          var ta0 = cellByNidx[t0.s], tb0 = cellByNidx[t0.e];
+          if (!ta0 || !tb0) continue;
+          var tnt0 = Math.min(measureNoteBox(ta0).top, measureNoteBox(tb0).top);
+          for (var tm0 = t0.s + 1; tm0 < t0.e; tm0++) { if (cellByNidx[tm0]) tnt0 = Math.min(tnt0, measureNoteBox(cellByNidx[tm0]).top); }
+          minArcTop = Math.min(minArcTop, tnt0 - GAP - ARCH - (t0._lift || 0) * ASTEP - 5);
+        }
+        if (isFinite(minArcTop) && minArcTop < prevLyBot + 3) {
+          var extraPad = Math.ceil((prevLyBot + 3) - minArcTop);
+          if (pm.chordRow > 0) {
+            for (var ci2 = 0; ci2 < partChords.length; ci2++) partChords[ci2].style.marginBottom = (reserve + extraPad) + 'px';
+          } else {
+            for (var nci2 = 0; nci2 < partCells.length; nci2++) partCells[nci2].style.paddingTop = (reserve + extraPad) + 'px';
+          }
+          gridRect = grid.getBoundingClientRect();
+          prevLyBot = measurePrevLyricBot();
+        }
+      }
+
+      var lineCls = ['jp-u1-line', 'jp-u2-line'];
+      for (var uli = 0; uli < lineCls.length; uli++) {
+        var cls = lineCls[uli];
+        for (var si = 0; si < parsed.slots.length - 1; si++) {
+          var aSlot = parsed.slots[si], bSlot = parsed.slots[si + 1];
+          if (aSlot.bb) continue;
+          var aCol = cellGridCols[aSlot.noteGlobalIdx], bCol = cellGridCols[bSlot.noteGlobalIdx];
+          var crossedBar = false;
+          for (var cChk = aCol + 1; cChk < bCol; cChk++) { if (barColsSet[cChk]) { crossedBar = true; break; } }
+          if (crossedBar) continue;
+          var aDom = cellByNidx[aSlot.noteGlobalIdx], bDom = cellByNidx[bSlot.noteGlobalIdx];
+          if (!aDom || !bDom) continue;
+          var ua = aDom.querySelector('.' + cls), ub = bDom.querySelector('.' + cls);
+          if (!ua || !ub) continue;
+          var ra = ua.getBoundingClientRect(), rb = ub.getBoundingClientRect();
+          var uScale = ua.offsetWidth ? (ra.width / ua.offsetWidth) : scale;
+          if (!uScale) uScale = scale;
+          var uGap = (rb.left - ra.right) / uScale;
+          if (uGap > 0.3) ua.style.right = (-(uGap + 1)) + 'px';
+        }
+      }
+
+      for (var agi = 0; agi < allGroups.length; agi++) {
+        var g = allGroups[agi];
+        var aColDom = cellByNidx[g.s], bColDom = cellByNidx[g.e];
+        if (!aColDom || !bColDom) continue;
+        var ba = measureNoteBox(aColDom), bb = measureNoteBox(bColDom);
+        var nt = Math.min(ba.top, bb.top);
+        for (var mid = g.s + 1; mid < g.e; mid++) {
+          if (cellByNidx[mid]) nt = Math.min(nt, measureNoteBox(cellByNidx[mid]).top);
+        }
+        var L = ba.cx;
+        var W = g.dangle ? Math.max(18, (gridRect.width / scale) - L - 6) : Math.max(8, bb.cx - ba.cx);
+        var topArc = nt - GAP - ARCH - (g._lift || 0) * ASTEP;
+        var arcH = ARCH;
+        if (isFinite(prevLyBot) && topArc < prevLyBot + 2) {
+          var clampedTop = prevLyBot + 2;
+          arcH = Math.max(4, (topArc + ARCH) - clampedTop);
+          topArc = clampedTop;
+        }
+        var div = document.createElement('div');
+        var css = 'position:absolute;box-sizing:border-box;pointer-events:none;left:' + L.toFixed(1) + 'px;top:' + topArc.toFixed(1) + 'px;width:' + W.toFixed(1) + 'px;height:' + arcH.toFixed(1) + 'px;border:' + STK + 'px solid currentColor;border-bottom:none;';
+        css += g.dangle ? 'border-right:none;border-radius:50% 0 0 0/100% 0 0 0;' : 'border-radius:50% 50% 0 0/100% 100% 0 0;';
+        div.style.cssText = css;
+        arcHost.appendChild(div);
+      }
+
+      for (var tgi = 0; tgi < tups.length; tgi++) {
+        var tg = tups[tgi];
+        var taDom = cellByNidx[tg.s], tbDom = cellByNidx[tg.e];
+        if (!taDom || !tbDom) continue;
+        var tba = measureNoteBox(taDom), tbb = measureNoteBox(tbDom);
+        var tnt = Math.min(tba.top, tbb.top);
+        for (var tmid = tg.s + 1; tmid < tg.e; tmid++) {
+          if (cellByNidx[tmid]) tnt = Math.min(tnt, measureNoteBox(cellByNidx[tmid]).top);
+        }
+        var tL = tba.cx, tW = Math.max(10, tbb.cx - tba.cx);
+        var tTop = tnt - GAP - ARCH - (tg._lift || 0) * ASTEP;
+        var tArcH = ARCH;
+        if (isFinite(prevLyBot) && tTop < prevLyBot + 2) {
+          var tClamped = prevLyBot + 2;
+          tArcH = Math.max(4, (tTop + ARCH) - tClamped);
+          tTop = tClamped;
+        }
+        var gapW = tW < 28 ? Math.max(8, tW * 0.35) : 12;
+        var armW = Math.max(3, (tW - gapW) / 2);
+        var tBase = 'position:absolute;box-sizing:border-box;pointer-events:none;top:' + tTop.toFixed(1) + 'px;height:' + tArcH.toFixed(1) + 'px;border:' + STK + 'px solid currentColor;border-bottom:none;';
+        var ld = document.createElement('div');
+        ld.style.cssText = tBase + 'left:' + tL.toFixed(1) + 'px;width:' + armW.toFixed(1) + 'px;border-right:none;border-radius:100% 0 0 0/100% 0 0 0;';
+        var rd = document.createElement('div');
+        rd.style.cssText = tBase + 'left:' + (tL + tW - armW).toFixed(1) + 'px;width:' + armW.toFixed(1) + 'px;border-left:none;border-radius:0 100% 0 0/0 100% 0 0;';
+        var nm = document.createElement('div');
+        nm.style.cssText = 'position:absolute;pointer-events:none;left:' + (tL + tW / 2).toFixed(1) + 'px;top:' + (tTop - 5).toFixed(1) + 'px;transform:translateX(-50%);font-size:10px;font-weight:600;line-height:1;color:currentColor;';
+        nm.textContent = String(tg.n);
+        arcHost.appendChild(ld); arcHost.appendChild(rd); arcHost.appendChild(nm);
+      }
+    }
+    if (arcHost.childNodes.length) grid.appendChild(arcHost);
+
+    var gRect = grid.getBoundingClientRect();
+    function partInkRange(pIdx) {
+      var cells = grid.querySelectorAll('.ch-note-cell[data-ch-part="' + pIdx + '"]');
+      var minY = Infinity, maxY = -Infinity, cySum = 0, cyCnt = 0;
+      for (var c = 0; c < cells.length; c++) {
+        var el = cells[c].querySelector('.jp-num') || cells[c].querySelector('.jp-plain-sym') || cells[c].querySelector('.jp-wrap') || cells[c];
+        var r = el.getBoundingClientRect();
+        if (!r.height) continue;
+        var t = (r.top - gRect.top) / scale;
+        var b = (r.bottom - gRect.top) / scale;
+        cySum += (t + b) / 2;
+        cyCnt++;
+        var dt = cells[c].querySelector('.jp-dot-top');
+        if (dt && dt.getBoundingClientRect().height) t = Math.min(t, (dt.getBoundingClientRect().top - gRect.top) / scale);
+        var ul = cells[c].querySelector('.jp-u2-line,.jp-u1-line');
+        if (ul && ul.getBoundingClientRect().height) b = Math.max(b, (ul.getBoundingClientRect().bottom - gRect.top) / scale);
+        minY = Math.min(minY, t);
+        maxY = Math.max(maxY, b);
+      }
+      return isFinite(minY) ? { top: minY, bot: maxY, cy: cyCnt ? (cySum / cyCnt) : ((minY + maxY) / 2) } : null;
+    }
+
+    var partRanges = [];
+    for (var prIdx = 0; prIdx < meta.length; prIdx++) partRanges.push(partInkRange(prIdx));
+
+    if (meta.length >= 1) {
+      var topR = partRanges[0], botR = partRanges[meta.length - 1];
+      if (topR && botR) {
+        var barSpans = grid.querySelectorAll('.ch-bar-span');
+        for (var bs = 0; bs < barSpans.length; bs++) {
+          var spRect = barSpans[bs].getBoundingClientRect();
+          var spTop = (spRect.top - gRect.top) / scale;
+          var spBot = (spRect.bottom - gRect.top) / scale;
+          var pt = Math.max(0, (topR.top - 3) - spTop);
+          var pb = Math.max(0, spBot - (botR.bot + 3));
+          barSpans[bs].style.paddingTop = pt.toFixed(1) + 'px';
+          barSpans[bs].style.paddingBottom = pb.toFixed(1) + 'px';
+          var dCols = barSpans[bs].querySelectorAll('.ch-bar-dots-col');
+          if (dCols.length) {
+            var innerTop = spTop + pt;
+            for (var dci = 0; dci < dCols.length; dci++) {
+              for (var rpi = 0; rpi < partRanges.length; rpi++) {
+                if (!partRanges[rpi]) continue;
+                var relY = partRanges[rpi].cy - innerTop;
+                var dotUp = document.createElement('span');
+                dotUp.className = 'ch-bar-dot';
+                dotUp.style.top = (relY - 4).toFixed(1) + 'px';
+                var dotDn = document.createElement('span');
+                dotDn.className = 'ch-bar-dot';
+                dotDn.style.top = (relY + 1).toFixed(1) + 'px';
+                dCols[dci].appendChild(dotUp);
+                dCols[dci].appendChild(dotDn);
+              }
+            }
+          }
+        }
+      }
+    }
+
+    if (meta.length >= 2) {
+      var soloRanges = [], choirRanges = [];
+      for (var mp = 0; mp < meta.length; mp++) {
+        var rg = partRanges[mp];
+        if (!rg) continue;
+        if (meta[mp].group === 'solo') soloRanges.push(rg);
+        else choirRanges.push(rg);
+      }
+      if (choirRanges.length >= 1) {
+        var cTop = choirRanges[0].top - 4;
+        var cBot = choirRanges[choirRanges.length - 1].bot + 4;
+        var svgH = Math.max(20, Math.ceil(gRect.height / scale));
+        var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('class', 'ch-bracket-svg');
+        svg.setAttribute('viewBox', '0 0 14 ' + svgH);
+        svg.setAttribute('width', '14');
+        svg.setAttribute('height', String(svgH));
+        svg.style.height = svgH + 'px';
+        if (soloRanges.length) {
+          var sTop = soloRanges[0].top - 2;
+          var soloLine = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          soloLine.setAttribute('d', 'M 2.5 ' + sTop.toFixed(1) + ' L 2.5 ' + cTop.toFixed(1));
+          soloLine.setAttribute('fill', 'none');
+          soloLine.setAttribute('stroke', 'currentColor');
+          soloLine.setAttribute('stroke-width', '1.15');
+          svg.appendChild(soloLine);
+        }
+        var brPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        var d = 'M 8 ' + (cTop - 4).toFixed(1) + ' Q 3.5 ' + (cTop - 1).toFixed(1) + ' 2.5 ' + cTop.toFixed(1) +
+          ' L 2.5 ' + cBot.toFixed(1) +
+          ' Q 3.5 ' + (cBot + 1).toFixed(1) + ' 8 ' + (cBot + 4).toFixed(1);
+        brPath.setAttribute('d', d);
+        brPath.setAttribute('fill', 'none');
+        brPath.setAttribute('stroke', 'currentColor');
+        brPath.setAttribute('stroke-width', '2.4');
+        brPath.setAttribute('stroke-linecap', 'round');
+        svg.appendChild(brPath);
+        grid.appendChild(svg);
+      }
+    }
+  }
+
+  var prefixCols = scope.querySelectorAll('.ch-prefix-col,.ch-suffix-col');
+  for (var pfi = 0; pfi < prefixCols.length; pfi++) {
+    var pCol = prefixCols[pfi];
+    var pRow = pCol.closest('.sw-lrow');
+    if (!pRow) continue;
+    var firstSlot = pRow.querySelector('.prev-seg.p-slot');
+    var firstChord = firstSlot && firstSlot.querySelector('.p-chord');
+    var prefChord = pCol.querySelector('.ch-prefix-chord');
+    if (firstChord && prefChord) {
+      var fcs = getComputedStyle(firstChord);
+      prefChord.style.height = firstChord.offsetHeight + 'px';
+      prefChord.style.marginBottom = fcs.marginBottom;
+    }
+    if (firstSlot) {
+      var slotLys = firstSlot.querySelectorAll('.p-lyric');
+      var colLys = pCol.querySelectorAll('.p-lyric');
+      for (var lsi = 0; lsi < colLys.length && lsi < slotLys.length; lsi++) {
+        var sh = slotLys[lsi].offsetHeight;
+        if (sh > 0) colLys[lsi].style.height = sh + 'px';
+      }
+    }
+  }
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {
+    CHORAL_TICK_Q: CHORAL_TICK_Q,
+    choralIsMultiPartLine: choralIsMultiPartLine,
+    choralVisibleParts: choralVisibleParts,
+    choralPartSegs: choralPartSegs,
+    choralLineLyricSegs: choralLineLyricSegs,
+    choralPrimaryLyricSegs: choralPrimaryLyricSegs,
+    choralSingleAtomTicks: choralSingleAtomTicks,
+    choralSlotTicks: choralSlotTicks,
+    choralParsePartMeasures: choralParsePartMeasures,
+    choralComputeMeasureGrid: choralComputeMeasureGrid,
+    choralBuildLineRow: choralBuildLineRow,
+    choralBuildLyricPrefixCol: choralBuildLyricPrefixCol,
+    choralBuildLyricSuffixCol: choralBuildLyricSuffixCol,
+    choralAttachBarNo: choralAttachBarNo,
+    choralResetLayout: choralResetLayout,
+    choralMeasureNaturalMaxWidth: choralMeasureNaturalMaxWidth,
+    choralLayoutExtras: choralLayoutExtras
+  };
+}
+if (typeof window !== 'undefined') {
+  window.CecpChoralLayout = {
+    CHORAL_TICK_Q: CHORAL_TICK_Q,
+    choralIsMultiPartLine: choralIsMultiPartLine,
+    choralVisibleParts: choralVisibleParts,
+    choralPartSegs: choralPartSegs,
+    choralLineLyricSegs: choralLineLyricSegs,
+    choralPrimaryLyricSegs: choralPrimaryLyricSegs,
+    choralParsePartMeasures: choralParsePartMeasures,
+    choralComputeMeasureGrid: choralComputeMeasureGrid,
+    choralBuildLineRow: choralBuildLineRow,
+    choralBuildLyricPrefixCol: choralBuildLyricPrefixCol,
+    choralBuildLyricSuffixCol: choralBuildLyricSuffixCol,
+    choralAttachBarNo: choralAttachBarNo,
+    choralResetLayout: choralResetLayout,
+    choralMeasureNaturalMaxWidth: choralMeasureNaturalMaxWidth,
+    choralLayoutExtras: choralLayoutExtras
+  };
+}
+/* ═══════════ CECP-CHORAL-LAYOUT v1 END ═══════════ */
 
 /* ═══════════ CECP-CHORD-FIT v1 BEGIN ═══════════
    共享模块：严格对位（align:"strict"）下的和弦排版。
@@ -8582,6 +10853,7 @@ function justifyScoreRows(rowList,opts){
 var CHORD_FIT_GAP=4;          /* 两个和弦之间的最小安全间距(px, scale=1) */
 var CHORD_FIT_EMPTY_RUN=4;    /* 连续这么多个「歌词空位」才触发收紧（用户定的：4 个以上 @） */
 var CHORD_FIT_LONG_ROW=0.9;   /* 还要这行确实长：自然宽 >= 最宽行 * 这个比例才收紧，位置够就正常排 */
+var CHORD_FIT_MAX_W=760;      /* 只有超过固定上限的行才做纯空歌词收紧（justify 开启时由 justifyScoreRows 分层收紧） */
 var CHORD_FIT_TIGHT=0.3;      /* 收紧强度参考值：列外边距归零 + 最小列宽 1.2em -> 0.9em，约省三成横向占位 */
 
 /* 空白字符：普通空格 / TAB / NBSP / 韩文填充符 ㅤ / 全角空格 */
@@ -8701,7 +10973,9 @@ function layoutStrictChords(row,allowTight){
   for(i=0;i<all.length;i++)cols.push(all[i]);
 
   var prevDisp=row.style.display;
+  var prevW=row.style.width;
   row.style.display='inline-flex';        /* 摊到自然宽再量，免得被容器挤扁量歪 */
+  row.style.width='max-content';
 
   /* 音位序号（小节线/拍号列不算音位） */
   var slotNo=[],sn=0;
@@ -8730,7 +11004,7 @@ function layoutStrictChords(row,allowTight){
   for(i=0;i<items.length;i++){
     m=chordFitInk(items[i].ch);
     if(prevR!==null&&m.L<prevR+CHORD_FIT_GAP){
-      need=prevR+CHORD_FIT_GAP-m.L;
+      need=Math.ceil((prevR+CHORD_FIT_GAP-m.L)*100)/100;
       /* 推前一列的右内边距：本列连同后面所有音位一起右移，音位之间的基础间距不变。
          没有前一列(行首/volta 首列)就推自己的左内边距，效果一样。 */
       host=items[i].col.previousElementSibling;
@@ -8771,31 +11045,44 @@ function layoutStrictChords(row,allowTight){
     }
   }
   row.style.display=prevDisp;
+  row.style.width=prevW;
   return changed;
 }
 /* 整首：逐行做「连续空歌词收紧 + 和弦避让」。
-   非严格模式(没有 .p-slot)全程 no-op。 */
-function layoutStrictChordsAll(scope){
+   非严格模式(没有 .p-slot)全程 no-op。
+   opts.skipTight 为真时跳过 cf-tight（由随后的 justifyScoreRows 按目标宽度统一分层收紧）。 */
+function layoutStrictChordsAll(scope,opts){
+  opts=opts||{};
   if(!scope||!scope.querySelectorAll)return false;
   var list=scope.querySelectorAll('.prev-row'),rows=[],i;
   for(i=0;i<list.length;i++){ if(list[i].querySelector('.prev-seg.p-slot'))rows.push(list[i]); }
   if(!rows.length)return false;
   layoutStrictChordsClear(scope);
+  if(opts.skipTight){
+    var changedSkip=false;
+    for(i=0;i<rows.length;i++){
+      if(layoutStrictChords(rows[i],false))changedSkip=true;
+    }
+    return changedSkip;
+  }
 
   /* 先量各行的自然宽（此时还没加任何收紧/避让），用来判断哪些行「确实长」。
      只有拖着整首谱缩小的那些行才值得收紧；位置够的行收了白收，只会显得局促。 */
-  var widths=[],maxW=0,prevDisp,w;
+  var widths=[],maxW=0,prevDisp,prevW,w;
   for(i=0;i<rows.length;i++){
     prevDisp=rows[i].style.display;
+    prevW=rows[i].style.width;
     rows[i].style.display='inline-flex';
+    rows[i].style.width='max-content';
     w=rows[i].offsetWidth;
     rows[i].style.display=prevDisp;
+    rows[i].style.width=prevW;
     widths.push(w);
     if(w>maxW)maxW=w;
   }
   var changed=false,longEnough;
   for(i=0;i<rows.length;i++){
-    longEnough=(maxW>0&&widths[i]>=maxW*CHORD_FIT_LONG_ROW);
+    longEnough=(maxW>0&&widths[i]>=maxW*CHORD_FIT_LONG_ROW&&widths[i]>CHORD_FIT_MAX_W);
     if(layoutStrictChords(rows[i],longEnough))changed=true;
   }
   return changed;
@@ -11153,7 +13440,7 @@ var ChordEngine=(function(){
       '.bass-now{font-size:13px;line-height:1.6;min-height:22px;margin:10px 0 0;color:var(--ce-text)}.bass-demo-steps{list-style:none;padding:0;margin:10px 0 0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}.bass-demo-steps button{width:100%;min-height:52px;padding:6px 2px;border:1px solid var(--ce-border);border-radius:8px;background:var(--ce-bg);color:var(--ce-text);cursor:pointer}.bass-demo-steps b{display:block;font-size:12px}.bass-demo-steps small{display:block;font-size:10px;color:var(--ce-text2);margin-top:4px}.bass-demo-steps [aria-current=step]{border-color:var(--ce-accent);background:var(--ce-accent-soft)}.audio-status{font-size:12px;color:var(--ce-text2);line-height:1.5}.audio-status:empty{display:none}'+
       '.bass-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:18px}.bass-controls label{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ce-text2)}'+
       '.bass-controls input{width:110px;accent-color:var(--ce-accent)}.bass-controls output{min-width:58px;font-variant-numeric:tabular-nums}'+
-      '.bass-map-controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:12px 0}.bass-map-controls button,.bass-map-controls select{min-height:36px;padding:5px 10px;border:1px solid var(--ce-border-md);border-radius:9px;background:var(--ce-bg2);color:var(--ce-text2);font-size:12px;cursor:pointer}.bass-map-controls button[aria-pressed=true]{color:var(--ce-accent);border-color:var(--ce-accent)}.bass-map-controls select{margin-left:auto}.bass-scale-notes{font-size:12px;color:var(--ce-text2);line-height:1.6}'+
+      '.bass-map-controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:12px 0}.bass-map-controls button,.bass-map-controls select{min-height:36px;padding:5px 10px;border:1px solid var(--ce-border-md);border-radius:9px;background:var(--ce-bg2);color:var(--ce-text2);font-size:12px;cursor:pointer}.bass-map-controls select{-webkit-appearance:none;appearance:none;padding-right:26px;background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2714%27 height=%2714%27 viewBox=%270 0 16 16%27 fill=%27none%27 stroke=%27%238a857e%27 stroke-width=%271.5%27%3E%3Cpath d=%27m4 6 4 4 4-4%27/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center}.bass-map-controls button[aria-pressed=true]{color:var(--ce-accent);border-color:var(--ce-accent)}.bass-map-controls select{margin-left:auto}.bass-scale-notes{font-size:12px;color:var(--ce-text2);line-height:1.6}'+
       '.patterns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}.pattern{border:1px solid var(--ce-border);border-radius:12px;background:var(--ce-bg2);padding:12px;min-width:0}'+
       '.pattern-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:600}.pattern-notes{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;list-style:none;padding:0;margin:12px 0 0;text-align:center}'+
       '.pattern-notes b{display:block;color:var(--ce-text);font-size:15px}.pattern-notes small{display:block;font-size:10px;color:var(--ce-text3);margin-top:4px}.bass-stop{border:1px solid var(--ce-border-md);border-radius:9px;background:var(--ce-bg2);color:var(--ce-text2);min-height:36px;padding:4px 12px;cursor:pointer}'+
@@ -11266,7 +13553,7 @@ var ChordEngine=(function(){
           self._stopBass();self._bassScale=this.value;self._renderBass(self._store.getState().entry.def);
         });
         this._shadow.querySelector('.bass-stop').addEventListener('click',function(){self._stopBass();});
-        this._onKey=function(e){if(e.key==='Escape')self.close();};
+        this._onKey=function(e){if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();self.close();}};
         this._els.pianoPlay.addEventListener('click',function(){
           var st=self._store.getState();
           if(!st.entry)return;
@@ -11300,7 +13587,7 @@ var ChordEngine=(function(){
         this._stopBass();
         syncThemeVars(this);
         this._store.setState({entry:entry,visible:true});
-        document.addEventListener('keydown',this._onKey);
+        window.addEventListener('keydown',this._onKey,true);
         this.dispatchEvent(new CustomEvent('chord-open',{detail:entry.def.symbol}));
         return true;
       }
@@ -11310,7 +13597,7 @@ var ChordEngine=(function(){
         this._stopBass();
         AudioEngine.stopAll();
         this._store.setState({visible:false});
-        document.removeEventListener('keydown',this._onKey);
+        window.removeEventListener('keydown',this._onKey,true);
         this.dispatchEvent(new CustomEvent('chord-close',{detail:null}));
       }
       _stopBass(){
@@ -11889,7 +14176,8 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
   document.addEventListener('visibilitychange',()=>{if(document.hidden)_mpSavePlayback(true);});
 
   let _mpAudioCtx=null,_mpPitchGraph=null,_mpPitchGraphPromise=null,_mpPitchGraphFailed=false,_mpPitchSemi=0,_mpFinePitch=0,_mpSpeed=1,_mpPitchMode='off',_mpPitchStore=null,_mpPitchWarned=false;
-  let _mpAbLoop=false,_mpLoopA=0,_mpLoopB=30,_mpPanelOpen=false;
+  let _mpAbLoop=false,_mpLoopA=0,_mpLoopB=30,_mpPanelOpen=false,_mpDetectingKeySongId='';
+  let _mpLastUserSpeedAt=0,_mpLastUserSpeedVal=1,_mpLastRateWarnAt=0;
   const MP_PITCH_KEY='cecp:musiclib:audio-pitch:v1';
   const MP_PITCH_MIN=-12;
   const MP_PITCH_MAX=12;
@@ -11922,6 +14210,31 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
   function _mpSpeedText(v){
     return Math.round(_mpClampSpeed(v)*100)+'%';
   }
+  function _mpNormalizeKeyName(raw){
+    const s=String(raw||'').trim();
+    if(!s) return '';
+    const m=s.match(/^([A-Ga-g])([#b]?)(?:(maj)|(min|m))?$/i);
+    if(!m) return '';
+    const letter=m[1].toUpperCase();
+    const acc=m[2]==='#'?'#':((m[2]==='b'||m[2]==='B')?'b':'');
+    const root=letter+acc;
+    if(NOTE_MAP[root]===undefined) return '';
+    return root+(m[4]?'m':'');
+  }
+  function _mpKeyMajorRootIdx(key){
+    const norm=_mpNormalizeKeyName(key);
+    if(!norm) return -1;
+    const {root,suf}=parseKeyName(norm);
+    const idx=NOTE_MAP[root];
+    if(idx===undefined) return -1;
+    return /^m(?!aj)/i.test(suf)?(idx+3)%12:idx;
+  }
+  function _mpCalcAudioSyncSemitones(audioBaseKey,detailKey){
+    const o=_mpKeyMajorRootIdx(audioBaseKey);
+    const t=_mpKeyMajorRootIdx(detailKey);
+    if(o<0||t<0) return null;
+    return ((t-o+18)%12)-6;
+  }
   function _mpLoadPitchStore(){
     if(_mpPitchStore) return _mpPitchStore;
     try{
@@ -11931,17 +14244,71 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
     }
     return _mpPitchStore;
   }
+  function _mpGetSongAudioKey(song){
+    const id=song&&song.id;
+    const raw=id?_mpLoadPitchStore()[id]:null;
+    if(raw&&typeof raw==='object'){
+      const stored=_mpNormalizeKeyName(raw.audioKey);
+      if(stored) return {key:stored,source:raw.audioKeySource||'manual'};
+    }
+    const meta=_mpNormalizeKeyName(song&&(song.audioKey||song.mp3Key));
+    if(meta) return {key:meta,source:'song'};
+    return {key:'',source:''};
+  }
   function _mpSaveSongPitch(songId,value){
     if(!songId) return;
     const store=_mpLoadPitchStore();
+    const prev=store[songId];
+    const prevKey=(prev&&typeof prev==='object')?_mpNormalizeKeyName(prev.audioKey):'';
+    const prevSource=(prevKey&&prev&&typeof prev==='object'&&prev.audioKeySource)?String(prev.audioKeySource):'';
     const next={
       transpose:_mpClampPitch(value),
       pitch:_mpClampFinePitch(_mpFinePitch),
       speed:Math.round(_mpClampSpeed(_mpSpeed)*100)
     };
-    if(next.transpose||next.pitch||next.speed!==100) store[songId]=next;
+    if(prevKey){
+      next.audioKey=prevKey;
+      if(prevSource) next.audioKeySource=prevSource;
+    }
+    if(next.transpose||next.pitch||next.speed!==100||next.audioKey) store[songId]=next;
     else delete store[songId];
     try{ localStorage.setItem(MP_PITCH_KEY,JSON.stringify(store)); }catch(_){}
+  }
+  function _mpSyncPlayerKeyBadge(song){
+    const xk=$('ml-player-key');
+    if(!xk) return;
+    const s=song||{};
+    const origKey=s.origKey?String(s.origKey).trim():'';
+    const audioBaseKey=_mpGetSongAudioKey(s).key;
+    if(audioBaseKey){
+      if(origKey&&_mpKeyMajorRootIdx(audioBaseKey)!==_mpKeyMajorRootIdx(origKey)){
+        xk.textContent='谱 '+origKey+' · 音 '+audioBaseKey;
+      }else{
+        xk.textContent='调: '+audioBaseKey;
+      }
+    }else{
+      xk.textContent='谱调: '+(origKey||'—');
+    }
+  }
+  function _mpSetSongAudioKey(songId,key,source='manual'){
+    if(!songId) return;
+    const norm=_mpNormalizeKeyName(key);
+    const store=_mpLoadPitchStore();
+    const prev=store[songId];
+    const next={
+      transpose:_mpClampPitch(typeof prev==='number'?prev:(prev&&prev.transpose)),
+      pitch:_mpClampFinePitch(prev&&typeof prev==='object'?prev.pitch:0),
+      speed:Math.round(_mpClampSpeed(((prev&&typeof prev==='object'?prev.speed:100)||100)/100)*100)
+    };
+    if(norm){
+      next.audioKey=norm;
+      next.audioKeySource=source||'manual';
+    }
+    if(next.transpose||next.pitch||next.speed!==100||next.audioKey) store[songId]=next;
+    else delete store[songId];
+    try{ localStorage.setItem(MP_PITCH_KEY,JSON.stringify(store)); }catch(_){}
+    _mpSetPitchUi(_mpPitchSemi,_mpPitchMode);
+    _mpSyncPlayerKeyBadge(_mpSongs[_mpIdx]||_mpCurrentSong);
   }
   function _mpSongPitchSettings(song){
     const id=song&&song.id;
@@ -11985,13 +14352,78 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
     });
     const set=(id,val)=>{ const el=$(id); if(el) el.textContent=val; };
     const setVal=(id,val)=>{ const el=$(id); if(el) el.value=String(val); };
-    set('ml-audio-transpose-value',_mpPitchText(trans));
+    const song=_mpSongs[_mpIdx]||_mpCurrentSong||{};
+    const origNorm=_mpNormalizeKeyName(song.origKey);
+    const audioKeyInfo=(typeof _mpGetSongAudioKey==='function')?_mpGetSongAudioKey(song):{key:'',source:''};
+    const audioBaseKey=audioKeyInfo.key||'';
+    const targetAudioKey=audioBaseKey?trKeyName(audioBaseKey,trans):'';
+    const transLabel=targetAudioKey?(trans===0?`0 · ${audioBaseKey}`:`${_mpPitchText(trans)} · ${targetAudioKey}`):_mpPitchText(trans);
+    set('ml-audio-transpose-value',transLabel);
     set('ml-audio-pitch-value',_mpFinePitchText(fine));
     set('ml-audio-speed-value',_mpSpeedText(speed));
     setVal('ml-audio-transpose-range',trans);
     setVal('ml-audio-pitch-range',fine);
-    setVal('ml-audio-speed-range',Math.round(speed*100));
-    const song=_mpSongs[_mpIdx]||{};
+    setVal('ml-audio-speed-range',Math.max(50,Math.min(150,Math.round(speed*100))));
+    const baseSel=$('ml-audio-base-key');
+    if(baseSel){
+      baseSel.querySelectorAll('option[data-custom="1"]').forEach(opt=>opt.remove());
+      const origParts=origNorm?parseKeyName(origNorm):null;
+      const origRootIdx=origParts?NOTE_MAP[origParts.root]:undefined;
+      const origIsMinor=origParts?/^m(?!aj)/i.test(origParts.suf):false;
+      const audioParts=audioBaseKey?parseKeyName(audioBaseKey):null;
+      const audioRootIdx=audioParts?NOTE_MAP[audioParts.root]:undefined;
+      const audioIsMinor=audioParts?/^m(?!aj)/i.test(audioParts.suf):false;
+      let matchedVal='';
+      let enharmonicVal='';
+      baseSel.querySelectorAll('option').forEach(opt=>{
+        opt.textContent=opt.value||'未标注';
+        if(!opt.value) return;
+        const p=parseKeyName(opt.value);
+        const r=NOTE_MAP[p.root];
+        const minor=/^m(?!aj)/i.test(p.suf);
+        if(origRootIdx!==undefined&&r===origRootIdx&&minor===origIsMinor){
+          opt.textContent=opt.value+' (同谱)';
+        }
+        if(audioBaseKey){
+          if(opt.value===audioBaseKey) matchedVal=opt.value;
+          else if(!enharmonicVal&&audioRootIdx!==undefined&&r===audioRootIdx&&minor===audioIsMinor) enharmonicVal=opt.value;
+        }
+      });
+      if(audioBaseKey&&!matchedVal){
+        if(enharmonicVal){
+          matchedVal=enharmonicVal;
+        }else{
+          const custom=document.createElement('option');
+          custom.dataset.custom='1';
+          custom.value=audioBaseKey;
+          custom.textContent=audioBaseKey;
+          baseSel.appendChild(custom);
+          matchedVal=audioBaseKey;
+        }
+      }
+      baseSel.value=matchedVal;
+      baseSel.classList.toggle('has-key',!!audioBaseKey);
+      baseSel.disabled=!song.id;
+      const src=audioKeyInfo.source;
+      baseSel.title=src==='song'?'来自歌曲数据':(src==='detected'?'已自动测调，可手动微调':(src==='manual'?'已手动标注':'未标注时仅按相对半音变调'));
+    }
+    const detectBtn=$('ml-audio-detect-key');
+    if(detectBtn){
+      const detecting=!!(_mpDetectingKeySongId&&song.id&&_mpDetectingKeySongId===song.id);
+      detectBtn.disabled=!song.id||!_mpAudio?.src||detecting;
+      detectBtn.textContent=detecting?'测调中…':'测调';
+      detectBtn.classList.toggle('is-loading',detecting);
+    }
+    const syncBtn=$('ml-audio-transpose-sync');
+    if(syncBtn){
+      const syncSemi=(audioBaseKey&&_activeDetailKey&&typeof _mpCalcAudioSyncSemitones==='function')?_mpCalcAudioSyncSemitones(audioBaseKey,_activeDetailKey):null;
+      const canSync=!!(_activeDetailSongId&&song.id===_activeDetailSongId&&_activeDetailKey&&audioBaseKey&&syncSemi!==null&&syncSemi!==trans);
+      syncBtn.hidden=!canSync;
+      if(canSync){
+        syncBtn.textContent='同步 '+_activeDetailKey+'调';
+        syncBtn.title=`按音频原调 ${audioBaseKey} 同步至当前歌谱调性（${_activeDetailKey}，${_mpPitchText(syncSemi)} 半音）`;
+      }
+    }
     const bpm=parseInt(song.bpm,10);
     set('ml-audio-tempo-value',bpm?`${Math.round(bpm*speed)} bpm`:'— bpm');
     const transRow=document.querySelector('#ml-audio-panel .ml-audio-panel-row[data-control="transpose"]');
@@ -12031,6 +14463,221 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
     }catch(err){
       try{ console.warn('[musiclib] CORS audio check failed',err); }catch(_){}
       return false;
+    }
+  }
+  function _mpFftRadix2(re,im){
+    const n=re.length;
+    for(let i=1,j=0;i<n;i++){
+      let bit=n>>1;
+      for(;j&bit;bit>>=1) j^=bit;
+      j^=bit;
+      if(i<j){
+        const tr=re[i];re[i]=re[j];re[j]=tr;
+        const ti=im[i];im[i]=im[j];im[j]=ti;
+      }
+    }
+    for(let len=2;len<=n;len<<=1){
+      const ang=(-2*Math.PI)/len;
+      const wlenRe=Math.cos(ang),wlenIm=Math.sin(ang);
+      const half=len>>1;
+      for(let i=0;i<n;i+=len){
+        let wRe=1,wIm=0;
+        for(let j=0;j<half;j++){
+          const uRe=re[i+j],uIm=im[i+j];
+          const vRe=re[i+j+half]*wRe-im[i+j+half]*wIm;
+          const vIm=re[i+j+half]*wIm+im[i+j+half]*wRe;
+          re[i+j]=uRe+vRe;im[i+j]=uIm+vIm;
+          re[i+j+half]=uRe-vRe;im[i+j+half]=uIm-vIm;
+          const nextRe=wRe*wlenRe-wIm*wlenIm;
+          wIm=wRe*wlenIm+wIm*wlenRe;
+          wRe=nextRe;
+        }
+      }
+    }
+  }
+  function _mpAnalyzeKeyFromSamples(samples,sampleRate,hintOrigKey){
+    if(!samples||!samples.length||!(sampleRate>0)) return null;
+    const total=samples.length;
+    const dur=total/sampleRate;
+    const startSec=dur>25?Math.min(15,dur*0.12):0;
+    const endSec=Math.min(dur,startSec+60);
+    const startIdx=Math.max(0,Math.floor(startSec*sampleRate));
+    const endIdx=Math.min(total,Math.floor(endSec*sampleRate));
+    const dec=Math.max(1,Math.floor(sampleRate/11025));
+    const effRate=sampleRate/dec;
+    const dsLen=Math.floor((endIdx-startIdx)/dec);
+    const N=4096;
+    if(dsLen<N) return null;
+    const ds=new Float32Array(dsLen);
+    for(let i=0;i<dsLen;i++){
+      let sum=0;
+      const base=startIdx+i*dec;
+      for(let j=0;j<dec;j++) sum+=samples[base+j];
+      ds[i]=sum/dec;
+    }
+    const hann=new Float32Array(N);
+    for(let i=0;i<N;i++) hann[i]=0.5*(1-Math.cos((2*Math.PI*i)/(N-1)));
+    const re=new Float32Array(N);
+    const im=new Float32Array(N);
+    const maxStart=dsLen-N;
+    const numFrames=Math.min(72,Math.max(1,Math.floor(dsLen/(N/2))));
+    const step=numFrames>1?maxStart/(numFrames-1):0;
+    const chroma=new Float64Array(12);
+    const minBin=Math.max(1,Math.ceil((65*N)/effRate));
+    const maxBin=Math.min((N>>1)-1,Math.floor((2093*N)/effRate));
+    const mags=new Float32Array(maxBin+1);
+    let activeFrames=0;
+    for(let f=0;f<numFrames;f++){
+      const offset=Math.min(maxStart,Math.floor(f*step));
+      let energy=0;
+      for(let i=0;i<N;i++){
+        const v=ds[offset+i];
+        energy+=v*v;
+        re[i]=v*hann[i];
+        im[i]=0;
+      }
+      if(Math.sqrt(energy/N)<0.008) continue;
+      activeFrames++;
+      _mpFftRadix2(re,im);
+      let peak=0;
+      for(let k=minBin;k<=maxBin;k++){
+        const mag=Math.hypot(re[k],im[k]);
+        mags[k]=mag;
+        if(mag>peak) peak=mag;
+      }
+      if(!(peak>0)) continue;
+      for(let k=minBin;k<=maxBin;k++){
+        const rel=mags[k]/peak;
+        if(rel<0.05) continue;
+        const freq=(k*effRate)/N;
+        const midi=69+12*Math.log2(freq/440);
+        const nearest=Math.round(midi);
+        const dist=Math.abs(midi-nearest);
+        const w=Math.exp(-12*dist*dist)*(freq<=500?1.3:1.0);
+        const pc=((nearest%12)+12)%12;
+        chroma[pc]+=rel*w;
+      }
+    }
+    if(activeFrames<2) return null;
+    let totalChroma=0;
+    for(let i=0;i<12;i++) totalChroma+=chroma[i];
+    if(!(totalChroma>0)) return null;
+    const KK_MAJ=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88];
+    const KK_MIN=[6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
+    const MAJOR_NAMES=['C','Db','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+    const MINOR_NAMES=['Cm','C#m','Dm','Ebm','Em','Fm','F#m','Gm','G#m','Am','Bbm','Bm'];
+    let cMean=0;
+    for(let i=0;i<12;i++) cMean+=chroma[i]/12;
+    let cDen=0;
+    for(let i=0;i<12;i++){ const d=chroma[i]-cMean; cDen+=d*d; }
+    if(!(cDen>0)) return null;
+    const corr=(profile,root)=>{
+      let pMean=0;
+      for(let i=0;i<12;i++) pMean+=profile[i]/12;
+      let num=0,pDen=0;
+      for(let i=0;i<12;i++){
+        const dc=chroma[i]-cMean;
+        const dp=profile[(i-root+12)%12]-pMean;
+        num+=dc*dp;
+        pDen+=dp*dp;
+      }
+      return pDen>0?num/Math.sqrt(cDen*pDen):0;
+    };
+    const candidates=[];
+    for(let r=0;r<12;r++){
+      candidates.push({root:r,minor:false,majorRoot:r,name:MAJOR_NAMES[r],score:corr(KK_MAJ,r)});
+      candidates.push({root:r,minor:true,majorRoot:(r+3)%12,name:MINOR_NAMES[r],score:corr(KK_MIN,r)});
+    }
+    candidates.sort((a,b)=>b.score-a.score);
+    const hintNorm=_mpNormalizeKeyName(hintOrigKey);
+    const hintParts=hintNorm?parseKeyName(hintNorm):null;
+    const hintRootIdx=hintParts?NOTE_MAP[hintParts.root]:undefined;
+    const hintMinor=hintParts?/^m(?!aj)/i.test(hintParts.suf):false;
+    if(candidates.length>=2&&candidates[0].majorRoot===candidates[1].majorRoot&&candidates[0].score-candidates[1].score<0.08){
+      if(hintNorm){
+        if(candidates[1].minor===hintMinor&&candidates[0].minor!==hintMinor){
+          const tmp=candidates[0];candidates[0]=candidates[1];candidates[1]=tmp;
+        }
+      }else if(candidates[0].score-candidates[1].score<0.04&&!candidates[1].minor&&candidates[0].minor){
+        const tmp=candidates[0];candidates[0]=candidates[1];candidates[1]=tmp;
+      }
+    }
+    let key=candidates[0].name;
+    if(hintNorm&&hintRootIdx===candidates[0].root&&hintMinor===candidates[0].minor){
+      key=hintNorm;
+    }
+    const altKey=candidates[1]?candidates[1].name:'';
+    const scoreGap=candidates[1]?(candidates[0].score-candidates[1].score):1;
+    return {
+      key,
+      altKey,
+      score:candidates[0].score,
+      scoreGap,
+      confidence:Math.max(0,Math.min(1,candidates[0].score))
+    };
+  }
+  async function _mpDetectCurrentSongKey(){
+    if(_mpDetectingKeySongId) return null;
+    const song=_mpSongs[_mpIdx]||_mpCurrentSong;
+    const src=_mpAudio?.currentSrc||_mpAudio?.src||'';
+    if(!song?.id||!src){
+      showToast('请先打开一首可播放的音频');
+      return null;
+    }
+    const readable=await _mpCanReadCurrentAudio();
+    if(!readable){
+      showToast('当前音频受跨域限制，请手动选择音频原调');
+      return null;
+    }
+    const targetSongId=song.id;
+    _mpDetectingKeySongId=targetSongId;
+    _mpSetPitchUi(_mpPitchSemi,_mpPitchMode);
+    let ctx=null;
+    try{
+      const srcUrl=new URL(src,location.href);
+      const isSameOrigin=srcUrl.origin===location.origin;
+      const resp=await fetch(srcUrl.href,{
+        mode:isSameOrigin?'same-origin':'cors',
+        credentials:isSameOrigin?'same-origin':'omit'
+      });
+      if(!resp.ok) throw new Error('HTTP '+resp.status);
+      const arrayBuf=await resp.arrayBuffer();
+      const AC=window.AudioContext||window.webkitAudioContext;
+      if(!AC){
+        showToast('当前浏览器不支持音频分析，请手动选择音频原调');
+        return null;
+      }
+      ctx=new AC();
+      const audioBuf=await ctx.decodeAudioData(arrayBuf.slice(0));
+      const chCount=audioBuf.numberOfChannels||1;
+      const len=audioBuf.length||0;
+      const mono=new Float32Array(len);
+      for(let c=0;c<chCount;c++){
+        const ch=audioBuf.getChannelData(c);
+        for(let i=0;i<len;i++) mono[i]+=ch[i]/chCount;
+      }
+      const res=_mpAnalyzeKeyFromSamples(mono,audioBuf.sampleRate,song.origKey);
+      if(!res||!res.key){
+        showToast('未能识别稳定调性，请手动选择音频原调');
+        return null;
+      }
+      _mpDetectingKeySongId='';
+      _mpSetSongAudioKey(targetSongId,res.key,'detected');
+      const altHint=(res.altKey&&res.scoreGap<0.08)?`（次选 ${res.altKey}，可手动微调）`:'';
+      showToast(`已识别音频原调：${res.key}${altHint}`);
+      return res;
+    }catch(err){
+      try{ console.warn('[musiclib] audio key detection failed',err); }catch(_){}
+      showToast('音频测调失败，请手动选择音频原调');
+      return null;
+    }finally{
+      if(ctx&&typeof ctx.close==='function'){
+        try{ await ctx.close(); }catch(_){}
+      }
+      if(_mpDetectingKeySongId===targetSongId){
+        _mpDetectingKeySongId='';
+        _mpSetPitchUi(_mpPitchSemi,_mpPitchMode);
+      }
     }
   }
   function _mpCreateSoundTouchNode(ctx){
@@ -12181,8 +14828,10 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
   }
   function _mpSetSpeed(value,save=true){
     _mpSpeed=_mpClampSpeed(value);
+    _mpLastUserSpeedAt=Date.now();
+    _mpLastUserSpeedVal=_mpSpeed;
     if(save){
-      const song=_mpSongs[_mpIdx];
+      const song=_mpSongs[_mpIdx]||_mpCurrentSong;
       _mpSaveSongPitch(song&&song.id,_mpPitchSemi);
     }
     _mpApplyPitch();
@@ -12886,7 +15535,7 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
     for(const sec of (song&&song.sections)||[]){
       if(sec&&sec.title) push(sec.title);
       for(const row of (sec&&sec.lines)||[]){
-        const segs=Array.isArray(row)?row:((row&&row.line)||[]);
+        const segs=choralPrimaryLyricSegs(row);
         const primary=[];
         const secondary=[];
         for(const seg of segs){
@@ -13021,10 +15670,29 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
   }
   function _mpSyncPanelTime(){
     const time=$('ml-audio-panel-time');
-    if(!time) return;
     const cur=_mpAudio?(_mpAudio.currentTime||0):0;
     const dur=_mpAudio?(_mpAudio.duration||0):0;
-    time.textContent=`${_mpFmt(cur)} / ${_mpFmt(dur)}`;
+    const text=`${_mpFmt(cur)} / ${_mpFmt(dur)}`;
+    if(time) time.textContent=text;
+    const scrubTime=$('ml-audio-panel-scrub-time');
+    if(scrubTime) scrubTime.textContent=text;
+    const seek=$('ml-audio-panel-seek');
+    if(seek){
+      const hasDur=isFinite(dur)&&dur>0;
+      seek.disabled=!hasDur;
+      if(!seek.matches(':active')) seek.value=hasDur?String(Math.round((Math.max(0,Math.min(dur,cur))/dur)*1000)):'0';
+    }
+    const ab=$('ml-audio-panel-ab-range');
+    if(ab){
+      const hasAb=_mpAbLoop&&_mpLoopIsValid()&&isFinite(dur)&&dur>0;
+      ab.hidden=!hasAb;
+      if(hasAb){
+        const a=Math.max(0,Math.min(100,(_mpLoopA/dur)*100));
+        const b=Math.max(a,Math.min(100,(_mpLoopB/dur)*100));
+        ab.style.left=a.toFixed(2)+'%';
+        ab.style.width=Math.max(1,b-a).toFixed(2)+'%';
+      }
+    }
   }
   function _mpLoopIsValid(){
     return Number.isFinite(_mpLoopA)&&Number.isFinite(_mpLoopB)&&_mpLoopB>_mpLoopA;
@@ -13052,9 +15720,14 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
       main.innerHTML=playing?icon('pause',21):icon('play',21);
       main.classList.toggle('is-playing',playing);
     }
+    const titleEl=$('ml-audio-panel-song-title');
+    if(titleEl){
+      const curSong=_mpSongs[_mpIdx]||_mpCurrentSong;
+      titleEl.textContent=has&&curSong?(curSong.title||'未命名诗歌'):'未加载音频';
+    }
     if(status){
-      const mode=_mpPitchMode==='pro'?'SoundTouch active':(_mpPitchMode==='loading'?'Starting processor...':(_mpPitchMode==='limited'?'Processor unavailable':'Start media...'));
-      status.textContent=has ? mode : 'Start media...';
+      const mode=_mpPitchMode==='pro'?'SoundTouch 独立变调已启用':(_mpPitchMode==='loading'?'正在启动变调引擎…':(_mpPitchMode==='limited'?'独立变调不可用（原生播放）':(playing?'原声播放中':'已暂停')));
+      status.textContent=has ? mode : '未加载音频';
     }
     const loopBtn=$('ml-audio-loop-toggle');
     if(loopBtn){
@@ -13071,6 +15744,14 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
     _mpSyncPanelTime();
     const loopRow=document.querySelector('#ml-audio-panel .ml-audio-panel-row[data-control="loop"]');
     if(loopRow) loopRow.classList.toggle('is-active',!!_mpAbLoop);
+    const detectBtn=$('ml-audio-detect-key');
+    if(detectBtn){
+      const curSong=_mpSongs[_mpIdx]||_mpCurrentSong;
+      const detecting=!!(typeof _mpDetectingKeySongId==='string'&&_mpDetectingKeySongId&&curSong?.id===_mpDetectingKeySongId);
+      detectBtn.disabled=!curSong?.id||!has||detecting;
+      detectBtn.textContent=detecting?'测调中…':'测调';
+      detectBtn.classList.toggle('is-loading',detecting);
+    }
   }
   function _mpSetPanelOpen(open){
     _mpPanelOpen=!!open;
@@ -13198,7 +15879,7 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
     _mpSpeed=1;
     _mpPitchMode='off';
     _mpClearAbLoop();
-    const song=_mpSongs[_mpIdx];
+    const song=_mpSongs[_mpIdx]||_mpCurrentSong;
     _mpSaveSongPitch(song&&song.id,0);
     _mpApplyPitch();
     showToast('练习设置已全部重置');
@@ -13285,6 +15966,10 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
   function _mpSyncPlaybackRate(){
     if(!_mpAudio)return;
     const rate=_mpClampSpeed(_mpAudio.playbackRate);
+    if(typeof _mpLastUserSpeedAt==='number'&&_mpLastUserSpeedAt&&Date.now()-_mpLastUserSpeedAt<600&&Math.abs(rate-_mpLastUserSpeedVal)>0.01&&(typeof _mpLastRateWarnAt!=='number'||Date.now()-_mpLastRateWarnAt>30000)){
+      _mpLastRateWarnAt=Date.now();
+      showToast('检测到浏览器倍速扩展正在覆盖播放速度，请将本站加入插件排除列表');
+    }
     if(Math.abs(rate-_mpSpeed)>.001){_mpSpeed=rate;_mpApplyPitch();}
     _mpSyncMediaSession();
   }
@@ -13513,6 +16198,27 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
     $('ml-audio-panel-prev')?.addEventListener('click',()=>_mpPlayIdx(_mpIdx-1,true));
     $('ml-audio-panel-back')?.addEventListener('click',()=>{ if(_mpAudio?.src) _mpAudio.currentTime=Math.max(0,(_mpAudio.currentTime||0)-5); });
     $('ml-audio-panel-forward')?.addEventListener('click',()=>{ if(_mpAudio?.src) _mpAudio.currentTime=Math.min(_mpAudio.duration||1e9,(_mpAudio.currentTime||0)+5); });
+    $('ml-audio-panel-next')?.addEventListener('click',()=>_mpPlayIdx(_mpNextIdxFrom(_mpIdx),true));
+    $('ml-audio-panel-seek')?.addEventListener('input',e=>{
+      const dur=_mpAudio?.duration;
+      if(!_mpAudio?.src||!isFinite(dur)||dur<=0) return;
+      _mpAudio.currentTime=(Math.max(0,Math.min(1000,Number(e.target.value)||0))/1000)*dur;
+      _mpSyncPanelTime();
+    });
+    $('ml-audio-transpose-sync')?.addEventListener('click',()=>{
+      const song=_mpSongs[_mpIdx]||_mpCurrentSong;
+      const audioBaseKey=_mpGetSongAudioKey(song).key;
+      if(!song||!audioBaseKey||!_activeDetailKey) return;
+      const st=_mpCalcAudioSyncSemitones(audioBaseKey,_activeDetailKey);
+      if(st===null) return;
+      _mpSetPitch(st,true);
+    });
+    $('ml-audio-base-key')?.addEventListener('change',e=>{
+      const song=_mpSongs[_mpIdx]||_mpCurrentSong;
+      if(!song?.id) return;
+      _mpSetSongAudioKey(song.id,e.target.value,'manual');
+    });
+    $('ml-audio-detect-key')?.addEventListener('click',()=>{ void _mpDetectCurrentSongKey(); });
     $('ml-audio-panel-help')?.addEventListener('click',()=>showToastAction('熄屏中断后请保存诊断','保存播放诊断',_mpSavePlaybackReport,12000));
     $('ml-audio-transpose-down')?.addEventListener('click',()=>_mpNudgePitch(-1));
     $('ml-audio-transpose-up')?.addEventListener('click',()=>_mpNudgePitch(1));
@@ -13788,7 +16494,8 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
     const da=$('ml-player-dock-artist'); if(da) da.textContent=s.artist||'';
     const nt=$('ml-nowbar-title'); if(nt) nt.textContent=s.title||'';
     const na=$('ml-nowbar-artist'); if(na) na.textContent=s.artist||s.source||'诗歌';
-    const xk=$('ml-player-key'); if(xk) xk.textContent='调: '+(s.origKey||'—');
+    if(typeof _mpSyncPlayerKeyBadge==='function') _mpSyncPlayerKeyBadge(s);
+    else{ const xk=$('ml-player-key'); if(xk) xk.textContent='调: '+(s.origKey||'—'); }
     const xb=$('ml-player-bpm'); if(xb) xb.textContent='速度: '+(s.bpm||'—');
     const xnt=$('ml-player-now-title'); if(xnt) xnt.textContent=s.title||'正在播放';
     const xns=$('ml-player-now-sub'); if(xns) xns.textContent=s.artist||s.source||'诗歌';
@@ -14062,22 +16769,48 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
     if(heading)window.gsap.fromTo(heading,{opacity:0,y:5},{opacity:1,y:0,duration:.16,ease:'power2.out',clearProps:'opacity,transform',overwrite:'auto'});
   }
   function fxAttachPressFeedback(){
-    if(!window.gsap)return;
-    const SELECTOR='.ml-song-card,.ml-wp-card,.ml-compact-row,.sw-kb,.ml-view-mode button,.sw-tog,.ml-filter-chip,.ml-card-play';
+    /* Compositor-first tactile feedback via pointerdown/up class + CSS `scale`:
+       immediate visual response without blocking clicks or mutating inline transitions. */
+    const SELECTOR=[
+      '.ml-practice-chip','.ml-detail-action','#ml-back','.ml-practice-player-entry',
+      '.sw-kb','.sw-tog','.sw-ico-btn','.sw-ink-mini',
+      '.ml-view-mode button','.ml-staff-button',
+      '.ml-fp-chip','.ml-filter-chip','#ml-filter-open','#ml-filter-search-clear',
+      '.ml-side-link','.ml-nav-icon-btn','.ml-weather-pill','#ml-bottom-nav .ml-bottom-link',
+      '.ml-wp-action','.ml-shelf-more','.ml-card-play',
+      '.ml-met-toggle','.ml-met-btn','.ml-met-pop-x',
+      '.ml-tools-button','.ml-tools-icon-button','.ml-tools-example','.ml-tools-card',
+      '.ml-song-card','.ml-wp-card','.ml-compact-row','.ml-category-card'
+    ].join(',');
     root.addEventListener('pointerdown',e=>{
-      if(!fxReady())return;
-      const t=e.target.closest?e.target.closest(SELECTOR):null;
-      if(!t)return;
-      const prevTransition=t.style.transition;
-      t.style.transition='none';
-      window.gsap.to(t,{scale:.965,duration:.13,ease:'power2.out',overwrite:'auto'});
-      const release=()=>{
-        window.gsap.to(t,{scale:1,duration:.35,ease:'back.out(2.2)',overwrite:'auto',clearProps:'scale',
-          onComplete:()=>{t.style.transition=prevTransition;}});
+      if(e.pointerType==='mouse'&&e.button!==0)return;
+      const t=e.target&&e.target.closest?e.target.closest(SELECTOR):null;
+      if(!t||t.disabled||t.getAttribute('aria-disabled')==='true')return;
+      clearTimeout(t._mlPressTimer);
+      clearTimeout(t._mlPressSafety);
+      const downAt=performance.now();
+      t.classList.add('ml-pressing');
+      let settled=false;
+      const cleanup=(immediate)=>{
+        if(settled)return;
+        settled=true;
+        t.removeEventListener('pointerup',onUp);
+        t.removeEventListener('pointercancel',onCancel);
+        t.removeEventListener('pointerleave',onCancel);
+        clearTimeout(t._mlPressSafety);
+        const holdMs=immediate?0:Math.max(0,75-(performance.now()-downAt));
+        if(holdMs<=4){
+          t.classList.remove('ml-pressing');
+        }else{
+          t._mlPressTimer=setTimeout(()=>t.classList.remove('ml-pressing'),holdMs);
+        }
       };
-      t.addEventListener('pointerup',release,{once:true});
-      t.addEventListener('pointercancel',release,{once:true});
-      t.addEventListener('pointerleave',release,{once:true});
+      const onUp=()=>cleanup(false);
+      const onCancel=()=>cleanup(true);
+      t.addEventListener('pointerup',onUp,{passive:true});
+      t.addEventListener('pointercancel',onCancel,{passive:true});
+      t.addEventListener('pointerleave',onCancel,{passive:true});
+      t._mlPressSafety=setTimeout(()=>cleanup(true),650);
     },{passive:true});
   }
 
@@ -14125,6 +16858,8 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
     const scoreImages=normalizeScoreImages(s);
     const hasImageScore=scoreImages.length>0;
     let curKey=songState.lastKey||s.origKey||'C';
+    _activeDetailKey=curKey;
+    if(_mpPanelOpen&&_mpCurrentSong&&_mpCurrentSong.id===s.id)_mpSetPitchUi(_mpPitchSemi,_mpPitchMode);
     let preferFlat=needFlat(parseKeyName(curKey).root,parseKeyName(curKey).suf);
 
     const wrap=document.createElement('div');wrap.className='sw-wrap';
@@ -14183,7 +16918,7 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
     const practiceRow=document.createElement('div');
     practiceRow.className='ml-practice-row';
     practiceRow.innerHTML=`
-      <button type="button" class="ml-practice-chip is-primary" data-act="key" aria-label="移调面板">
+      <button type="button" class="ml-practice-chip" data-act="key" ${hasRenderedScore?'':'disabled'} aria-label="移调面板">
         ${icon('arrowLeftRight',15)}<span>移调</span>
       </button>
       <button type="button" class="ml-practice-chip" data-act="tempo" ${hasSongAudio(s)?'':'disabled'} aria-label="音频变调与变速">
@@ -14196,14 +16931,22 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
       ${ML_EMBED?'':`<button type="button" class="ml-practice-chip" data-act="tools" aria-label="打开工具箱" aria-haspopup="dialog">
         ${icon('tools',15)}<span data-i18n="nav.tools">工具箱</span>
       </button>`}`;
+    function syncKeyChip(){
+      const chip=practiceRow.querySelector('[data-act="key"]');
+      if(!chip) return;
+      const expanded=panel.classList.contains('ml-structured-only')
+        ?panel.classList.contains('show-key-controls')
+        :togBtn.classList.contains('on');
+      chip.classList.toggle('is-on',expanded);
+      chip.classList.toggle('is-shifted',hasRenderedScore&&curKey!==(s.origKey||'C'));
+      chip.setAttribute('aria-expanded',String(expanded));
+    }
     practiceRow.querySelector('[data-act="tools"]')?.addEventListener('click',e=>{
       _toolsController?.open(e.currentTarget);
     });
-    practiceRow.querySelector('[data-act="key"]')?.addEventListener('click',e=>{
+    practiceRow.querySelector('[data-act="key"]')?.addEventListener('click',()=>{
       togBtn.click();
-      const expanded=togBtn.classList.contains('on');
-      e.currentTarget.classList.toggle('is-on',expanded);
-      e.currentTarget.setAttribute('aria-expanded',String(expanded));
+      syncKeyChip();
     });
     practiceRow.querySelector('[data-act="tempo"]')?.addEventListener('click',()=>{
       if(!_mpCurrentSong||!hasSongAudio(_mpCurrentSong)) return;
@@ -14244,21 +16987,41 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
     const slabel=document.createElement('div');slabel.className='sw-slabel';slabel.textContent='目标调';
     const quickKeys=document.createElement('div');quickKeys.className='sw-kg sw-key-actions';
     ksDiv.appendChild(slabel);ksDiv.appendChild(quickKeys);ksDiv.appendChild(kg);
+    const keyDrawer=document.createElement('div');keyDrawer.className='sw-key-drawer';
+    const keyDrawerInner=document.createElement('div');keyDrawerInner.className='sw-key-drawer-inner';
+    keyDrawerInner.appendChild(ksDiv);keyDrawerInner.appendChild(capoEl);
+    keyDrawer.appendChild(keyDrawerInner);
     const panelInner=document.createElement('div');panelInner.className='sw-panel-inner';
-    panelInner.appendChild(ksDiv);panelInner.appendChild(capoEl);panelInner.appendChild(lbDiv);
+    panelInner.appendChild(keyDrawer);panelInner.appendChild(lbDiv);
     const panel=document.createElement('div');panel.className='sw-panel';panel.appendChild(panelInner);wrap.appendChild(panel);
-    // 没有原图时直接显示交互谱；「移调」只开合调性设置，歌谱始终保留。
-    if(hasRenderedScore&&!hasImageScore) panel.classList.add('open','ml-structured-only');
+    // 没有原图时直接显示交互谱；带原图但已移调时也保持打开，折叠仅收起调性键盘。
+    if(hasRenderedScore&&(!hasImageScore||curKey!==(s.origKey||'C'))){
+      panel.classList.add('open','ml-structured-only');
+      try{keyDrawer.inert=true;}catch(_){}
+      keyDrawer.setAttribute('aria-hidden','true');
+    }
+    syncKeyChip();
 
     const canStaff=window.CECP_MUSICLIB_CONFIG?.canStaff!==false && Array.isArray(s.sections) && s.sections.some(section=>Array.isArray(section.lines)&&section.lines.length);
     let staffOn=false,staffController=null,staffToken=0,staffDisposed=false,staffRenderPending=null;
-    let staffBar,staffPanel,staffSimple,staffButton,staffWarnBtn;
+    let staffBar,staffPanel,staffSimple,staffButton,staffLayoutBtn,staffWarnBtn;
     /* 坏小节角标：**默认关**。它是修谱用的提示，不是给唱的人看的。
        选择记在 localStorage，跨歌跨会话保留。 */
     const STAFF_WARN_KEY='cecp:musiclib:staff-warn:v1';
     let staffWarnOn=false;
     try{staffWarnOn=localStorage.getItem(STAFF_WARN_KEY)==='1';}catch(_){}
+    const STAFF_LAYOUT_KEY='cecp:musiclib:staff-layout:v1';
+    let staffLayout='condensed';
+    try{if(localStorage.getItem(STAFF_LAYOUT_KEY)==='open')staffLayout='open';}catch(_){}
 
+    function syncStaffLayoutBtn(){
+      if(!staffLayoutBtn)return;
+      let isMp=false;
+      try{isMp=!!(staffController&&staffController.isMultiPart&&staffController.isMultiPart());}catch(_){}
+      staffLayoutBtn.hidden=!(staffOn&&isMp);
+      staffLayoutBtn.textContent=staffLayout==='condensed'?'合谱（司琴）':'分谱（声部）';
+      staffLayoutBtn.setAttribute('aria-pressed',String(staffLayout==='open'));
+    }
     function syncStaffWarnBtn(){
       if(!staffWarnBtn)return;
       let n=0;
@@ -14273,6 +17036,7 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
       if(staffPanel)staffPanel.hidden=!staffOn;
       if(staffSimple)staffSimple.setAttribute('aria-pressed',String(!staffOn));
       if(staffButton)staffButton.setAttribute('aria-pressed',String(staffOn));
+      syncStaffLayoutBtn();
       syncStaffWarnBtn();
     }
     function restoreSimple(){
@@ -14290,7 +17054,7 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
         if(token!==staffToken||staffDisposed||!staffOn)return;
         if(!staffController)staffController=view.create(staffPanel,{base:staffAssetBase,onError:()=>restoreSimple()});
         /* preferFlat 必须传：五线谱和弦要与简谱逐字一致，而简谱用的就是它（renderScore 里 useFlat=preferFlat） */
-        await staffController.render(s,curKey,{chordFlat:preferFlat});
+        await staffController.render(s,curKey,{chordFlat:preferFlat,layout:staffLayout});
         try{staffController.setWarnings(staffWarnOn);}catch(_){}
         if(token===staffToken&&!staffDisposed)syncStaffVisibility();
       }catch(error){if(token===staffToken&&!staffDisposed){restoreSimple();console.warn('Staff view unavailable',error);}}
@@ -14299,6 +17063,10 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
       staffBar=document.createElement('div');staffBar.className='ml-staff-bar';
       staffSimple=document.createElement('button');staffSimple.className='ml-staff-button';staffSimple.type='button';staffSimple.textContent='简谱';
       staffButton=document.createElement('button');staffButton.className='ml-staff-button';staffButton.type='button';staffButton.textContent='五线谱';
+      staffLayoutBtn=document.createElement('button');
+      staffLayoutBtn.className='ml-staff-button ml-staff-layout-toggle';
+      staffLayoutBtn.type='button';staffLayoutBtn.hidden=true;
+      staffLayoutBtn.title='切换司琴合谱（SA+TB 大谱表）或声部分谱显示';
       staffPanel=document.createElement('div');
       /* sw-lb-zoomable 是白拿的全屏放大：CECP-SCORE-ZOOM 是文档级点击监听 + innerHTML 克隆，
          SVG 克隆没问题。窄屏上版面 1100px 缩到 ~390px 面板（0.35 倍），不给放大看不清。
@@ -14311,9 +17079,15 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
       staffWarnBtn.className='ml-staff-button ml-staff-warn-toggle';
       staffWarnBtn.type='button';staffWarnBtn.hidden=true;
       staffWarnBtn.title='标出拍数与拍号对不上的小节（修谱用）';
-      staffBar.append(staffSimple,staffButton,staffWarnBtn);panel.append(staffBar,staffPanel);
+      staffBar.append(staffSimple,staffButton,staffLayoutBtn,staffWarnBtn);panel.append(staffBar,staffPanel);
       staffSimple.addEventListener('click',restoreSimple);
       staffButton.addEventListener('click',()=>{staffOn=true;syncStaffVisibility();renderStaff();});
+      staffLayoutBtn.addEventListener('click',()=>{
+        staffLayout=(staffLayout==='condensed')?'open':'condensed';
+        try{localStorage.setItem(STAFF_LAYOUT_KEY,staffLayout);}catch(_){}
+        syncStaffLayoutBtn();
+        renderStaff();
+      });
       staffWarnBtn.addEventListener('click',()=>{
         staffWarnOn=!staffWarnOn;
         try{localStorage.setItem(STAFF_WARN_KEY,staffWarnOn?'1':'0');}catch(_){}
@@ -14370,6 +17144,13 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
         modeBtns[k].classList.toggle('on',k===m);
         modeBtns[k].setAttribute('aria-pressed',String(k===m));
       });
+      if(m==='side'&&hasRenderedScore&&!panel.classList.contains('open')){
+        panel.classList.add('open','ml-structured-only');
+        try{keyDrawer.inert=true;}catch(_){}
+        keyDrawer.setAttribute('aria-hidden','true');
+        if(!scoreBuilt){renderScore({skipFit:true});inkCtl.attach();}
+        syncKeyChip();
+      }
       if(persist){try{localStorage.setItem(VIEW_MODE_KEY,m);}catch(_){}}
       try{scheduleFitRows();}catch(_){}
     }
@@ -14417,6 +17198,7 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
     /* v2「压紧+拉宽」用的两个上限，见下面 fitRows 里的注释 */
     const STRETCH_MAX=1.6;         // 行最多拉到自然宽的 1.6 倍(再宽音符就散成一盘沙)
     const STRETCH_RATIO=0.45;      // 拉宽时的短行门槛：不到目标宽 45% 的行保持左对齐(尾句不跟着拉)
+    const SHORT_MAX_SCALE=3.25;    // 短歌最大缩放倍数（相对于 2000 宽度），防止超短歌字体过大
     const ensureScorePageCss=()=>{
       if(document.getElementById('ml-a4-page-css'))return;
       const st=document.createElement('style');
@@ -14467,14 +17249,9 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
         '#music-library .sw-page .sw-lb.sw-a4-tight .sw-lsec-name{margin-bottom:4px;}',
         '#music-library .sw-page .sw-lb.sw-a4-tight .prev-row.has-volta{--volta-rail:6px;}',
         '#music-library .sw-page .sw-lb.sw-a4-tight .prev-row{margin-bottom:3px;padding-bottom:0;}',
-        '#music-library .sw-page .sw-lb.sw-a4-tight .sw-lline{margin-bottom:3px;}',
         '#music-library .sw-page .sw-lb.sw-a4-tight .strict-label-row{height:0;margin:0;overflow:visible;}',
         '#music-library .sw-page .sw-lb.sw-a4-tight .strict-label-row:has(.sec-label-jump){height:16px;margin-bottom:2px;}',
-        '#music-library .sw-page .sw-lb.sw-a4-tight .jp-plain-bot,#music-library .sw-page .sw-lb.sw-a4-tight .jp-bar-bot{height:8px !important;}',
-        '#music-library .sw-page .sw-lb.sw-a4-tight .jp-plain-top,#music-library .sw-page .sw-lb.sw-a4-tight .jp-bar-top{height:8px !important;}',
-        '#music-library .sw-page .sw-lb.sw-a4-tight .prev-seg.p-slot{margin:0 1px;min-width:17.2px;}',
-        '#music-library .sw-page .sw-lb.sw-a4-tight .prev-seg.p-barslot{margin:0 2px;}',
-        '#music-library .sw-page .sw-lb.sw-a4-tight .prev-seg.p-slot:has(.jp-aug){margin-right:8px;}'
+        '#music-library .sw-page .sw-lb.sw-a4-tight .jp-plain-top,#music-library .sw-page .sw-lb.sw-a4-tight .jp-bar-top{height:8px !important;}'
       ].join('')+chip;
       document.head.appendChild(st);
     };
@@ -14538,7 +17315,7 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
        ⚠️ 且必须排在 measureNaturalScore() 之后 —— 那时 lbDiv 才被撑到自然宽，
           在那之前行还被容器挤着，量到的音位坐标是压扁的([[strict-arc-fit-order]])。
        返回重排后的内容高度(弧线会给和弦加 marginBottom，行会变高)。 */
-    const relayoutRowExtras=()=>{
+    const relayoutRowExtras=(choralTargetW)=>{
       if(s.align==='strict'){
         lbDiv.querySelectorAll('.sw-lrow').forEach(connectStrictBeams);
       }else{
@@ -14546,18 +17323,21 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
       }
       layoutStrictArcsAll(lbDiv);
       positionVoltaRails(lbDiv);
+      choralLayoutExtras(lbDiv,choralTargetW>0?{targetWidth:choralTargetW}:undefined);
       return lbDiv.scrollHeight||0;
     };
     /* ═══════════ CECP-A4-PAGE v1 END ═══════════ */
     const resetScoreFit=()=>{
+      choralResetLayout(lbDiv);
       lbDiv.style.transform='';
       lbDiv.style.transformOrigin='';
       lbDiv.style.width='';
       lbDiv.style.marginBottom='';
       lbDiv.style.padding='4px 12px 12px 12px';
       lbDiv.style.boxSizing='border-box';
-      lbDiv.classList.remove('sw-a4-tight');   // v2 压紧幂等：每次 fit 都从松的基线重新判断
+      lbDiv.classList.remove('sw-a4-tight','sw-a4-short-x');   // v2 压紧幂等：每次 fit 都从松的基线重新判断
       secLabelsReset(lbDiv);                   // 段落标记回到作者拖的原始 dx/dy(同上，防补偿量叠加)
+      resetFreeSectionLabels(lbDiv);
       lbDiv.querySelectorAll('.sw-lline').forEach(l=>{l.style.paddingBottom='';});
       const pg=lbDiv.parentElement;
       if(pg&&pg.classList&&pg.classList.contains('sw-page')){pg.style.width='';pg.style.height='';}
@@ -14578,10 +17358,11 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
     const measureNaturalScore=()=>{
       let maxW=0;
       lbDiv.querySelectorAll('.sw-lrow').forEach(row=>{
-        const prevDisplay=row.style.display;
-        row.style.display='inline-flex';
-        if(row.scrollWidth>maxW)maxW=row.scrollWidth;
-        row.style.display=prevDisplay;
+        const prevDisplay=row.style.display,prevW=row.style.width;
+        row.style.display='inline-flex';row.style.width='max-content';
+        const rw=Math.max(row.scrollWidth,row.offsetWidth);
+        if(rw>maxW)maxW=rw;
+        row.style.display=prevDisplay;row.style.width=prevW;
       });
       if(!maxW)return null;
       const naturalWidth=maxW+24;
@@ -14592,6 +17373,37 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
     };
     let _lastFitAt=0;
     let _fitAfterOpen=0;
+    let panelAnimatingOpen=false;
+    let observedWidth=-1;
+    const prefersReducedMotion=()=>{
+      try{return !!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);}catch(_){return false;}
+    };
+    const primePendingScorePage=()=>{
+      const wrapEl=panel.parentElement;
+      let pageW=0;
+      if(wrapEl){
+        const wcs=getComputedStyle(wrapEl);
+        const padL=parseFloat(wcs.paddingLeft)||0,padR=parseFloat(wcs.paddingRight)||0;
+        pageW=wrapEl.clientWidth;
+        panel.style.marginLeft=(-padL)+'px';panel.style.marginRight=(-padR)+'px';
+        panelInner.style.marginLeft=padL+'px';panelInner.style.marginRight=padR+'px';
+      }
+      if(!pageW)pageW=panel.clientWidth||720;
+      const pg=ensureScorePage();
+      pg.style.width=pageW+'px';
+      pg.style.height=(pageW*A4_RATIO)+'px';
+      pg.classList.add('is-fitting');
+    };
+    const finishPanelOpen=()=>{
+      clearTimeout(_fitAfterOpen);
+      _fitAfterOpen=0;
+      panelAnimatingOpen=false;
+      if(!panel.classList.contains('open')||!lbDiv.isConnected)return;
+      if(!scoreBuilt){renderScore({skipFit:true});inkCtl.attach();}
+      if(staffOn){renderStaff();return;}
+      observedWidth=panelInner.clientWidth;
+      scheduleFitRows();
+    };
     const scheduleFitRows=()=>{
       if(!scoreBuilt||staffOn||!panel.classList.contains('open'))return;
       cancelAnimationFrame(fitRaf);
@@ -14600,7 +17412,10 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
         const width=panelInner.clientWidth;
         if(!width)return;
         const signature=width+':'+scoreRevision;
-        if(signature===lastFitSignature)return;
+        if(signature===lastFitSignature){
+          lbDiv.parentElement?.classList?.remove('is-fitting');
+          return;
+        }
         fitRows();
         lastFitSignature=signature;
         _lastFitAt=performance.now();
@@ -14608,22 +17423,52 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
     };
 
     togBtn.addEventListener('click',()=>{
-      const nowOpen=panel.classList.contains('ml-structured-only')
-        ? panel.classList.toggle('show-key-controls')
-        : panel.classList.toggle('open');
-      if(nowOpen&&!scoreBuilt){renderScore();inkCtl.attach();}
-      if(nowOpen&&staffOn)renderStaff();
-      togBtn.classList.toggle('on',nowOpen);
-      /* ⚡ 展开时**不要**立刻排版。
-         一次 fitRows 要 ~230ms（约 5300 次强制布局丈量），塞在这里就正好压在
-         面板 340ms 的滑动上 —— 动画拿不到帧，看起来就是「卡出来的」。
-         改成等面板停稳再排一次：滑动跑在空闲主线程上，排版只做一遍。
-         而且 fillScoreHeight 要用容器高度，动画中途量到的是过渡值，本来就不对。
-         transitionend 兜底用定时器，防止 reduced-motion / 不支持时它不触发。 */
-      clearTimeout(_fitAfterOpen);
-      if(nowOpen){
-        scheduleFitRows();
+      if(panel.classList.contains('ml-structured-only')){
+        const nowOpen=panel.classList.toggle('show-key-controls');
+        try{keyDrawer.inert=!nowOpen;}catch(_){}
+        keyDrawer.setAttribute('aria-hidden',String(!nowOpen));
+        togBtn.classList.toggle('on',nowOpen);
+        if(!nowOpen&&hasImageScore&&curKey===(s.origKey||'C')&&!staffOn&&!scoreModeShell.classList.contains('mode-side')){
+          panelAnimatingOpen=false;
+          panel.classList.remove('open','ml-structured-only','show-key-controls');
+        }else if(nowOpen&&!scoreBuilt){renderScore();inkCtl.attach();}
+        syncKeyChip();
+        return;
       }
+      const willOpen=!panel.classList.contains('open');
+      clearTimeout(_fitAfterOpen);
+      _fitAfterOpen=0;
+      if(willOpen){
+        try{keyDrawer.inert=false;}catch(_){}
+        keyDrawer.setAttribute('aria-hidden','false');
+        const reduced=prefersReducedMotion();
+        if(!reduced&&!staffOn&&(!scoreBuilt||lastFitSignature!==panelInner.clientWidth+':'+scoreRevision)){
+          primePendingScorePage();
+        }
+        if(!scoreBuilt){renderScore({skipFit:true});inkCtl.attach();}
+        panel.classList.add('open');
+        togBtn.classList.add('on');
+        if(reduced){
+          finishPanelOpen();
+        }else{
+          panelAnimatingOpen=true;
+          _fitAfterOpen=setTimeout(finishPanelOpen,310);
+        }
+      }else{
+        panelAnimatingOpen=false;
+        if(curKey!==(s.origKey||'C')||staffOn||scoreModeShell.classList.contains('mode-side')){
+          panel.classList.add('open','ml-structured-only');
+          panel.classList.remove('show-key-controls');
+          try{keyDrawer.inert=true;}catch(_){}
+          keyDrawer.setAttribute('aria-hidden','true');
+          togBtn.classList.remove('on');
+          scheduleFitRows();
+        }else{
+          panel.classList.remove('open');
+          togBtn.classList.remove('on');
+        }
+      }
+      syncKeyChip();
     });
 
     /* 移调后墨迹会按「歌+调」换到新桶，新调是空的。
@@ -14684,6 +17529,9 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
       if(nextKey===curKey)return;
       const prevInkKey=curKey;
       curKey=nextKey;
+      _activeDetailKey=curKey;
+      syncKeyChip();
+      if(_mpPanelOpen&&_mpCurrentSong&&_mpCurrentSong.id===s.id)_mpSetPitchUi(_mpPitchSemi,_mpPitchMode);
       const spelling=parseKeyName(curKey);
       preferFlat=needFlat(spelling.root,spelling.suf);
       setSongState(s.id,{lastKey:curKey});
@@ -15141,16 +17989,30 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
           pages=[staffPanel.querySelector('.ml-staff-page')];
         }else if(hasRenderedScore){
           /* 有结构化谱就一律导出排好的简谱：原图谱自带一套标题/副标题，
-             再叠上导出图自己的标题就会出现两个歌名。移调面板收起时临时展开
-             （关掉过渡、导出后复原），让谱面有真实尺寸可截。 */
-          if(!panelWasOpen){
-            const prevTransition=panel.style.transition;
-            panel.style.transition='none';
-            panel.classList.add('open');
-            restorePanel=()=>{panel.classList.remove('open');void panel.offsetHeight;panel.style.transition=prevTransition;};
-          }
+             再叠上导出图自己的标题就会出现两个歌名。移调面板收起或正处于展开动画时，
+             临时取消过渡并撑开到自然高度（导出后复原），避免截到一半就停住。 */
+          const prevTransition=panel.style.transition;
+          const prevHeight=panel.style.height;
+          const prevMaxHeight=panel.style.maxHeight;
+          const prevOverflow=panel.style.overflow;
+          const prevOpacity=panel.style.opacity;
+          panel.style.transition='none';
+          panel.style.height='auto';
+          panel.style.maxHeight='none';
+          panel.style.overflow='visible';
+          panel.style.opacity='1';
+          if(!panelWasOpen)panel.classList.add('open');
+          restorePanel=()=>{
+            if(!panelWasOpen)panel.classList.remove('open');
+            panel.style.height=prevHeight;
+            panel.style.maxHeight=prevMaxHeight;
+            panel.style.overflow=prevOverflow;
+            panel.style.opacity=prevOpacity;
+            void panel.offsetHeight;
+            panel.style.transition=prevTransition;
+          };
           if(!scoreBuilt){renderScore();inkCtl.attach();}
-          if(!panelWasOpen)fitRows();
+          if(!panelWasOpen||panelAnimatingOpen||!lastFitSignature){clearTimeout(_fitAfterOpen);_fitAfterOpen=0;panelAnimatingOpen=false;fitRows();}
           pages=[ensureScorePage()];
           await waitPaint2();
         }else{
@@ -15293,7 +18155,7 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
           document.querySelector('.ml-met-toggle') 找按钮，假设全页只有一份；
           且「开始」必须仍由用户直接点击触发，那是 iOS 解锁 AudioContext 的时机，
           改成「打开弹窗即自动起拍」会让 iOS 全程静音。 */
-    if(hasRenderedScore){
+    {
       const metPop=document.createElement('div');
       metPop.className='ml-met-pop';metPop.hidden=true;
       const metClose=document.createElement('button');
@@ -15382,16 +18244,43 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
         capoEl.querySelector('.sw-capo-n').textContent=info.capo;
       }
     }
-    function renderScore(){
+    function renderScore(opts){
       scoreBuilt=true;scoreRevision++;
       updateTranspositionInfo();
       const st=calcCapo(curKey,s.origKey||'C').st,useFlat=preferFlat;
       lbDiv.innerHTML='';
-      for(const sec of s.sections||[]){
+      const sections=s.sections||[];
+      for(let secIdx=0;secIdx<sections.length;secIdx++){
+        const sec=sections[secIdx];
         const se=_div('sw-lsec');
         const sn=_div('sw-lsec-name');sn.textContent=sec.name||'';if((sec.name||'').trim()===(s.title||'').trim())sn.style.display='none';se.appendChild(sn);
-        for(const line of sec.lines||[]){
-          const le=_div('sw-lline');const row=_div('sw-lrow prev-row'+((!Array.isArray(line)&&line.b)?' bold':''));
+        const secLines=sec.lines||[];
+        for(let lineIdx=0;lineIdx<secLines.length;lineIdx++){
+          const line=secLines[lineIdx];
+          const le=_div('sw-lline');
+          le.setAttribute('data-sec-idx',String(secIdx));
+          le.setAttribute('data-line-idx',String(lineIdx));
+          if(choralIsMultiPartLine(line)){
+            const chRow=choralBuildLineRow(line,{
+              show:{chord:true,jianpu:true,lyric:true,pinyin:false},
+              bold:!!line.b,st,useFlat,
+              parseJpToken,makeBarline,makeTimeSignature,
+              trChord:(sym,s2,uf)=>trChordEx(sym,s2,uf,trChord),
+              setChordContent:(el,tx)=>setChordContentEx(el,tx,setChordContent),
+              setLyricContent:(el,tx)=>setLyricContentEx(el,tx,setLyricContent),
+              chordChipDecorate,chordFitPrepare,normLyricText,songLyricRows,
+              alignRow:CecpStrictAlign.alignRow,tokenizeN:CecpStrictAlign.tokenizeN,
+              isDualAtom:CecpStrictAlign.isDualAtom,splitChordStack:CecpStrictAlign.splitChordStack,
+              splitTrailingPunct:CecpStrictAlign.splitTrailingPunct
+            });
+            chRow.setAttribute('data-sec-idx',String(secIdx));
+            chRow.setAttribute('data-line-idx',String(lineIdx));
+            le.appendChild(chRow);se.appendChild(le);
+            continue;
+          }
+          const row=_div('sw-lrow prev-row'+((!Array.isArray(line)&&line.b)?' bold':''));
+          row.setAttribute('data-sec-idx',String(secIdx));
+          row.setAttribute('data-line-idx',String(lineIdx));
           const segs=Array.isArray(line)?line:(line.line||[]);
           let voltaWrap=null,voltaWaitEnd=false;
           for(let sgi=0;sgi<segs.length;sgi++){
@@ -15446,13 +18335,29 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
             else if(voltaWrap&&!voltaWaitEnd){row.appendChild(voltaWrap);voltaWrap=null;}
           }
           if(voltaWrap)row.appendChild(voltaWrap);
+          if(!Array.isArray(line)&&line){
+            const firstSlot=row.querySelector('.prev-seg.p-slot,.prev-seg');
+            const nLyCount=firstSlot?firstSlot.querySelectorAll('.p-lyric').length:0;
+            if(Array.isArray(line.lyricPrefix)&&line.lyricPrefix.length){
+              row.insertBefore(choralBuildLyricPrefixCol(line.lyricPrefix,true,nLyCount,!!line.b),row.firstChild);
+            }
+            if(Array.isArray(line.lyricSuffix)&&line.lyricSuffix.length){
+              row.appendChild(choralBuildLyricSuffixCol(line.lyricSuffix,true,nLyCount,!!line.b));
+            }
+            if(line.barNo!=null&&line.barNo!==''){
+              choralAttachBarNo(row,line.barNo);
+            }
+          }
           le.appendChild(row);se.appendChild(le);
         }
         lbDiv.appendChild(se);
       }
+      if(Array.isArray(s.sectionLabels)&&s.sectionLabels.length){
+        attachFreeSectionLabels(lbDiv,s.sectionLabels);
+      }
       lyricHlApply(lbDiv,s.id);
       try{if(canStaff&&staffOn)renderStaff();}catch(_){restoreSimple();}
-      scheduleFitRows();
+      if(!(opts&&opts.skipFit))scheduleFitRows();
     }
     function fitRows(){
       if(canStaff&&staffOn)return;
@@ -15490,8 +18395,9 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
       /* CECP-CHORD-FIT：和弦避让排在 justify 之前 —— 它会给个别列加 padding，
          justify 与 measureNaturalScore 都得把这些 padding 算进行宽里。
          它内部逐行临时 display:inline-flex 量自然宽，所以不受容器挤压影响。 */
-      if(s.align==='strict')layoutStrictChordsAll(lbDiv);
-      if(ML_JUSTIFY_ROWS)justifyScoreRows(lbDiv.querySelectorAll('.sw-lrow'));
+      if(s.align==='strict')layoutStrictChordsAll(lbDiv,{skipTight:ML_JUSTIFY_ROWS});
+      const chMinW=choralMeasureNaturalMaxWidth(lbDiv);
+      if(ML_JUSTIFY_ROWS)justifyScoreRows(lbDiv.querySelectorAll('.sw-lrow'),chMinW?{targetWidth:chMinW}:undefined);
       let natural=measureNaturalScore();     // v2 压紧/拉宽之后会整体换成重新量的一份
       if(!natural)return;
       /* ⚠️ 梁/弧必须排在 measureNaturalScore() 之后：它才把 lbDiv 撑到自然宽度。
@@ -15510,28 +18416,83 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
       const availH2000=Math.max(1,2000*A4_RATIO-headerH2000-footerH2000);
       const rowCount=lbDiv.querySelectorAll('.sw-lrow').length;
       const looseInnerW=Math.max(1,natural.width-24);
-      // Deterministic, viewport-independent short-song check measured BEFORE fillScoreHeight.
-      const unspreadFillAtShort=(natural.height*(1700/looseInnerW))/availH2000;
-      const isShort=rowCount>0&&unspreadFillAtShort<0.72;
-      const sidePad2000=isShort?150:64;
+      const sidePad2000=64;
       const targetContentW=(2000-sidePad2000*2)*pScale;
       const ch=Math.max(1,availH2000*pScale);
+      // Deterministic, viewport-independent short-song check measured BEFORE fillScoreHeight.
+      const unspreadFill=(natural.height*((2000-sidePad2000*2)/looseInnerW))/availH2000;
+      const isShort=rowCount>0&&unspreadFill<0.74;
 
-      if(!isShort&&looseInnerW*ch<natural.height*targetContentW){
+      const hasChoral=!!lbDiv.querySelector('.sw-choral-row');
+      const rowStretchMax=hasChoral?1.9:STRETCH_MAX;
+      if(isShort){
+        if(targetContentW/looseInnerW>SHORT_MAX_SCALE*pScale){
+          const labelMarks=secLabelsSnapshot(lbDiv);
+          const shortTargetW=Math.min((2000-sidePad2000*2)/SHORT_MAX_SCALE,looseInnerW*1.35);
+          if(ML_JUSTIFY_ROWS&&shortTargetW>looseInnerW+1){
+            justifyScoreRowsClear(lbDiv);
+            if(s.align==='strict')layoutStrictChordsAll(lbDiv,{skipTight:ML_JUSTIFY_ROWS});
+            const chMinWShort=Math.max(shortTargetW,choralMeasureNaturalMaxWidth(lbDiv));
+            justifyScoreRows(lbDiv.querySelectorAll('.sw-lrow'),{targetWidth:chMinWShort,ratio:STRETCH_RATIO});
+            if(hasChoral)choralLayoutExtras(lbDiv,{targetWidth:chMinWShort});
+            const shortNat=measureNaturalScore();
+            if(shortNat)natural=shortNat;
+            natural.height=relayoutRowExtras(hasChoral?chMinWShort:0)||natural.height;
+          }
+          secLabelsRestore(labelMarks);
+          natural.height=lbDiv.scrollHeight||natural.height;
+        }else{
+          resolveStrictLabelCollisions(lbDiv);
+          natural.height=lbDiv.scrollHeight||natural.height;
+        }
+      }else if(looseInnerW*ch<natural.height*targetContentW){
         const labelMarks=secLabelsSnapshot(lbDiv);
         lbDiv.classList.add('sw-a4-tight');
         normalizePreviewRowHeights();
-        if(s.align==='strict')layoutStrictChordsAll(lbDiv);
-        if(ML_JUSTIFY_ROWS)justifyScoreRows(lbDiv.querySelectorAll('.sw-lrow'),{ratio:0.45});
+        choralResetLayout(lbDiv);
         const tightNat=measureNaturalScore();
         if(tightNat)natural=tightNat;
         natural.height=relayoutRowExtras()||natural.height;
+        const tightInnerW=Math.max(1,natural.width-24);
+        const targetW=Math.min((natural.height*targetContentW)/ch,tightInnerW*rowStretchMax);
+        if(ML_JUSTIFY_ROWS&&targetW>tightInnerW+1){
+          justifyScoreRowsClear(lbDiv);
+          if(s.align==='strict')layoutStrictChordsAll(lbDiv,{skipTight:ML_JUSTIFY_ROWS});
+          const chTightW=Math.max(targetW,choralMeasureNaturalMaxWidth(lbDiv));
+          justifyScoreRows(lbDiv.querySelectorAll('.sw-lrow'),{targetWidth:chTightW,ratio:STRETCH_RATIO});
+          if(hasChoral)choralLayoutExtras(lbDiv,{targetWidth:chTightW});
+          const wideNat=measureNaturalScore();
+          if(wideNat)natural=wideNat;
+          natural.height=relayoutRowExtras(hasChoral?chTightW:0)||natural.height;
+        }
         secLabelsRestore(labelMarks);
+        natural.height=lbDiv.scrollHeight||natural.height;
+        const curInnerW=Math.max(1,natural.width-24);
+        const postTargetW=Math.min((natural.height*targetContentW)/ch,tightInnerW*rowStretchMax);
+        if(ML_JUSTIFY_ROWS&&postTargetW>curInnerW+2){
+          lbDiv.querySelectorAll('[data-sl-pad]').forEach(el=>{
+            el.style.paddingTop='';
+            el.style.paddingBottom='';
+            el.removeAttribute('data-sl-pad');
+          });
+          justifyScoreRowsClear(lbDiv);
+          if(s.align==='strict')layoutStrictChordsAll(lbDiv,{skipTight:ML_JUSTIFY_ROWS});
+          const chPostW=Math.max(postTargetW,choralMeasureNaturalMaxWidth(lbDiv));
+          justifyScoreRows(lbDiv.querySelectorAll('.sw-lrow'),{targetWidth:chPostW,ratio:STRETCH_RATIO});
+          if(hasChoral)choralLayoutExtras(lbDiv,{targetWidth:chPostW});
+          const postNat=measureNaturalScore();
+          if(postNat)natural=postNat;
+          natural.height=relayoutRowExtras(hasChoral?chPostW:0)||natural.height;
+          secLabelsRestore(labelMarks);
+          natural.height=lbDiv.scrollHeight||natural.height;
+        }
+      }else{
+        resolveStrictLabelCollisions(lbDiv);
         natural.height=lbDiv.scrollHeight||natural.height;
       }
 
       const innerW=Math.max(1,natural.width-24);
-      let scale=Math.min(targetContentW/innerW,ch/natural.height);
+      let scale=Math.min(targetContentW/innerW,ch/natural.height,isShort?SHORT_MAX_SCALE*pScale:Infinity);
       if(!isFinite(scale)||scale<=0)scale=1;
 
       let offY=headerH2000*pScale;
@@ -15539,7 +18500,7 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
         const unspreadH2000=natural.height*(scale/pScale);
         const slack2000=Math.max(0,availH2000-unspreadH2000);
         const topGap2000=Math.min(54,slack2000*0.06);
-        const botGap2000=Math.max(120,Math.min(260,slack2000*0.22));
+        const botGap2000=Math.max(120,Math.min(240,slack2000*0.22));
         const gapBudget2000=Math.max(0,slack2000-topGap2000-botGap2000);
         const maxExtraTotal2000=Math.max(0,rowCount-1)*185;
         const targetH2000=unspreadH2000+Math.min(gapBudget2000,maxExtraTotal2000);
@@ -15551,6 +18512,7 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
           natural.height=fillScoreHeight(natural.height,targetH2000*pScale/scale);
         }
       }
+      layoutFreeSectionLabels(lbDiv);
 
       pageEl.style.width=pageW.toFixed(1)+'px';
       pageEl.style.height=pageH.toFixed(1)+'px';
@@ -15564,8 +18526,8 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
       if(headEl){
         const pgRect=pageEl.getBoundingClientRect();
         const rowRects=Array.from(lbDiv.querySelectorAll('.sw-lrow'),r=>r.getBoundingClientRect()).filter(b=>b.width>0);
-        const scoreLeft2000=rowRects.length?Math.max(40,(Math.min(...rowRects.map(b=>b.left))-pgRect.left)/pScale):sidePad2000;
-        const scoreRight2000=rowRects.length?Math.max(40,(pgRect.right-Math.max(...rowRects.map(b=>b.right)))/pScale):sidePad2000;
+        const scoreLeft2000=rowRects.length?Math.min(220,Math.max(40,(Math.min(...rowRects.map(b=>b.left))-pgRect.left)/pScale)):sidePad2000;
+        const scoreRight2000=rowRects.length?Math.min(220,Math.max(40,(pgRect.right-Math.max(...rowRects.map(b=>b.right)))/pScale)):sidePad2000;
         headEl.replaceChildren();
         headEl.style.height=headerH2000+'px';
         headEl.style.transform='scale('+pScale+')';
@@ -15604,13 +18566,14 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
         footEl.style.transform='scale('+pScale+')';
       }
       }finally{
+        pageEl.classList.remove('is-fitting');
         if(inkCvs){
           inkCvs.style.display='';
           if(typeof inkCtl!=='undefined'&&inkCtl)inkCtl.attach();
         }
       }
     }
-    if(hasRenderedScore&&!hasImageScore){
+    if(hasRenderedScore&&(!hasImageScore||panel.classList.contains('open'))){
       renderScore();
       // 初次 renderScore 会重建 lbDiv 内容,把之前挂的墨迹画布抹掉 —— 这里重挂(幂等)。
       // 之前挂在 tools 插入之后是不够的:那时谱还没渲染。
@@ -15622,16 +18585,16 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
       /* ⚠️ 原来只认 'max-height'。面板改用 interpolate-size 动画 height 之后
          这条就再也不触发了 —— 两个都认。 */
       if(e.target===panel&&(e.propertyName==='max-height'||e.propertyName==='height')){
-        clearTimeout(_fitAfterOpen);
-        if(panel.classList.contains('open')) scheduleFitRows();
+        if(panel.classList.contains('open'))finishPanelOpen();
+        else{clearTimeout(_fitAfterOpen);_fitAfterOpen=0;panelAnimatingOpen=false;}
       }
     };
     const vv=window.visualViewport;
     /* fitRows 自己就会改变 panelInner 的尺寸，这个观察者会被自己的结果立刻再触发一次，
        于是同一份 230ms 的排版白跑第二遍（实测就是 230+229 两个长任务）。
        刚排完的一小段时间内忽略回调，只放行真正来自外部的尺寸变化（转屏、窗口缩放）。 */
-    let observedWidth=-1;
     const fitObs=new ResizeObserver(()=>{
+      if(panelAnimatingOpen)return;
       const width=panelInner.clientWidth;
       if(Math.abs(width-observedWidth)<1)return;
       observedWidth=width;scheduleFitRows();
@@ -15651,7 +18614,7 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
     }
     window._mlFitObs=fitObs;
     window._mlFitCleanup=()=>{
-      staffDisposed=true;staffToken++;staffController?.destroy();clearTimeout(_fitAfterOpen);
+      staffDisposed=true;staffToken++;staffController?.destroy();clearTimeout(_fitAfterOpen);_fitAfterOpen=0;panelAnimatingOpen=false;
       cancelAnimationFrame(fitRaf);
       fitObs.disconnect();
       panel.removeEventListener('transitionend',onPanelTransitionEnd);
