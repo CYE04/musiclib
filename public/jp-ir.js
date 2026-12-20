@@ -362,6 +362,7 @@ function songLyricRows(seg){
     var stats = { slots: 0, parsed: 0, dual: 0, tie: 0, tuplet: 0, crossSlur: 0, ties: 0, slurs: 0 };
     var curTsText = songTs.text;
     var runningMeasureNo = 0;
+    var primaryTrebleMidis = [];
     var trebleMidis = [];
     var pianoTrebleMidis = [];
     var hasPiano = false;
@@ -421,6 +422,13 @@ function songLyricRows(seg){
             m.srcLine = srcLine;
             if (staffProps.clef !== 'bass') {
               m.events.forEach(function (e) {
+                if (pi === primaryIdx && partGroup !== 'piano' && e.pitches.length) {
+                  var topMidi = e.pitches[0].midi;
+                  for (var pk = 1; pk < e.pitches.length; pk++) {
+                    if (e.pitches[pk].midi > topMidi) topMidi = e.pitches[pk].midi;
+                  }
+                  primaryTrebleMidis.push(topMidi);
+                }
                 e.pitches.forEach(function (p) {
                   if (partGroup === 'piano') pianoTrebleMidis.push(p.midi);
                   else trebleMidis.push(p.midi);
@@ -445,6 +453,8 @@ function songLyricRows(seg){
             group: partGroup,
             clef: staffProps.clef,
             octaveShift: staffProps.octaveShift,
+            lyricPrefix: (partObj && Array.isArray(partObj.lyricPrefix) && partObj.lyricPrefix.length) ? partObj.lyricPrefix.slice() : null,
+            lyricSuffix: (partObj && Array.isArray(partObj.lyricSuffix) && partObj.lyricSuffix.length) ? partObj.lyricSuffix.slice() : null,
             measures: vMeasures
           });
         });
@@ -485,7 +495,8 @@ function songLyricRows(seg){
       });
     });
 
-    var midiPool = trebleMidis.length ? trebleMidis : pianoTrebleMidis;
+    var midiPool = primaryTrebleMidis.length ? primaryTrebleMidis
+      : (trebleMidis.length ? trebleMidis : pianoTrebleMidis);
     var octaveShift = 0;
     if (midiPool.length) {
       midiPool.sort(function (a, b) { return a - b; });
