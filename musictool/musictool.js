@@ -3158,9 +3158,9 @@ function choralEnsureCss() {
     '#music-library .ch-suffix-col,.ch-suffix-col{display:inline-flex;flex-direction:column;align-items:flex-start;flex-shrink:0;margin-left:8px;}',
     '#music-library .ch-suffix-ly,.ch-suffix-ly{white-space:nowrap;display:flex;align-items:center;font-family:"Noto Serif SC",serif;font-size:14px;font-weight:500;line-height:1.2;min-height:var(--row-lyric-height,0px);opacity:0.88;}',
     '#music-library .jp-dual-bot .jp-lines-wrap,#music-library .jp-dual-bot .jp-num-row,#music-library .jp-dual-bot .jp-num,.jp-dual-bot .jp-lines-wrap,.jp-dual-bot .jp-num-row,.jp-dual-bot .jp-num{width:auto;min-width:1em;white-space:nowrap;}',
-    '#music-library .sw-page .sw-lb.sw-a4-tight .sw-choral-row{margin-bottom:5px;}',
-    '#music-library .sw-page .sw-lb.sw-a4-tight .ch-part-gap{padding-bottom:1px;}',
-    '#music-library .sw-page .sw-lb.sw-a4-tight .ch-part-gap-solo{padding-bottom:2px;}'
+    '#music-library .sw-page .sw-lb.sw-a4-tight .sw-choral-row,.sw-page .sw-lb.sw-a4-tight .sw-choral-row{margin-bottom:5px;}',
+    '#music-library .sw-page .sw-lb.sw-a4-tight .ch-part-gap,.sw-page .sw-lb.sw-a4-tight .ch-part-gap{padding-bottom:1px;}',
+    '#music-library .sw-page .sw-lb.sw-a4-tight .ch-part-gap-solo,.sw-page .sw-lb.sw-a4-tight .ch-part-gap-solo{padding-bottom:2px;}'
   ].join('');
   (document.head || document.documentElement).appendChild(s);
 }
@@ -3568,9 +3568,11 @@ function choralMeasureNaturalMaxWidth(scope) {
     var row = choralRows[i];
     var grid = row.querySelector('.choral-grid');
     var prevGridW = grid ? grid.style.width : '';
+    var prevGridMinW = grid ? grid.style.minWidth : '';
     var prevGridCols = grid ? grid.style.gridTemplateColumns : '';
     if (grid) {
       grid.style.width = '';
+      grid.style.minWidth = '0';
       if (grid._choralNaturalCols) grid.style.gridTemplateColumns = grid._choralNaturalCols;
     }
     var pd = row.style.display, pw = row.style.width;
@@ -3582,6 +3584,7 @@ function choralMeasureNaturalMaxWidth(scope) {
     row.style.width = pw;
     if (grid) {
       grid.style.width = prevGridW;
+      grid.style.minWidth = prevGridMinW;
       grid.style.gridTemplateColumns = prevGridCols;
     }
   }
@@ -3616,7 +3619,14 @@ function choralLayoutExtras(scope, opts) {
     row = choralRows[i];
     grid = row.querySelector('.choral-grid');
     if (!grid) continue;
+    var rPd = row.style.display, rPw = row.style.width;
+    grid.style.minWidth = '0';
+    row.style.display = 'inline-flex';
+    row.style.width = 'max-content';
     var natGridW = grid.scrollWidth;
+    grid.style.minWidth = '';
+    row.style.display = rPd;
+    row.style.width = rPw;
     if (targetW > natGridW + 2) {
       if (grid._choralStretchCols) grid.style.gridTemplateColumns = grid._choralStretchCols;
       grid.style.width = targetW + 'px';

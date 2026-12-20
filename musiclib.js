@@ -222,7 +222,7 @@
   let staffViewPromise;
   function loadStaffView(){
     if(!staffViewPromise) staffViewPromise=new Promise((resolve,reject)=>{
-      const script=document.createElement('script');script.src=new URL('staff-view.js?v=20261128-jianpu-labels',staffAssetBase).href;
+      const script=document.createElement('script');script.src=new URL('staff-view.js?v=20261220-a4-parity',staffAssetBase).href;
       script.onload=()=>resolve(window.CecpStaffView);
       script.onerror=()=>{script.remove();staffViewPromise=null;reject(new Error('staff-view load failed'));};
       document.head.appendChild(script);
@@ -4310,7 +4310,7 @@
         },
         // html2canvas clips nested responsive SVG transforms. Paint these natively below.
         // Image-score cards: drop the「打开原图」link and page caption, they are screen UI only.
-        ignoreElements:element=>element.matches?.('.sw-page-head,.sw-page-foot,.sw-page-wm')||(page.classList.contains('ml-staff-page')&&!!element.closest('.ml-staff-canvas'))||
+        ignoreElements:element=>element.matches?.('.sw-page-head,.sw-page-foot,.sw-page-wm,.ml-staff-page-head,.ml-staff-page-foot,.ml-staff-page-wm')||(page.classList.contains('ml-staff-page')&&!!element.closest('.ml-staff-canvas'))||
           (element.matches?.('.ml-score-image-actions,.ml-score-image-error')||(element.tagName==='FIGCAPTION'&&page.classList.contains('ml-score-image-page')))
       });
       let canvas=captured;
@@ -4535,6 +4535,18 @@
     const host=document.createElement('div');
     host.style.cssText='position:fixed;left:-20000px;top:0;z-index:-1;pointer-events:none;';
     const clone=panelInner.cloneNode(true);
+    {
+      const srcRows=panelInner.querySelectorAll('.sw-choral-row'),dstRows=clone.querySelectorAll('.sw-choral-row');
+      for(let i=0;i<srcRows.length&&i<dstRows.length;i++){
+        if(srcRows[i]._choralMeta)dstRows[i]._choralMeta=srcRows[i]._choralMeta;
+        const sg=srcRows[i].querySelector('.choral-grid'),dg=dstRows[i].querySelector('.choral-grid');
+        if(sg&&dg){
+          if(sg._choralNaturalCols)dg._choralNaturalCols=sg._choralNaturalCols;
+          if(sg._choralStretchCols)dg._choralStretchCols=sg._choralStretchCols;
+          if(sg._choralEvenCols)dg._choralEvenCols=sg._choralEvenCols;
+        }
+      }
+    }
     // CECP-A4-PAGE: 屏幕上为填满 A4 撑开的行距(paddingBottom)不进导出图——导出仍按自然行距排
     clone.querySelectorAll('.sw-lline').forEach(l=>{l.style.paddingBottom='';});
     if(opt.tight){
@@ -9969,9 +9981,9 @@ function choralEnsureCss() {
     '#music-library .ch-suffix-col,.ch-suffix-col{display:inline-flex;flex-direction:column;align-items:flex-start;flex-shrink:0;margin-left:8px;}',
     '#music-library .ch-suffix-ly,.ch-suffix-ly{white-space:nowrap;display:flex;align-items:center;font-family:"Noto Serif SC",serif;font-size:14px;font-weight:500;line-height:1.2;min-height:var(--row-lyric-height,0px);opacity:0.88;}',
     '#music-library .jp-dual-bot .jp-lines-wrap,#music-library .jp-dual-bot .jp-num-row,#music-library .jp-dual-bot .jp-num,.jp-dual-bot .jp-lines-wrap,.jp-dual-bot .jp-num-row,.jp-dual-bot .jp-num{width:auto;min-width:1em;white-space:nowrap;}',
-    '#music-library .sw-page .sw-lb.sw-a4-tight .sw-choral-row{margin-bottom:5px;}',
-    '#music-library .sw-page .sw-lb.sw-a4-tight .ch-part-gap{padding-bottom:1px;}',
-    '#music-library .sw-page .sw-lb.sw-a4-tight .ch-part-gap-solo{padding-bottom:2px;}'
+    '#music-library .sw-page .sw-lb.sw-a4-tight .sw-choral-row,.sw-page .sw-lb.sw-a4-tight .sw-choral-row{margin-bottom:5px;}',
+    '#music-library .sw-page .sw-lb.sw-a4-tight .ch-part-gap,.sw-page .sw-lb.sw-a4-tight .ch-part-gap{padding-bottom:1px;}',
+    '#music-library .sw-page .sw-lb.sw-a4-tight .ch-part-gap-solo,.sw-page .sw-lb.sw-a4-tight .ch-part-gap-solo{padding-bottom:2px;}'
   ].join('');
   (document.head || document.documentElement).appendChild(s);
 }
@@ -10379,9 +10391,11 @@ function choralMeasureNaturalMaxWidth(scope) {
     var row = choralRows[i];
     var grid = row.querySelector('.choral-grid');
     var prevGridW = grid ? grid.style.width : '';
+    var prevGridMinW = grid ? grid.style.minWidth : '';
     var prevGridCols = grid ? grid.style.gridTemplateColumns : '';
     if (grid) {
       grid.style.width = '';
+      grid.style.minWidth = '0';
       if (grid._choralNaturalCols) grid.style.gridTemplateColumns = grid._choralNaturalCols;
     }
     var pd = row.style.display, pw = row.style.width;
@@ -10393,6 +10407,7 @@ function choralMeasureNaturalMaxWidth(scope) {
     row.style.width = pw;
     if (grid) {
       grid.style.width = prevGridW;
+      grid.style.minWidth = prevGridMinW;
       grid.style.gridTemplateColumns = prevGridCols;
     }
   }
@@ -10427,7 +10442,14 @@ function choralLayoutExtras(scope, opts) {
     row = choralRows[i];
     grid = row.querySelector('.choral-grid');
     if (!grid) continue;
+    var rPd = row.style.display, rPw = row.style.width;
+    grid.style.minWidth = '0';
+    row.style.display = 'inline-flex';
+    row.style.width = 'max-content';
     var natGridW = grid.scrollWidth;
+    grid.style.minWidth = '';
+    row.style.display = rPd;
+    row.style.width = rPw;
     if (targetW > natGridW + 2) {
       if (grid._choralStretchCols) grid.style.gridTemplateColumns = grid._choralStretchCols;
       grid.style.width = targetW + 'px';
@@ -17052,7 +17074,7 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
       try{
         const view=await loadStaffView();
         if(token!==staffToken||staffDisposed||!staffOn)return;
-        if(!staffController)staffController=view.create(staffPanel,{base:staffAssetBase,onError:()=>restoreSimple()});
+        if(!staffController)staffController=view.create(staffPanel,{base:staffAssetBase,logoSrc:LOGO_SRC,onError:()=>restoreSimple()});
         /* preferFlat 必须传：五线谱和弦要与简谱逐字一致，而简谱用的就是它（renderScore 里 useFlat=preferFlat） */
         await staffController.render(s,curKey,{chordFlat:preferFlat,layout:staffLayout});
         try{staffController.setWarnings(staffWarnOn);}catch(_){}
