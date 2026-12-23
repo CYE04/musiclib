@@ -22,7 +22,7 @@ const LEGACY_SCRIPTS = [
   "./musiclib-playlists.js?v=20261030-workspace",
   "./musiclib-workspace.js?v=20261031-final-review",
   "./musiclib-playback.js?v=20261031-final-review",
-  "./musiclib.js?v=20261128-jianpu-labels",
+  "./musiclib.js?v=20261223-32nd",
 ];
 
 let started = false;
