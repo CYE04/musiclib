@@ -1,9 +1,10 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" class="cecp-editor-tutorial">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>简谱记号图鉴 · 带实时预览</title>
+<script src="./theme-init.js"></script>
 <style>
   :root{
     --bg:#f6f7f9; --card:#fff; --ink:#1c2430; --ink2:#6b7686; --line:#e6e9ef;
@@ -56,10 +57,12 @@
   footer{margin-top:40px;color:var(--ink2);font-size:12.5px;text-align:center;}
   .err{color:#d33;font-size:12px;}
 </style>
+<link rel="stylesheet" href="./editor-adapter.css">
 </head>
 <body>
 <div class="wrap">
   <header class="top">
+    <a class="cecp-tutorial-return" href="./index.html?tool=jf">← 返回简谱编辑器</a>
     <h1>简谱记号图鉴 <span style="color:var(--ink2);font-size:15px;">· 带实时预览</span></h1>
     <p>每个记号旁边就是它真正渲染出来的样子 —— 用的是 musiclib / 青年页 / 简谱编辑器同一套渲染器，所见即所得。</p>
     <div class="toc" id="toc"></div>
@@ -74,7 +77,7 @@
 <!-- 离屏渲染台：迷你歌在这里渲染，再把每行 .sw-lrow 提取到上面的预览盒 -->
 <div id="stage" style="position:absolute;left:-99999px;top:0;width:900px;"></div>
 
-<script src="../youth-engine.js?v=20261014-chord2"></script>
+<script src="./youth-engine.js?v=20261014-chord2"></script>
 <script>
 /* ══════════════════════════════════════════════════════════════
    教程内容 —— 数据驱动。block 类型：
@@ -89,7 +92,7 @@ var C = [
 
   {ex:{title:'音符 1–7 与休止 0', syntax:'n: 1 2 3 4 5 6 7 0', n:'1 2 3 4 5 6 7 0', note:'1–7 = Do 到 Si（首调）；0 = 休止符。'}},
   {ex:{title:'八度：低 / 中 / 高', syntax:"n: 1, 1 1'  （逗号=低，撇号=高）", n:"1, 1 1' 1''", note:'撇号 ' + "'" + ' 在数字后 → 高八度，点画在上；逗号 , → 低八度，点画在下。最多两点。'}},
-  {ex:{title:'音值：四分 / 八分 / 十六分', syntax:'n: 1 1_ 1__', n:'1 1_ 1__', note:'无下划线=四分（1拍）；一条 _ =八分；两条 __ =十六分。'}},
+  {ex:{title:'音值：四分 / 八分 / 十六分 / 三十二分', syntax:'n: 1 1_ 1__ 1___', n:'1 1_ 1__ 1___', note:'无下划线=四分（1拍）；一条 _ =八分；两条 __ =十六分；三条 ___ =三十二分。'}},
   {ex:{title:'附点', syntax:'n: 1· 1·_  （· 是中点，不是句号）', n:'1· 1·_ 5', note:'附点让时值 ×1.5。务必用中点 · (U+00B7)，别用英文句号。'}},
   {ex:{title:'升 / 降 / 还原', syntax:'n: #4 b7 =5', n:'#4 b7 =5', note:'前缀写在数字前。实际歌里基本只用 # 升号。'}},
   {ex:{title:'延长号（音符后缀 ^）', syntax:'n: 3^ 5', n:'3^ 5', note:'写在数字后面，如 3^。挂在音符上方的延长记号。注意它跟断梁 ! 是两回事。'}},
@@ -158,13 +161,13 @@ var C = [
 var CHEAT = [
   ["1–7 / 0","音符 Do–Si / 休止"],
   ["1' 1'' / 1, 1,,","高 / 低八度（点在上 / 下）"],
-  ["1_ 1__","八分 / 十六分（下划线）"],
+  ["1_ 1__ 1___","八分 / 十六分 / 三十二分（下划线）"],
   ["#5 b5 =5","升 / 降 / 还原"],
   ["1·","附点（中点 U+00B7）"],
   ["3^","延长号（音符后缀 ^）"],
   ["{1__}3 / {1}3 / {1__2__}3","前倚音（主音前缀，支持 1-7、八度、升降、单/双下划线、复倚音；不占额外音位）"],
   ["-","增时线（延长一拍）"],
-  ["sp sp_ sp__","占位空格（0 拍；带下划线续梁）"],
+  ["sp sp_ sp__ sp___","占位空格（0 拍；带下划线续梁）"],
   ["| || ||/(=|])","小节线 / 双小节 / 终止线"],
   ["|: :| |:|","反复开 / 结 / 段"],
   ["fine dc ds coda segno","导航：Fine/D.C./D.S./Coda⊕/Segno𝄋"],
@@ -300,7 +303,7 @@ var CHEAT = [
 
   function boot(){
     if(typeof YouthEngine==='undefined'||!YouthEngine.renderSongObjects){
-      content.insertAdjacentHTML('afterbegin','<div class="callout warn">没能加载渲染器 <code>youth-engine.js</code>。请确认它跟本页在同一处可访问（本页默认从 <code>../youth-engine.js</code> 加载）。</div>');
+      content.insertAdjacentHTML('afterbegin','<div class="callout warn">没能加载渲染器 <code>youth-engine.js</code>。请确认它跟本页在同一处可访问（本页默认从 <code>./youth-engine.js</code> 加载）。</div>');
       return;
     }
     renderGroup(false).then(function(){return renderGroup(true);}).then(function(){ bindTry(); renderTry(); });

@@ -120,7 +120,7 @@ function songLyricRows(seg){
 
   /* 音符：[临时记号] 数字 [八度记号] [附点] [下划线] [附点] [延长记号]
      附点允许出现在下划线前或后（曲库两种写法都有：`5·_` 与 `5_·`）。 */
-  var NOTE_RE = /^([#b=♯♭♮]?)([0-7])([',’]*)(·?)(_{0,2})(·?)(\^?)$/;
+  var NOTE_RE = /^([#b=♯♭♮]?)([0-7])([',’]*)(·?)(_{0,3})(·?)(\^?)$/;
 
   function parseGracePrefixIR(raw) {
     var s = String(raw || ''), out = [], i = 0;
@@ -146,7 +146,7 @@ function songLyricRows(seg){
         else break;
       }
       if (!hasU) uline = 2;
-      out.push({ degree: degree, octaveMarks: oct, accidental: acc, underlines: uline > 2 ? 2 : uline });
+      out.push({ degree: degree, octaveMarks: oct, accidental: acc, underlines: uline > 3 ? 3 : uline });
     }
     return out;
   }
@@ -180,7 +180,7 @@ function songLyricRows(seg){
       t = t.slice(1, -1).trim();
     }
 
-    var m = t.match(/^sp(_{0,2})$/);
+    var m = t.match(/^sp(_{0,3})$/);
     if (m) return { kind: 'spacer', units: 0, dots: 0, underlines: m[1].length };
 
     m = t.match(NOTE_RE);
@@ -190,9 +190,9 @@ function songLyricRows(seg){
     var underlines = m[5].length;
     var fermata = !!m[7];
 
-    var units = Q >> underlines;                 // 8 / 4 / 2
+    var units = Q >> underlines;                 // 8 / 4 / 2 / 1
     var dots = dotted ? 1 : 0;
-    if (dotted) units = units * 1.5;             // 1/32 基准下恒为整数（最小 2*1.5=3）
+    if (dotted) units = units * 1.5;             // 1/32 基准下：4/8/16分恒为整数；附点32分=1.5（由 splitDurable 报 DUR_UNREPRESENTABLE）
 
     var oct = 0;
     for (var i = 0; i < octStr.length; i++) oct += (octStr[i] === ',') ? -1 : 1;
@@ -579,7 +579,7 @@ function songLyricRows(seg){
       return m ? m[1] : null;
     }
     function isSoundingSlot(tk) {
-      return SA.isDualAtom(tk) && !/^sp(_{0,2})?$/.test(tk);
+      return SA.isDualAtom(tk) && !/^sp(_{0,3})?$/.test(tk);
     }
     (song && song.sections || []).forEach(function (sec, si) {
       flat.push({ type: 'section', name: (sec && sec.name) || '', si: si });

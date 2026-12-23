@@ -241,7 +241,7 @@
             var gHave = (accState[gp.step + gOct] !== undefined) ? accState[gp.step + gOct] : keySigAlter(key, gp.step);
             var gAcc = '';
             if (gWant !== gHave) { gAcc = accSymbol(gWant); accState[gp.step + gOct] = gWant; }
-            var gDur = (gp.underlines && gp.underlines < 2) ? '' : '/2';
+            var gDur = (gp.underlines >= 3) ? '/4' : ((gp.underlines && gp.underlines < 2) ? '' : '/2');
             return gAcc + abcNoteName(gp.step, gOct) + gDur;
           }).join('');
           body += '{' + gNotes + '}';
