@@ -229,7 +229,7 @@
     });
     return staffViewPromise;
   }
-  const ML_VER='20261223-32nd';   // ← 改 musiclib.css 就要跟 index.html 的 ?v= 一起 bump（宿主没给 #ml-style 时由它注入）
+  const ML_VER='20261225-export-fix';   // ← 改 musiclib.css 就要跟 index.html 的 ?v= 一起 bump（宿主没给 #ml-style 时由它注入）
   const GITHUB_API='https://api.github.com/repos/CYE04/songs/contents';
   const RAW_BASE='https://raw.githubusercontent.com/CYE04/songs/main/';
   const HALO_BASE='https://cecp.it';
@@ -4186,6 +4186,156 @@
     const headerHeight=isOriginalImage?40:Math.max(lastCenterY,sideBottomY)+48;
     return {center,authors,sideGap,lastCenterY,metadataY,headerHeight,footerHeight:112};
   }
+  function waitFontsForExport(timeoutMs=4000){
+    const fonts=document.fonts;
+    if(!fonts) return Promise.resolve();
+    const loads=[];
+    if(typeof fonts.load==='function'){
+      ['700 58px "Noto Serif SC"','500 30px "Noto Sans SC"','500 24px "Noto Sans SC"','400 24px "Noto Sans SC"','700 18px "Space Mono"','500 18px "Noto Serif SC"'].forEach(f=>{
+        try{ loads.push(fonts.load(f).catch(()=>{})); }catch(_){}
+      });
+    }
+    const ready=Promise.all([Promise.resolve(fonts.ready).catch(()=>{}),Promise.all(loads)]);
+    return Promise.race([ready,new Promise(resolve=>setTimeout(resolve,timeoutMs))]);
+  }
+  function ensureExportImgLoaded(img,timeoutMs=12000){
+    if(!img) return Promise.reject(new Error('image missing'));
+    try{ img.loading='eager'; }catch(_){}
+    const done=()=>{
+      if(img.naturalWidth>0){
+        return typeof img.decode==='function'?img.decode().catch(()=>{}):Promise.resolve();
+      }
+      return Promise.reject(new Error('original score image unavailable'));
+    };
+    if(img.complete) return done();
+    return new Promise((resolve,reject)=>{
+      let settled=false;
+      const finish=fn=>{
+        if(settled)return;
+        settled=true;
+        clearTimeout(timer);
+        img.removeEventListener('load',onLoad);
+        img.removeEventListener('error',onErr);
+        fn();
+      };
+      const onLoad=()=>finish(()=>done().then(resolve,reject));
+      const onErr=()=>finish(()=>reject(new Error('original score image load failed')));
+      const timer=setTimeout(()=>finish(()=>{
+        if(img.complete&&img.naturalWidth>0) done().then(resolve,reject);
+        else reject(new Error('original score image timeout'));
+      }),timeoutMs);
+      img.addEventListener('load',onLoad,{once:true});
+      img.addEventListener('error',onErr,{once:true});
+    });
+  }
+  function isolateCloneForCapture(_document,clonedPage,rect,livePage){
+    const resetProps=[
+      ['position','static'],['inset','auto'],['top','auto'],['right','auto'],['bottom','auto'],['left','auto'],
+      ['display','block'],['width','auto'],['min-width','0'],['max-width','none'],
+      ['height','auto'],['min-height','0'],['max-height','none'],
+      ['margin','0'],['padding','0'],['border','0'],['border-radius','0'],
+      ['overflow','visible'],['overflow-x','visible'],['overflow-y','visible'],
+      ['transform','none'],['translate','none'],['scale','none'],['rotate','none'],
+      ['opacity','1'],['visibility','visible'],['transition','none'],['animation','none'],
+      ['filter','none'],['backdrop-filter','none'],['-webkit-backdrop-filter','none'],
+      ['box-shadow','none'],['contain','none'],['clip-path','none'],['mask','none']
+    ];
+    let child=clonedPage;
+    let cur=clonedPage.parentElement;
+    while(cur&&cur.nodeType===1){
+      if(cur!==_document.documentElement){
+        Array.from(cur.children).forEach(sib=>{
+          if(sib!==child&&sib.style) sib.style.setProperty('display','none','important');
+        });
+      }
+      if(cur.style){
+        resetProps.forEach(([p,v])=>cur.style.setProperty(p,v,'important'));
+        try{ cur.scrollTop=0; cur.scrollLeft=0; }catch(_){}
+      }
+      child=cur;
+      cur=cur.parentElement;
+    }
+    clonedPage.classList.remove('is-fitting');
+    clonedPage.style.setProperty('position','relative','important');
+    clonedPage.style.setProperty('inset','auto','important');
+    clonedPage.style.setProperty('top','0','important');
+    clonedPage.style.setProperty('left','0','important');
+    clonedPage.style.setProperty('margin','0','important');
+    clonedPage.style.setProperty('width',rect.width+'px','important');
+    clonedPage.style.setProperty('height',rect.height+'px','important');
+    clonedPage.style.setProperty('opacity','1','important');
+    clonedPage.style.setProperty('visibility','visible','important');
+    clonedPage.style.setProperty('transition','none','important');
+    clonedPage.style.setProperty('animation','none','important');
+    clonedPage.style.setProperty('transform','none','important');
+    clonedPage.style.setProperty('border-color','transparent','important');
+    clonedPage.style.setProperty('border-radius','0','important');
+    clonedPage.style.setProperty('box-shadow','none','important');
+    clonedPage.style.setProperty('outline','none','important');
+    clonedPage.style.setProperty('background','#ffffff','important');
+    clonedPage.querySelectorAll('.sw-lb').forEach(lb=>{
+      lb.style.setProperty('opacity','1','important');
+      lb.style.setProperty('visibility','visible','important');
+      lb.style.setProperty('transition','none','important');
+      lb.style.setProperty('animation','none','important');
+    });
+    if(livePage){
+      const liveInks=livePage.querySelectorAll('.cecp-ink-layer');
+      const clonedInks=clonedPage.querySelectorAll('.cecp-ink-layer');
+      for(let i=0;i<liveInks.length&&i<clonedInks.length;i++){
+        const lc=liveInks[i],cc=clonedInks[i];
+        if(!lc||!cc||!lc.width||!lc.height) continue;
+        try{
+          cc.width=lc.width;cc.height=lc.height;
+          cc.style.display='';
+          const cctx=cc.getContext('2d');
+          if(cctx) cctx.drawImage(lc,0,0);
+        }catch(_){}
+      }
+    }
+  }
+  function hasInkInBox(data,w,h,x0,y0,x1,y1){
+    const lx=Math.max(0,Math.floor(x0)),ly=Math.max(0,Math.floor(y0));
+    const rx=Math.min(w,Math.ceil(x1)),by=Math.min(h,Math.ceil(y1));
+    for(let y=ly;y<by;y++){
+      for(let x=lx,off=(y*w+lx)*4;x<rx;x++,off+=4){
+        if(data[off+3]>0&&Math.min(data[off],data[off+1],data[off+2])<245) return true;
+      }
+    }
+    return false;
+  }
+  function verifyExportCanvasCompleteness(canvas,page,rect,isOriginalImage){
+    const ctx=canvas&&canvas.getContext&&canvas.getContext('2d');
+    if(!ctx||canvas.width<=0||canvas.height<=0) return {ok:false,reason:'invalid-canvas'};
+    if(isOriginalImage) return {ok:true};
+    const data=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+    const scaleX=canvas.width/rect.width,scaleY=canvas.height/rect.height;
+    let targets=[];
+    if(page.classList.contains('ml-staff-page')){
+      const staffs=Array.from(page.querySelectorAll('.ml-staff-canvas svg .abcjs-staff'));
+      const fallbacks=staffs.length?staffs:Array.from(page.querySelectorAll('.ml-staff-canvas svg'));
+      targets=fallbacks.map(el=>el.getBoundingClientRect()).filter(b=>b.width>2&&b.height>2);
+    }else{
+      targets=Array.from(page.querySelectorAll('.sw-lrow')).filter(row=>{
+        const b=row.getBoundingClientRect();
+        if(b.width<=2||b.height<=2) return false;
+        return Array.from(row.querySelectorAll('.jp-num,.jp-plain-sym,.p-lyric,.p-chord:not(.empty),.ch-chord-cell,.ch-lyric-cell,.sec-label'))
+          .some(el=>/\S/.test(String(el.textContent||'').replace(/[\u00a0\u3164]/g,'')));
+      }).map(row=>row.getBoundingClientRect());
+    }
+    if(!targets.length){
+      return hasInkInBox(data,canvas.width,canvas.height,0,0,canvas.width,canvas.height)
+        ?{ok:true}:{ok:false,reason:'blank-page'};
+    }
+    let missing=0;
+    for(const box of targets){
+      const x0=(box.left-rect.left)*scaleX-4,y0=(box.top-rect.top)*scaleY-4;
+      const x1=(box.right-rect.left)*scaleX+4,y1=(box.bottom-rect.top)*scaleY+4;
+      if(!hasInkInBox(data,canvas.width,canvas.height,x0,y0,x1,y1)) missing++;
+    }
+    if(missing>0) return {ok:false,reason:'missing-rows',missing,total:targets.length};
+    return {ok:true};
+  }
   // Export only: recover the paper margins and, when needed, the empty space
   // between music rows. Draw the original row pixels at ONE uniform scale, so
   // lyrics, chords, beams, octave dots, annotations and ink keep their alignment.
@@ -4245,113 +4395,114 @@
       scale:Math.min(widthFit,area.height/compactHeight)};
   }
   async function exportRenderedScorePng(pages,opt={}){
-    await document.fonts?.ready;
+    await waitFontsForExport();
     const [capture,logo]=await Promise.all([loadHtml2Canvas(),loadImageForExport(LOGO_SRC)]);
     if(!logo)throw new Error('score export logo unavailable');
     await waitPaint2();
     const stem=safeFileName(opt.title||'score')+'_'+safeFileName(opt.key||'');
     for(let index=0;index<pages.length;index++){
-      const page=pages[index],rect=page.getBoundingClientRect();
+      let page=pages[index],rect=page.getBoundingClientRect();
       if(rect.width<=0||rect.height<=0)throw new Error('rendered score is not visible');
-      // Capture the existing page, including its transforms, line spacing, SVG and ink.
-      // Notation stays intact; song information and branding are composed around it below.
-      const captured=await capture(page,{
-        backgroundColor:'#ffffff',scale:2000/rect.width,
-        scrollX:0,scrollY:0,
-        windowWidth:Math.max(window.innerWidth,Math.ceil(rect.width)+64),
-        windowHeight:Math.max(window.innerHeight,Math.ceil(rect.height+Math.max(0,rect.top))+200),
-        useCORS:true,logging:false,foreignObjectRendering:false,
-        onclone:(_document,clonedPage)=>{
-          const clonedDetail=_document.getElementById('ml-detail');
-          if(clonedDetail){
-            clonedDetail.style.setProperty('position','static','important');
-            clonedDetail.style.setProperty('inset','auto','important');
-            clonedDetail.style.setProperty('height','auto','important');
-            clonedDetail.style.setProperty('max-height','none','important');
-            clonedDetail.style.setProperty('overflow','visible','important');
-          }
-          const clonedPanel=clonedPage.closest('.sw-panel');
-          if(clonedPanel){
-            clonedPanel.style.setProperty('height','auto','important');
-            clonedPanel.style.setProperty('max-height','none','important');
-            clonedPanel.style.setProperty('overflow','visible','important');
-            clonedPanel.style.setProperty('transition','none','important');
-            clonedPanel.style.setProperty('opacity','1','important');
-          }
-          const clonedRoot=_document.getElementById('music-library');
-          if(clonedRoot)clonedRoot.style.setProperty('overflow','visible','important');
-          if(_document.body){
-            _document.body.style.setProperty('overflow','visible','important');
-            _document.body.style.setProperty('height','auto','important');
-          }
-          clonedPage.classList.remove('is-fitting');
-          clonedPage.querySelectorAll('.sw-lb').forEach(lb=>{
-            lb.style.setProperty('opacity','1','important');
-            lb.style.setProperty('transition','none','important');
-          });
-          // Remove the screen's paper frame only in the capture; preserve its layout box.
-          clonedPage.style.setProperty('border-color','transparent','important');
-          clonedPage.style.setProperty('border-radius','0','important');
-          clonedPage.style.setProperty('box-shadow','none','important');
-          clonedPage.style.setProperty('outline','none','important');
-          clonedPage.style.setProperty('background','#ffffff','important');
-          clonedPage.querySelectorAll('.sw-lsec-name').forEach(label=>{
-            if(label.textContent.trim()===(opt.song?.title||opt.title||'').trim())label.style.visibility='hidden';
-          });
-          clonedPage.querySelectorAll('.prev-seg').forEach(column=>{
-            column.style.setProperty('width',_document.defaultView.getComputedStyle(column).width,'important');
-            column.style.setProperty('flex-shrink','0','important');
-          });
-          const style=_document.createElement('style');
-          style.textContent='#music-library .prev-volta::before,#music-library .prev-volta::after,#music-library .jp-volta::before,#music-library .jp-volta::after{display:none!important;}'+
-            '#music-library .sw-page .p-lyric{font-weight:500!important;text-shadow:none!important;-webkit-text-stroke:0!important;}'+
-            '#music-library .sw-page .p-lyric.bold{font-weight:600!important;}';
-          _document.head.appendChild(style);
-        },
-        // html2canvas clips nested responsive SVG transforms. Paint these natively below.
-        // Image-score cards: drop the「打开原图」link and page caption, they are screen UI only.
-        ignoreElements:element=>element.matches?.('.sw-page-head,.sw-page-foot,.sw-page-wm,.ml-staff-page-head,.ml-staff-page-foot,.ml-staff-page-wm')||(page.classList.contains('ml-staff-page')&&!!element.closest('.ml-staff-canvas'))||
-          (element.matches?.('.ml-score-image-actions,.ml-score-image-error')||(element.tagName==='FIGCAPTION'&&page.classList.contains('ml-score-image-page')))
-      });
-      let canvas=captured;
-      const ctx=canvas.getContext('2d');
-      if(!ctx)throw new Error('canvas unavailable');
-      drawExportEndingRails(canvas,page);
-      if(page.classList.contains('ml-staff-page')){
-        const scale=canvas.width/rect.width;
-        for(const svg of page.querySelectorAll('.ml-staff-canvas svg')){
-          const box=svg.getBoundingClientRect(),copy=svg.cloneNode(true);
-          const ink=getComputedStyle(svg);
-          copy.setAttribute('xmlns','http://www.w3.org/2000/svg');
-          copy.setAttribute('width',String(box.width*scale));copy.setAttribute('height',String(box.height*scale));
-          copy.style.cssText='width:'+box.width*scale+'px;height:'+box.height*scale+'px;color:'+ink.color+';fill:'+ink.fill+';';
-          const texts=copy.querySelectorAll('text');
-          svg.querySelectorAll('text').forEach((text,index)=>{
-            const style=getComputedStyle(text);
-            for(const name of ['font-family','font-size','font-weight','font-style','fill','stroke'])texts[index].style.setProperty(name,style.getPropertyValue(name));
-            if(text.matches('.abcjs-lyric')||text.closest('[data-name="lyric"]')){
-              texts[index].style.setProperty('font-weight','400');
-              texts[index].style.setProperty('stroke','none');
+      const isOriginalImage=page.classList.contains('ml-score-image-page');
+      let captured=null,canvas=null,lastErr=null;
+      const scales=[2000/rect.width,2000/rect.width,Math.min(2000/rect.width,1400/rect.width)];
+      for(let attempt=0;attempt<scales.length;attempt++){
+        try{
+          if(attempt>0){
+            if(captured){try{captured.width=0;captured.height=0;}catch(_){}}
+            if(typeof opt.onRetryPrepare==='function'){
+              const nextPages=await opt.onRetryPrepare(index);
+              if(Array.isArray(nextPages)&&nextPages[index])page=nextPages[index];
+            }else{
+              await waitFontsForExport(2500);
+              await waitPaint2();
             }
-            if(text.matches('.abcjs-title,[data-name="title"]'))texts[index].style.setProperty('font-size',parseFloat(style.fontSize)*1.12+'px');
+            rect=page.getBoundingClientRect();
+            if(rect.width<=0||rect.height<=0)throw new Error('rendered score is not visible');
+          }
+          const captureScale=attempt<2?2000/rect.width:Math.min(2000/rect.width,1400/rect.width);
+          // Capture the existing page, including its transforms, line spacing, SVG and ink.
+          // Notation stays intact; song information and branding are composed around it below.
+          captured=await capture(page,{
+            backgroundColor:'#ffffff',scale:captureScale,
+            scrollX:0,scrollY:0,
+            windowWidth:Math.max(window.innerWidth,Math.ceil(rect.width)+64),
+            windowHeight:Math.max(window.innerHeight,Math.ceil(rect.height)+128),
+            useCORS:true,logging:false,foreignObjectRendering:false,
+            onclone:(_document,clonedPage)=>{
+              isolateCloneForCapture(_document,clonedPage,rect,page);
+              clonedPage.querySelectorAll('.sw-lsec-name').forEach(label=>{
+                if(label.textContent.trim()===(opt.song?.title||opt.title||'').trim())label.style.visibility='hidden';
+              });
+              clonedPage.querySelectorAll('.prev-seg').forEach(column=>{
+                column.style.setProperty('width',_document.defaultView.getComputedStyle(column).width,'important');
+                column.style.setProperty('flex-shrink','0','important');
+              });
+              const style=_document.createElement('style');
+              style.textContent='#music-library .prev-volta::before,#music-library .prev-volta::after,#music-library .jp-volta::before,#music-library .jp-volta::after{display:none!important;}'+
+                '#music-library .sw-page .p-lyric{font-weight:500!important;text-shadow:none!important;-webkit-text-stroke:0!important;}'+
+                '#music-library .sw-page .p-lyric.bold{font-weight:600!important;}';
+              _document.head.appendChild(style);
+            },
+            // html2canvas clips nested responsive SVG transforms. Paint these natively below.
+            // Image-score cards: drop the「打开原图」link and page caption, they are screen UI only.
+            ignoreElements:element=>element.matches?.('.sw-page-head,.sw-page-foot,.sw-page-wm,.ml-staff-page-head,.ml-staff-page-foot,.ml-staff-page-wm')||(page.classList.contains('ml-staff-page')&&!!element.closest('.ml-staff-canvas'))||
+              (element.matches?.('.ml-score-image-actions,.ml-score-image-error')||(element.tagName==='FIGCAPTION'&&page.classList.contains('ml-score-image-page')))
           });
-          copy.querySelectorAll('.abcjs-title,.abcjs-subtitle,.abcjs-composer,.abcjs-tempo,[data-name="title"],[data-name="subtitle"],[data-name="composer"],[data-name="tempo"]').forEach(text=>text.remove());
-          const blob=new Blob([new XMLSerializer().serializeToString(copy)],{type:'image/svg+xml;charset=utf-8'});
-          const image=await blobToImage(blob);
-          ctx.save();ctx.setTransform(1,0,0,1,0,0);
-          ctx.drawImage(image,(box.left-rect.left)*scale,(box.top-rect.top)*scale,box.width*scale,box.height*scale);
-          ctx.restore();
+          canvas=captured;
+          rect=page.getBoundingClientRect();
+          const ctx=canvas.getContext('2d');
+          if(!ctx)throw new Error('canvas unavailable');
+          drawExportEndingRails(canvas,page);
+          if(page.classList.contains('ml-staff-page')){
+            const scale=canvas.width/rect.width;
+            const svgItems=Array.from(page.querySelectorAll('.ml-staff-canvas svg'),svg=>{
+              const box=svg.getBoundingClientRect(),copy=svg.cloneNode(true);
+              const ink=getComputedStyle(svg);
+              copy.setAttribute('xmlns','http://www.w3.org/2000/svg');
+              copy.setAttribute('width',String(box.width*scale));copy.setAttribute('height',String(box.height*scale));
+              copy.style.cssText='width:'+box.width*scale+'px;height:'+box.height*scale+'px;color:'+ink.color+';fill:'+ink.fill+';';
+              const texts=copy.querySelectorAll('text');
+              svg.querySelectorAll('text').forEach((text,index)=>{
+                const style=getComputedStyle(text);
+                for(const name of ['font-family','font-size','font-weight','font-style','fill','stroke'])texts[index].style.setProperty(name,style.getPropertyValue(name));
+                if(text.matches('.abcjs-lyric')||text.closest('[data-name="lyric"]')){
+                  texts[index].style.setProperty('font-weight','400');
+                  texts[index].style.setProperty('stroke','none');
+                }
+                if(text.matches('.abcjs-title,[data-name="title"]'))texts[index].style.setProperty('font-size',parseFloat(style.fontSize)*1.12+'px');
+              });
+              copy.querySelectorAll('.abcjs-title,.abcjs-subtitle,.abcjs-composer,.abcjs-tempo,[data-name="title"],[data-name="subtitle"],[data-name="composer"],[data-name="tempo"]').forEach(text=>text.remove());
+              return{blob:new Blob([new XMLSerializer().serializeToString(copy)],{type:'image/svg+xml;charset=utf-8'}),dx:box.left-rect.left,dy:box.top-rect.top,w:box.width,h:box.height};
+            });
+            for(const item of svgItems){
+              const image=await blobToImage(item.blob);
+              ctx.save();ctx.setTransform(1,0,0,1,0,0);
+              ctx.drawImage(image,item.dx*scale,item.dy*scale,item.w*scale,item.h*scale);
+              ctx.restore();
+            }
+            rect=page.getBoundingClientRect();
+          }
+          const check=verifyExportCanvasCompleteness(canvas,page,rect,isOriginalImage);
+          if(check.ok){lastErr=null;break;}
+          lastErr=new Error('score export incomplete: '+check.reason+(check.missing?(' ('+check.missing+'/'+check.total+')'):''));
+        }catch(attemptErr){
+          lastErr=attemptErr;
         }
       }
+      if(lastErr||!canvas)throw lastErr||new Error('score export failed');
       const song=opt.song||{};
       const output=document.createElement('canvas');output.width=canvas.width;output.height=canvas.height;
+      const targetW=2000,targetH=Math.round(targetW*297/210);
+      if(output.width!==targetW||isOriginalImage||Math.abs(output.height-targetH)<=8){
+        output.width=targetW;output.height=targetH;
+      }
       const outputCtx=output.getContext('2d');
       if(!outputCtx)throw new Error('canvas unavailable');
-      const isOriginalImage=page.classList.contains('ml-score-image-page');
-      if(isOriginalImage)output.height=Math.round(output.width*297/210);
       const {center,authors,sideGap,metadataY,headerHeight,footerHeight}=computeA4HeaderMetrics(song,opt.title,isOriginalImage,outputCtx);
       outputCtx.fillStyle='#ffffff';outputCtx.fillRect(0,0,output.width,output.height);
       let cropTop=0,cropHeight=canvas.height;
+      rect=page.getBoundingClientRect();
       const notation=page.querySelector('.sw-lb');
       if(notation){
         const box=notation.getBoundingClientRect(),scale=canvas.width/rect.width;
@@ -4363,13 +4514,17 @@
         cropHeight=Math.max(1,cropBot-cropTop);
       }
       if(isOriginalImage){
-        const image=page.querySelector('img'),original=await loadImageForExport(image.currentSrc||image.src);
-        if(!original)throw new Error('original score image unavailable');
-        const clean=document.createElement('canvas');clean.width=canvas.width;clean.height=Math.round(canvas.width*original.naturalHeight/original.naturalWidth);
+        const image=page.querySelector('img');
+        await ensureExportImgLoaded(image);
+        const original=await loadImageForExport(image.currentSrc||image.src);
+        if(!original||!(original.naturalWidth>0))throw new Error('original score image unavailable');
+        const clean=document.createElement('canvas');clean.width=output.width;clean.height=Math.round(output.width*original.naturalHeight/original.naturalWidth);
         const cleanCtx=clean.getContext('2d');
         cleanCtx.fillStyle='#ffffff';cleanCtx.fillRect(0,0,clean.width,clean.height);
         cleanCtx.drawImage(original,0,0,clean.width,clean.height);
+        if(captured&&captured!==clean){try{captured.width=0;captured.height=0;}catch(_){}}
         canvas=clean;cropHeight=clean.height;
+        rect=page.getBoundingClientRect();
       }
       if(page.classList.contains('ml-staff-page')){
         const bounds=[];
@@ -4389,7 +4544,7 @@
       const isShortSong=!!(notation&&page.dataset.scoreMode==='short');
       const sideMargin=64;
       const baseFit=Math.min(availH/cropHeight,(output.width-80)/canvas.width);
-      const scoreArea={width:output.width-sideMargin*2,height:availH,maxScale:isShortSong?1.08:baseFit*1.6};
+      const scoreArea={width:output.width-sideMargin*2,height:availH,maxScale:isShortSong?(1.08*(output.width/canvas.width)):baseFit*1.6};
       const candidate=notation?exportJianpuImageLayout(canvas,page,rect,cropTop,cropHeight,scoreArea):null;
       // An already full-bleed/dense score must never get smaller just to meet the
       // preferred new margins. Keep its previous composition in that case.
@@ -4412,6 +4567,8 @@
       const pageScale=canvas.width/rect.width;
       const leftEdge=useCrop?Math.min(220,Math.max(40,scoreX)):edgeBoxes.length?Math.min(220,Math.max(40,scoreX+(Math.min(...edgeBoxes.map(box=>box.left))-rect.left)*pageScale*fit)):100;
       const rightEdge=useCrop?Math.max(output.width-220,Math.min(output.width-40,scoreX+sourceWidth*fit)):edgeBoxes.length?Math.max(output.width-220,Math.min(output.width-40,scoreX+(Math.max(...edgeBoxes.map(box=>box.right))-rect.left)*pageScale*fit)):output.width-100;
+      if(canvas!==output){try{canvas.width=0;canvas.height=0;}catch(_){}}
+      if(captured&&captured!==canvas){try{captured.width=0;captured.height=0;}catch(_){}}
       outputCtx.fillStyle='#241C17';outputCtx.textAlign='center';outputCtx.textBaseline='middle';
       center.forEach(line=>{outputCtx.font=line.font;outputCtx.fillText(line.text,output.width/2,line.y,output.width-240);});
       const metadata=['1='+(opt.key||song.origKey||'C'),song.timeSign||''].filter(Boolean).join('   ');
@@ -4434,7 +4591,9 @@
       outputCtx.drawImage(logo,(canvas.width-logoWidth)/2,(canvas.height-logoHeight)/2,logoWidth,logoHeight);
       outputCtx.restore();
       const suffix=pages.length>1?'_'+(index+1):'';
-      saveBlobAs(await canvasToPngBlob(canvas),stem+suffix+'.png');
+      const pngBlob=await canvasToPngBlob(canvas);
+      try{canvas.width=0;canvas.height=0;}catch(_){}
+      saveBlobAs(pngBlob,stem+suffix+'.png');
     }
   }
 
@@ -4586,17 +4745,33 @@
     };
   }
 
-  function loadImageForExport(src){
+  function loadImageForExport(src,opts){
     return new Promise(resolve=>{
       if(!src){ resolve(null); return; }
       const img=new Image();
       img.crossOrigin='anonymous';
-      img.onload=()=>resolve(img);
+      img.onload=()=>{
+        const ok=()=>resolve(img);
+        if(typeof img.decode==='function') img.decode().then(ok,ok);
+        else ok();
+      };
       img.onerror=()=>{
-        const fallback=new Image();
-        fallback.onload=()=>resolve(fallback);
-        fallback.onerror=()=>resolve(null);
-        fallback.src=src;
+        const fetchCors=(/^https?:/i.test(src)&&typeof fetch==='function')
+          ?fetch(src,{mode:'cors',cache:'reload'}).then(r=>{
+            if(!r.ok) throw new Error('http '+r.status);
+            return r.blob();
+          }).then(blobToImage)
+          :Promise.reject(new Error('no fetch'));
+        fetchCors.then(resolve).catch(()=>{
+          if(opts&&opts.allowTaint){
+            const fallback=new Image();
+            fallback.onload=()=>resolve(fallback);
+            fallback.onerror=()=>resolve(null);
+            fallback.src=src;
+          }else{
+            resolve(null);
+          }
+        });
       };
       img.src=src;
     });
@@ -4606,7 +4781,14 @@
     return new Promise((resolve,reject)=>{
       const url=URL.createObjectURL(blob);
       const img=new Image();
-      img.onload=()=>{ URL.revokeObjectURL(url); resolve(img); };
+      img.onload=()=>{
+        const finish=()=>{ URL.revokeObjectURL(url); resolve(img); };
+        if(typeof img.decode==='function'){
+          img.decode().then(finish,finish);
+        }else{
+          finish();
+        }
+      };
       img.onerror=err=>{ URL.revokeObjectURL(url); reject(err); };
       img.src=url;
     });
@@ -17219,7 +17401,7 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
       requestAnimationFrame(()=>applyViewMode(storedMode,false));
     }
 
-    let fitRaf=0,scoreBuilt=false,scoreRevision=0,lastFitSignature='';
+    let fitRaf=0,scoreBuilt=false,scoreRevision=0,lastFitSignature='',isExportingScore=false;
     /* ═══════════ CECP-A4-PAGE v1 BEGIN ═══════════
        屏幕上的移调谱按一张 A4 纸呈现，**规范 = 同一页下方那张「原图谱卡片」
        `.ml-score-image-page`**（用户原话：「跟下面那个原图一样的大小的显示」）：
@@ -17446,7 +17628,7 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
       scheduleFitRows();
     };
     const scheduleFitRows=()=>{
-      if(!scoreBuilt||staffOn||!panel.classList.contains('open'))return;
+      if(isExportingScore||!scoreBuilt||staffOn||!panel.classList.contains('open'))return;
       cancelAnimationFrame(fitRaf);
       fitRaf=requestAnimationFrame(()=>{
         fitRaf=0;
@@ -18022,55 +18204,137 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
          状态提示本来就有 showToast，文字态是冗余的 */
       exportBtn.disabled=true;
       exportBtn.classList.add('is-busy');
+      isExportingScore=true;
+      let restorePanel=null;
+      let restoreLyricsWrap=null;
       try{
-        let pages,restorePanel=null;
+        let pages;
         const panelWasOpen=panel.classList.contains('open');
+        const wasLyricsMode=scoreModeShell.classList.contains('mode-lyrics');
+        if(wasLyricsMode){
+          const fallbackW=Math.max(320,scoreMain.clientWidth||practiceRow.clientWidth||720);
+          const prevDisplay=wrap.style.getPropertyValue('display'),prevDisplayPri=wrap.style.getPropertyPriority('display');
+          const prevPos=wrap.style.getPropertyValue('position'),prevPosPri=wrap.style.getPropertyPriority('position');
+          const prevLeft=wrap.style.getPropertyValue('left'),prevLeftPri=wrap.style.getPropertyPriority('left');
+          const prevTop=wrap.style.getPropertyValue('top'),prevTopPri=wrap.style.getPropertyPriority('top');
+          const prevWidth=wrap.style.getPropertyValue('width'),prevWidthPri=wrap.style.getPropertyPriority('width');
+          const prevZ=wrap.style.getPropertyValue('z-index'),prevZPri=wrap.style.getPropertyPriority('z-index');
+          const prevPe=wrap.style.getPropertyValue('pointer-events'),prevPePri=wrap.style.getPropertyPriority('pointer-events');
+          wrap.style.setProperty('display','block','important');
+          wrap.style.setProperty('position','fixed','important');
+          wrap.style.setProperty('left','-20000px','important');
+          wrap.style.setProperty('top','0','important');
+          wrap.style.setProperty('width',fallbackW+'px','important');
+          wrap.style.setProperty('z-index','-1','important');
+          wrap.style.setProperty('pointer-events','none','important');
+          restoreLyricsWrap=()=>{
+            const rest=(p,v,pri)=>{ if(v) wrap.style.setProperty(p,v,pri); else wrap.style.removeProperty(p); };
+            rest('display',prevDisplay,prevDisplayPri);
+            rest('position',prevPos,prevPosPri);
+            rest('left',prevLeft,prevLeftPri);
+            rest('top',prevTop,prevTopPri);
+            rest('width',prevWidth,prevWidthPri);
+            rest('z-index',prevZ,prevZPri);
+            rest('pointer-events',prevPe,prevPePri);
+          };
+        }
         if(staffOn)await staffRenderPending;
+        let onRetryPrepare=null;
         if(staffOn){
-          pages=[staffPanel.querySelector('.ml-staff-page')];
+          if(!staffPanel.querySelector('.ml-staff-page svg'))await renderStaff();
+          await waitFontsForExport();
+          await waitPaint2();
+          pages=Array.from(staffPanel.querySelectorAll('.ml-staff-page'));
+          onRetryPrepare=async()=>{
+            await waitFontsForExport(2500);
+            await renderStaff();
+            await waitPaint2();
+            return Array.from(staffPanel.querySelectorAll('.ml-staff-page'));
+          };
         }else if(hasRenderedScore){
           /* 有结构化谱就一律导出排好的简谱：原图谱自带一套标题/副标题，
              再叠上导出图自己的标题就会出现两个歌名。移调面板收起或正处于展开动画时，
              临时取消过渡并撑开到自然高度（导出后复原），避免截到一半就停住。 */
           const prevTransition=panel.style.transition;
+          const prevAnimation=panel.style.animation;
           const prevHeight=panel.style.height;
           const prevMaxHeight=panel.style.maxHeight;
           const prevOverflow=panel.style.overflow;
           const prevOpacity=panel.style.opacity;
+          const prevLbTransition=lbDiv.style.transition;
+          const prevLbOpacity=lbDiv.style.opacity;
           panel.style.transition='none';
+          panel.style.animation='none';
           panel.style.height='auto';
           panel.style.maxHeight='none';
           panel.style.overflow='visible';
           panel.style.opacity='1';
+          lbDiv.style.transition='none';
+          lbDiv.style.opacity='1';
           if(!panelWasOpen)panel.classList.add('open');
+          clearTimeout(_fitAfterOpen);_fitAfterOpen=0;
+          cancelAnimationFrame(fitRaf);fitRaf=0;
+          panelAnimatingOpen=false;
+          const curPage=ensureScorePage();
+          const prevPageTransition=curPage.style.transition;
+          curPage.style.transition='none';
+          curPage.classList.remove('is-fitting');
           restorePanel=()=>{
             if(!panelWasOpen)panel.classList.remove('open');
             panel.style.height=prevHeight;
             panel.style.maxHeight=prevMaxHeight;
             panel.style.overflow=prevOverflow;
             panel.style.opacity=prevOpacity;
+            panel.style.animation=prevAnimation;
+            lbDiv.style.opacity=prevLbOpacity;
+            lbDiv.style.transition=prevLbTransition;
+            curPage.style.transition=prevPageTransition;
             void panel.offsetHeight;
             panel.style.transition=prevTransition;
           };
-          if(!scoreBuilt){renderScore();inkCtl.attach();}
-          if(!panelWasOpen||panelAnimatingOpen||!lastFitSignature){clearTimeout(_fitAfterOpen);_fitAfterOpen=0;panelAnimatingOpen=false;fitRows();}
-          pages=[ensureScorePage()];
+          if(!scoreBuilt){renderScore({skipFit:true});inkCtl.attach();}
+          await waitFontsForExport();
+          const curSig=panelInner.clientWidth+':'+scoreRevision;
+          const needsFit=!panelWasOpen||panelAnimatingOpen||!lastFitSignature||curSig!==lastFitSignature||curPage.classList.contains('is-fitting')||!lbDiv.style.transform.includes('scale(');
+          if(needsFit){
+            fitRows();
+            lastFitSignature=panelInner.clientWidth+':'+scoreRevision;
+            observedWidth=panelInner.clientWidth;
+          }
+          curPage.classList.remove('is-fitting');
+          lbDiv.style.opacity='1';
+          pages=[curPage];
           await waitPaint2();
+          onRetryPrepare=async()=>{
+            await waitFontsForExport(2500);
+            fitRows();
+            lastFitSignature=panelInner.clientWidth+':'+scoreRevision;
+            observedWidth=panelInner.clientWidth;
+            const p=ensureScorePage();
+            p.classList.remove('is-fitting');
+            lbDiv.style.opacity='1';
+            await waitPaint2();
+            return [p];
+          };
         }else{
           pages=Array.from(imagePanel.querySelectorAll('.ml-score-image-page'));
-          await Promise.all(pages.flatMap(page=>Array.from(page.querySelectorAll('img')).map(img=>img.decode())));
+          await Promise.all(pages.flatMap(page=>Array.from(page.querySelectorAll('img')).map(img=>ensureExportImgLoaded(img))));
         }
         try{
           if(!pages.length||pages.some(page=>!page))throw new Error('no rendered score page');
-          await exportRenderedScorePng(pages,{title:s.title,song:s,key:hasRenderedScore?curKey:s.origKey});
+          await exportRenderedScorePng(pages,{title:s.title,song:s,key:hasRenderedScore?curKey:s.origKey,onRetryPrepare});
         }finally{
-          if(restorePanel)restorePanel();
+          if(restorePanel){restorePanel();restorePanel=null;}
+          if(restoreLyricsWrap){restoreLyricsWrap();restoreLyricsWrap=null;}
         }
         showToast('图片已下载');
       }catch(err){
         showToast('导出失败，请重试');
         try{ console.error('[musiclib] export transpose image failed',err); }catch(_){}
       }finally{
+        isExportingScore=false;
+        if(restorePanel){restorePanel();restorePanel=null;}
+        if(restoreLyricsWrap){restoreLyricsWrap();restoreLyricsWrap=null;}
         setTimeout(()=>{
           exportBtn.disabled=false;
           exportBtn.classList.remove('is-busy');
@@ -18621,10 +18885,11 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
       inkCtl.attach();
     }
     if(window._mlFitCleanup)window._mlFitCleanup();
-    const onViewportChange=()=>scheduleFitRows();
+    const onViewportChange=()=>{if(!isExportingScore)scheduleFitRows();};
     const onPanelTransitionEnd=e=>{
       /* ⚠️ 原来只认 'max-height'。面板改用 interpolate-size 动画 height 之后
          这条就再也不触发了 —— 两个都认。 */
+      if(isExportingScore)return;
       if(e.target===panel&&(e.propertyName==='max-height'||e.propertyName==='height')){
         if(panel.classList.contains('open'))finishPanelOpen();
         else{clearTimeout(_fitAfterOpen);_fitAfterOpen=0;panelAnimatingOpen=false;}
@@ -18635,7 +18900,7 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
        于是同一份 230ms 的排版白跑第二遍（实测就是 230+229 两个长任务）。
        刚排完的一小段时间内忽略回调，只放行真正来自外部的尺寸变化（转屏、窗口缩放）。 */
     const fitObs=new ResizeObserver(()=>{
-      if(panelAnimatingOpen)return;
+      if(panelAnimatingOpen||isExportingScore)return;
       const width=panelInner.clientWidth;
       if(Math.abs(width-observedWidth)<1)return;
       observedWidth=width;scheduleFitRows();
@@ -18650,7 +18915,7 @@ if(typeof window!=='undefined'){window.ChordEngine=ChordEngine;}
     }
     if(document.fonts?.status==='loading'){
       document.fonts.ready.then(()=>{
-        if(lbDiv.isConnected){lastFitSignature='';scheduleFitRows();}
+        if(!isExportingScore&&lbDiv.isConnected){lastFitSignature='';scheduleFitRows();}
       }).catch(()=>{});
     }
     window._mlFitObs=fitObs;
