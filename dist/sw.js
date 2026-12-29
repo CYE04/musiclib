@@ -3,10 +3,10 @@
    桶名带内容指纹 —— 任何资源变化都会换桶，activate 里的清理逻辑随即删掉旧桶，
    老用户不会卡在旧壳上，也不用再记得手动 bump 版本号。 */
 /* CECP-PRECACHE-BEGIN */
-const CACHE_NAME = "cecp-musiclib-pwa-1d15a6f580";
+const CACHE_NAME = "cecp-musiclib-pwa-f73d9bd431";
 const APP_SHELL = [
   "./?key=cecp2026",
-  "./assets/index-CWt_LBNj.js",
+  "./assets/index-B0ypu8D5.js",
   "./bible-service.js?v=20260711-justify-rows",
   "./cecp-olive-logo.svg",
   "./gsap.min.js?v=20260711-justify-rows",
@@ -52,8 +52,8 @@ const APP_SHELL = [
   "./musiclib-tools.css?v=20261214-visual-align",
   "./musiclib-tools.js?v=20261027-sampler",
   "./musiclib-workspace.js?v=20261031-final-review",
-  "./musiclib.css?v=20261229-choral-fix",
-  "./musiclib.js?v=20261229-choral-fix",
+  "./musiclib.css?v=20261229-choral-scale",
+  "./musiclib.js?v=20261229-choral-scale",
   "./olive-fellowship-logo.png",
   "./pinyin-kai.woff2",
   "./pinyin-pro.js",
