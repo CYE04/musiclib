@@ -614,9 +614,10 @@ body.mt-moving,body.mt-moving *{user-select:none !important;cursor:grabbing !imp
 .jp-timesig-bot{padding-top:0;}
 
 /* ── 延长号 ── */
-.jp-fermata{display:inline-flex;flex-direction:column;align-items:center;vertical-align:bottom;position:relative;padding-top:18px;}
-.jp-fermata::before{content:'';position:absolute;top:2px;left:50%;transform:translateX(-50%);width:14px;height:7px;border-top:2px solid currentColor;border-left:2px solid currentColor;border-right:2px solid currentColor;border-radius:7px 7px 0 0/7px 7px 0 0;pointer-events:none;box-sizing:border-box;}
-.jp-fermata::after{content:'';position:absolute;top:9px;left:50%;transform:translateX(-50%);width:3.5px;height:3.5px;border-radius:50%;background:currentColor;pointer-events:none;}
+.jp-fermata{display:inline-flex;flex-direction:column;align-items:center;vertical-align:bottom;position:relative;padding-top:15px;}
+.jp-fermata-svg{position:absolute;top:1px;left:50%;margin-left:-9px;width:18px;height:11px;display:block;pointer-events:none;overflow:visible;}
+.jp-fermata:not(.has-svg)::before{content:'';position:absolute;top:2px;left:50%;transform:translateX(-50%);width:14px;height:7px;border-top:2px solid currentColor;border-left:2px solid currentColor;border-right:2px solid currentColor;border-radius:7px 7px 0 0/7px 7px 0 0;pointer-events:none;box-sizing:border-box;}
+.jp-fermata:not(.has-svg)::after{content:'';position:absolute;top:9px;left:50%;transform:translateX(-50%);width:3.5px;height:3.5px;border-radius:50%;background:currentColor;pointer-events:none;}
 .jp-dual{display:inline-flex;flex-direction:column;align-items:center;justify-content:flex-end;vertical-align:bottom;line-height:1;margin:0 .04em;}
 .jp-dual-top,.jp-dual-bot{display:inline-flex;align-items:flex-end;}
 .jp-dual-top{margin-bottom:-5px;}
@@ -3166,9 +3167,13 @@ function choralEnsureCss() {
     '#music-library .ch-suffix-col,.ch-suffix-col{display:inline-flex;flex-direction:column;align-items:flex-start;flex-shrink:0;margin-left:8px;}',
     '#music-library .ch-suffix-ly,.ch-suffix-ly{white-space:nowrap;display:flex;align-items:center;font-family:"Noto Serif SC",serif;font-size:14px;font-weight:500;line-height:1.2;min-height:var(--row-lyric-height,0px);opacity:0.88;}',
     '#music-library .jp-dual-bot .jp-lines-wrap,#music-library .jp-dual-bot .jp-num-row,#music-library .jp-dual-bot .jp-num,.jp-dual-bot .jp-lines-wrap,.jp-dual-bot .jp-num-row,.jp-dual-bot .jp-num{width:auto;min-width:1em;white-space:nowrap;}',
-    '#music-library .sw-page .sw-lb.sw-a4-tight .sw-choral-row,.sw-page .sw-lb.sw-a4-tight .sw-choral-row{margin-bottom:5px;}',
+    '#music-library .sw-choral-row .jp-fermata,.sw-choral-row .jp-fermata{padding-top:13px;}',
+    '#music-library .sw-choral-row .jp-fermata-svg,.sw-choral-row .jp-fermata-svg{top:1px;left:50%;margin-left:-8px;width:16px;height:10px;display:block;pointer-events:none;overflow:visible;}',
+    '#music-library .sw-page .sw-lb.sw-a4-tight .sw-choral-row,.sw-page .sw-lb.sw-a4-tight .sw-choral-row{margin-bottom:4px;padding-top:0;}',
     '#music-library .sw-page .sw-lb.sw-a4-tight .ch-part-gap,.sw-page .sw-lb.sw-a4-tight .ch-part-gap{padding-bottom:1px;}',
-    '#music-library .sw-page .sw-lb.sw-a4-tight .ch-part-gap-solo,.sw-page .sw-lb.sw-a4-tight .ch-part-gap-solo{padding-bottom:2px;}'
+    '#music-library .sw-page .sw-lb.sw-a4-tight .ch-part-gap-solo,.sw-page .sw-lb.sw-a4-tight .ch-part-gap-solo{padding-bottom:2px;}',
+    '#music-library .sw-page .sw-lb.sw-a4-tight .ch-chord-cell,.sw-page .sw-lb.sw-a4-tight .ch-chord-cell{min-height:11px;}',
+    '#music-library .sw-page .sw-lb.sw-a4-tight .ch-ly-cell,.sw-page .sw-lb.sw-a4-tight .ch-ly-cell{line-height:1.08;padding-bottom:0;}'
   ].join('');
   (document.head || document.documentElement).appendChild(s);
 }
@@ -3566,6 +3571,8 @@ function choralResetLayout(scope) {
     for (var bs0 = 0; bs0 < bSpans.length; bs0++) { bSpans[bs0].style.paddingTop = ''; bSpans[bs0].style.paddingBottom = ''; }
     var dotCols = grid.querySelectorAll('.ch-bar-dots-col');
     for (var dc0 = 0; dc0 < dotCols.length; dc0++) dotCols[dc0].innerHTML = '';
+    var bNos = grid.querySelectorAll('.ch-bar-no');
+    for (var bn0 = 0; bn0 < bNos.length; bn0++) { bNos[bn0].style.top = ''; bNos[bn0].style.left = ''; }
   }
 }
 
@@ -3707,6 +3714,11 @@ function choralLayoutExtras(scope, opts) {
       }
       for (var ai = 0; ai < allGroups.length; ai++) reserve = Math.max(reserve, 9 + (allGroups[ai]._lift || 0) * ASTEP);
       for (var ti = 0; ti < tups.length; ti++) reserve = Math.max(reserve, 14 + (tups[ti]._lift || 0) * ASTEP);
+      var hasPartFermata = false;
+      for (var nfi = 0; nfi < partCells.length; nfi++) {
+        if (partCells[nfi].querySelector('.jp-fermata')) { hasPartFermata = true; break; }
+      }
+      if (hasPartFermata && pi > 0 && pm.chordRow === 0) reserve = Math.max(reserve, 6);
       var partChords = pm.chordRow > 0 ? grid.querySelectorAll('.ch-chord-cell[data-ch-part="' + pi + '"]') : [];
       if (reserve > 0) {
         if (pm.chordRow > 0) {
@@ -3963,6 +3975,13 @@ function choralLayoutExtras(scope, opts) {
         brPath.setAttribute('stroke-linecap', 'round');
         svg.appendChild(brPath);
         grid.appendChild(svg);
+        var bno = grid.querySelector('.ch-bar-no');
+        if (bno && bno.offsetParent) {
+          var opRect = bno.offsetParent.getBoundingClientRect();
+          var opTop = (opRect.top - gRect.top) / scale;
+          bno.style.left = '1px';
+          bno.style.top = Math.round((cTop - 4) - 14 - opTop) + 'px';
+        }
       }
     }
   }
@@ -7085,7 +7104,7 @@ function parseJpToken(tok,opts){
   w.appendChild(lw);
   var bd=document.createElement('span');bd.className='jp-dot-bot';setDots(bd,isL>=2?2:isL);w.appendChild(bd);
   if(graceList)attachJpGrace(w,graceList,!!acc);
-  if(hasFermata){var fw=document.createElement('span');fw.className='jp-fermata';fw.appendChild(w);return fw;}
+  if(hasFermata){var fw=document.createElement('span');fw.className='jp-fermata has-svg';var fs=document.createElementNS('http://www.w3.org/2000/svg','svg');fs.setAttribute('class','jp-fermata-svg');fs.setAttribute('width','18');fs.setAttribute('height','11');fs.setAttribute('viewBox','0 0 18 11');fs.setAttribute('aria-hidden','true');var fp=document.createElementNS('http://www.w3.org/2000/svg','path');fp.setAttribute('d','M2 8.5 A7 6.8 0 0 1 16 8.5');fp.setAttribute('fill','none');fp.setAttribute('stroke','currentColor');fp.setAttribute('stroke-width','1.9');fp.setAttribute('stroke-linecap','round');var fc=document.createElementNS('http://www.w3.org/2000/svg','circle');fc.setAttribute('cx','9');fc.setAttribute('cy','8.4');fc.setAttribute('r','1.75');fc.setAttribute('fill','currentColor');fs.appendChild(fp);fs.appendChild(fc);fw.appendChild(fs);fw.appendChild(w);return fw;}
   return w;
 }
 function makeTuplet(n){
@@ -7371,9 +7390,11 @@ function ensureScorePageCss(){
     '.sw-page .sw-lb.sw-a4-tight .strict-label-row{height:0;margin:0;overflow:visible;}',
     '.sw-page .sw-lb.sw-a4-tight .strict-label-row:has(.sec-label-jump){height:16px;margin-bottom:2px;}',
     '.sw-page .sw-lb.sw-a4-tight .jp-plain-top,.sw-page .sw-lb.sw-a4-tight .jp-bar-top{height:8px !important;}',
-    '.sw-page .sw-lb.sw-a4-tight .sw-choral-row{margin-bottom:8px;}',
-    '.sw-page .sw-lb.sw-a4-tight .ch-part-gap{padding-bottom:3px;}',
-    '.sw-page .sw-lb.sw-a4-tight .ch-part-gap-solo{padding-bottom:5px;}'
+    '.sw-page .sw-lb.sw-a4-tight .sw-choral-row{margin-bottom:4px;padding-top:0;}',
+    '.sw-page .sw-lb.sw-a4-tight .ch-part-gap{padding-bottom:1px;}',
+    '.sw-page .sw-lb.sw-a4-tight .ch-part-gap-solo{padding-bottom:2px;}',
+    '.sw-page .sw-lb.sw-a4-tight .ch-chord-cell{min-height:11px;}',
+    '.sw-page .sw-lb.sw-a4-tight .ch-ly-cell{line-height:1.08;padding-bottom:0;}'
   ].join('')+chip;
   document.head.appendChild(st);
 }
@@ -7496,7 +7517,7 @@ function fitPreviewNow(){
   var isShort=rowCount>0&&unspreadFill<0.74;
 
   var hasChoral=!!inner.querySelector('.sw-choral-row');
-  var rowStretchMax=hasChoral?1.9:MT_STRETCH_MAX;
+  var rowStretchMax=hasChoral?3.0:MT_STRETCH_MAX;
   if(isShort){
     if(targetContentW/looseInnerW>MT_SHORT_MAX_SCALE*pScale){
       var labelMarksShort=secLabelsSnapshot(inner);
