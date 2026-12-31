@@ -420,6 +420,7 @@ function songLyricRows(seg){
           vMeasures.forEach(function (m, mi) {
             m.no = startNo + mi;
             m.srcLine = srcLine;
+            if (mi === 0 && line && line.pageBreak) m.pageBreak = true;
             if (staffProps.clef !== 'bass') {
               m.events.forEach(function (e) {
                 if (pi === primaryIdx && partGroup !== 'piano' && e.pitches.length) {
@@ -486,6 +487,7 @@ function songLyricRows(seg){
           si: si,
           li: li,
           srcLine: srcLine,
+          pageBreak: !!(line && line.pageBreak),
           sectionName: secOut.name,
           barNo: (line && line.barNo != null) ? Number(line.barNo) : null,
           lyricPrefix: (line && Array.isArray(line.lyricPrefix)) ? line.lyricPrefix.slice() : null,
@@ -1115,6 +1117,13 @@ function songLyricRows(seg){
       });
     }
 
+    var pageBreakLines = {};
+    (song && song.sections || []).forEach(function (sec, si) {
+      (sec && sec.lines || []).forEach(function (line, li) {
+        if (line && !Array.isArray(line) && line.pageBreak) pageBreakLines[si + '/' + li] = true;
+      });
+    });
+    var seenPageBreak = {};
     sections.forEach(function (sec) {
       var nonEmptyLis = [];
       var seenLi = {};
@@ -1124,6 +1133,10 @@ function songLyricRows(seg){
         var first = null;
         for (var i = 0; i < m.events.length; i++) { if (m.events[i].src) { first = m.events[i].src; break; } }
         m.srcLine = first ? (first.si + '/' + first.li) : null;
+        if (m.srcLine && pageBreakLines[m.srcLine] && m.events.length && !seenPageBreak[m.srcLine]) {
+          m.pageBreak = true;
+          seenPageBreak[m.srcLine] = true;
+        }
         if (m.events.length && first && !seenLi[first.li]) {
           seenLi[first.li] = true;
           nonEmptyLis.push(first.li);

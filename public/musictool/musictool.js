@@ -1138,8 +1138,8 @@ body.mt-moving,body.mt-moving *{user-select:none !important;cursor:grabbing !imp
       <label style="grid-column:1/-1;font-size:9px;color:var(--ink2);font-family:'Space Mono',monospace;letter-spacing:1px;">歌词文件 lrc <span style="color:var(--ink3);font-weight:normal;">（默认 https://cecpadua.github.io/resouces/lyrics/）</span>
         <input id="meta-lrc" placeholder="song.lrc 或完整 URL" style="width:100%;margin-top:3px;padding:5px 7px;border-radius:5px;border:1px solid var(--border);background:var(--panel2);color:var(--ink);font-size:11px;font-family:'Space Mono',monospace;">
       </label>
-      <label style="grid-column:1/-1;font-size:9px;color:var(--ink2);font-family:'Space Mono',monospace;letter-spacing:1px;">乐谱图 scoreImg <span style="color:var(--ink3);font-weight:normal;">（默认 https://cecpadua.github.io/resouces/scoreIMG/）</span>
-        <input id="meta-scoreimg" placeholder="songC.jpg 或完整 URL" style="width:100%;margin-top:3px;padding:5px 7px;border-radius:5px;border:1px solid var(--border);background:var(--panel2);color:var(--ink);font-size:11px;font-family:'Space Mono',monospace;">
+      <label style="grid-column:1/-1;font-size:9px;color:var(--ink2);font-family:'Space Mono',monospace;letter-spacing:1px;">乐谱图 scoreImg <span style="color:var(--ink3);font-weight:normal;">（每行一张支持多页，或粘贴 JSON 数组；默认 https://cecpadua.github.io/resouces/scoreIMG/）</span>
+        <textarea id="meta-scoreimg" rows="2" placeholder="songC_1.jpg&#10;songC_2.jpg 或完整 URL" style="width:100%;margin-top:3px;padding:5px 7px;border-radius:5px;border:1px solid var(--border);background:var(--panel2);color:var(--ink);font-size:11px;font-family:'Space Mono',monospace;resize:vertical;line-height:1.45;"></textarea>
       </label>
     </div>
     <div class="code-box" id="codeBox"></div>
@@ -4480,6 +4480,47 @@ function chordLooksSuspicious(ch){
   var cleaned=s.replace(/(^|[^A-Za-z#b])([A-G](?:#|b)?)(maj|min|dim|aug|sus|add|m(?!aj)|[0-9+\\-#b°øº⁰¹²³⁴⁵⁶⁷⁸⁹]*)(\\/\\s*([A-G](?:#|b)?))?(?=$|[^A-Za-z#b])/g,' ');
   return /(^|[^A-Za-z])[H-Z](?:#|b)?(?:m|maj|min|sus|dim|aug|add|\\d|\\/|$)/.test(cleaned);
 }
+function mtFormatScoreImg(value){
+  if(Array.isArray(value)){
+    return value.map(function(it){
+      if(typeof it==='string')return it.trim();
+      if(it&&typeof it==='object')return String(it.url||it.src||it.href||it.path||'').trim();
+      return '';
+    }).filter(Boolean).join(String.fromCharCode(10));
+  }
+  return value==null?'':String(value);
+}
+function mtParseScoreImgList(raw,base){
+  var text=String(raw||'').trim();
+  if(!text)return [];
+  var items=[];
+  if(text.charAt(0)==='['){
+    try{
+      var arr=JSON.parse(text);
+      if(Array.isArray(arr))items=arr;
+    }catch(e){}
+  }
+  if(!items.length){
+    items=text.split(String.fromCharCode(10)).map(function(line){
+      return line.split(String.fromCharCode(13)).join('').trim();
+    }).filter(Boolean);
+  }
+  var out=[];
+  items.forEach(function(it){
+    var s='';
+    if(typeof it==='string')s=it.trim();
+    else if(it&&typeof it==='object')s=String(it.url||it.src||it.href||it.path||'').trim();
+    if(!s)return;
+    var u=resolveMediaUrl(s,base);
+    if(u)out.push(u);
+  });
+  return out;
+}
+function mtParseScoreImgValue(raw,base){
+  var list=mtParseScoreImgList(raw,base);
+  if(!list.length)return '';
+  return list.length===1?list[0]:list;
+}
 function resolveMediaUrl(value,base){
   var v=String(value||'').trim();
   if(!v)return '';
@@ -5718,6 +5759,7 @@ function renderEditor(onlySi,onlyLi,skipPreview){
       rm.innerHTML='<span class="row-idx">ROW '+(li+1)+'</span>'+
         (hasSegs?'':'<span class="row-empty-tag">空行</span>')+
         '<label class="bold-toggle"><input type="checkbox" '+(line.bold?'checked':'')+' onchange="data['+si+'].lines['+li+'].bold=this.checked;schedulePreview('+si+','+li+')"> 副歌</label>'+
+        '<label class="bold-toggle" title="强制从此行开始换到下一页 A4 (pageBreak)"><input type="checkbox" '+(line.pageBreak?'checked':'')+' onchange="data['+si+'].lines['+li+'].pageBreak=this.checked;schedulePreview('+si+','+li+')"> 换页</label>'+
         '<input class="row-barno-inp" type="number" min="1" placeholder="小节号" title="可选：行首显示起始小节号 (barNo)" value="'+esc(barVal)+'" oninput="updateLineBarNo('+si+','+li+',this.value)">'+
         '<button class="sec-btn btn-affix-tog'+(hasLyricAffixes(line)?' has-val':'')+'" type="button" data-affix-btn="'+si+'-'+li+'" onclick="toggleLineAffixBox('+si+','+li+')" title="编辑各段行首前缀 (如 (齐)1.) 与行尾提示 (如 (接唱第3段))">词前/词尾</button>'+
         (isMp
@@ -8128,6 +8170,15 @@ function buildPreviewLine(line,psi,pli){
   le.setAttribute('data-sec-idx',String(psi));
   le.setAttribute('data-line-idx',String(pli));
   le.setAttribute('data-preview-line',psi+'-'+pli);
+  if(line&&line.pageBreak){
+    le.setAttribute('data-page-break','1');
+    var pbMark=document.createElement('div');
+    pbMark.className='mt-pagebreak-divider';
+    pbMark.setAttribute('data-preview-line',psi+'-'+pli);
+    pbMark.textContent='── 换页（此行起进入下一页）──';
+    pbMark.style.cssText='font-size:10px;color:#b45309;text-align:center;border-top:1px dashed #d97706;padding-top:3px;margin:8px 0 4px;letter-spacing:1px;font-family:sans-serif;pointer-events:none;';
+    fragment.appendChild(pbMark);
+  }
   if(typeof choralIsMultiPartLine==='function'&&choralIsMultiPartLine(line)){
     var chRow=choralBuildLineRow(line,{
       show:{chord:true,jianpu:true,lyric:true,pinyin:false},
@@ -8276,14 +8327,22 @@ function renderPreview(){
   page.appendChild(foot);
   wrap.appendChild(page);
 
-  // scoreImg 预览放在 A4 纸下方，不进入 .sw-lb
-  var scoreUrl=resolveMediaUrl((document.getElementById('meta-scoreimg')&&document.getElementById('meta-scoreimg').value)||'','https://cecpadua.github.io/resouces/scoreIMG/');
-  if(scoreUrl){
-    var si=document.createElement('div');si.style.cssText='margin-top:12px;';
-    var img=document.createElement('img');img.src=scoreUrl;
-    img.style.cssText='max-width:100%;border-radius:6px;border:1px solid var(--border);display:block;';
-    img.onerror=function(){si.style.display='none';};
-    si.appendChild(img);wrap.appendChild(si);
+  // scoreImg 预览放在 A4 纸下方，不进入 .sw-lb（支持多页数组）
+  var scoreUrls=mtParseScoreImgList((document.getElementById('meta-scoreimg')&&document.getElementById('meta-scoreimg').value)||'','https://cecpadua.github.io/resouces/scoreIMG/');
+  if(scoreUrls.length){
+    scoreUrls.forEach(function(scoreUrl,idx){
+      var si=document.createElement('div');si.style.cssText='margin-top:12px;';
+      if(scoreUrls.length>1){
+        var cap=document.createElement('div');
+        cap.textContent='第 '+(idx+1)+' / '+scoreUrls.length+' 页';
+        cap.style.cssText='font-size:11px;color:var(--ink2);margin-bottom:4px;font-family:sans-serif;';
+        si.appendChild(cap);
+      }
+      var img=document.createElement('img');img.src=scoreUrl;
+      img.style.cssText='max-width:100%;border-radius:6px;border:1px solid var(--border);display:block;';
+      img.onerror=function(){si.style.display='none';};
+      si.appendChild(img);wrap.appendChild(si);
+    });
   }
 
   normalizePreviewRowHeights(inner);
@@ -8343,6 +8402,7 @@ function buildSectionsJson(){
       if(choralIsMultiPartLine(line)){
         var headProps=[];
         if(line.bold)headProps.push('"b": true');
+        if(line.pageBreak)headProps.push('"pageBreak": true');
         if(hasBar)headProps.push('"barNo": '+Number(line.barNo));
         if(hasPre)headProps.push('"lyricPrefix": '+JSON.stringify(line.lyricPrefix));
         if(hasSuf)headProps.push('"lyricSuffix": '+JSON.stringify(line.lyricSuffix));
@@ -8354,10 +8414,11 @@ function buildSectionsJson(){
         lines.push('      ]}'+(lastLine?'':','));
         return;
       }
-      var isObj=!!(line.bold||hasBar||hasPre||hasSuf);
+      var isObj=!!(line.bold||line.pageBreak||hasBar||hasPre||hasSuf);
       if(isObj){
         var objProps=[];
         if(line.bold)objProps.push('"b": true');
+        if(line.pageBreak)objProps.push('"pageBreak": true');
         if(hasBar)objProps.push('"barNo": '+Number(line.barNo));
         if(hasPre)objProps.push('"lyricPrefix": '+JSON.stringify(line.lyricPrefix));
         if(hasSuf)objProps.push('"lyricSuffix": '+JSON.stringify(line.lyricSuffix));
@@ -8436,7 +8497,7 @@ function copyFullJson(){
     cover:resolveMediaUrl(document.getElementById('meta-cover').value||'','https://cecpadua.github.io/resouces/covers/'),
     lrc:resolveMediaUrl(document.getElementById('meta-lrc').value||'','https://cecpadua.github.io/resouces/lyrics/'),
     youtube:document.getElementById('meta-youtube').value||'',
-    scoreImg:resolveMediaUrl(document.getElementById('meta-scoreimg').value||'','https://cecpadua.github.io/resouces/scoreIMG/')
+    scoreImg:mtParseScoreImgValue(document.getElementById('meta-scoreimg').value||'','https://cecpadua.github.io/resouces/scoreIMG/')
   };
   if(STRICT_MODE) song.align='strict';  // 严格对位：写入 align，让 youth/musiclib 走 strict 分支
 
@@ -8645,6 +8706,7 @@ function doImport(){
           out={bold:!!line.b,segs:(line.line||[]).filter(keepSeg)};
         }
         if(line.barNo!=null&&line.barNo!=='')out.barNo=Number(line.barNo);
+        if(line.pageBreak===true||line.pageBreak===1||line.pageBreak==='true')out.pageBreak=true;
         if(Array.isArray(line.lyricPrefix)&&line.lyricPrefix.length)out.lyricPrefix=line.lyricPrefix.slice();
         if(Array.isArray(line.lyricSuffix)&&line.lyricSuffix.length)out.lyricSuffix=line.lyricSuffix.slice();
         return out;
@@ -9061,7 +9123,7 @@ function mtCollectMeta(){
 }
 function mtApplyMeta(m){
   if(!m)return;
-  MT_META_IDS.forEach(function(k){var el=document.getElementById('meta-'+k);if(el&&m[k]!=null)el.value=m[k];});
+  MT_META_IDS.forEach(function(k){var el=document.getElementById('meta-'+k);if(el&&m[k]!=null)el.value=(k==='scoreimg')?mtFormatScoreImg(m[k]):m[k];});
 }
 function mtDraftMeaningful(p){
   if(!p||!p.data)return false;
